@@ -1,5 +1,19 @@
 {
   "name": "@wb-lending/core",
   "version": "0.0.0",
-  "private": true
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "jest --passWithNoTests"
+  },
+  "dependencies": {"@nestjs/common": "^11.0.0", "@nestjs/core": "^11.0.0", "decimal.js": "^10.4.3", "reflect-metadata": "^0.2.2", "rxjs": "^7.8.1"},
+  "devDependencies": {
+    "@types/jest": "^29.5.14",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.2.5",
+    "typescript": "^5.7.0"
+  },
+  "jest": { "preset": "ts-jest", "testEnvironment": "node", "rootDir": "src" }
 }

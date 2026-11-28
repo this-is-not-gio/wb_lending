@@ -1,0 +1,51 @@
+# WhiteBank Lending MVP
+
+A personal loan from application through automated decision and manual review to booking. Web only, with synthetic data. Every external service is simulated. Requirements are in `docs/CONTEXT.md`, the agent workflow is in `AGENTS.md`, and the rules are in `docs/adr/`.
+
+| Path | What |
+|---|---|
+| `apps/api` | NestJS 11 API (bootstrap only) — Swagger at `/docs` |
+| `apps/backoffice` | Next.js 16 staff console |
+| `packages/core` | Roles, guards, money (integer centavos), RFC 9457 errors |
+| `packages/base` | Entities, migrations, seed, feature modules |
+| `packages/contracts` | Ports for simulated external services |
+
+## Prerequisites
+- Node 22 or later, pnpm 9 (`corepack enable`)
+- PostgreSQL 16, through **one** of:
+  - Docker Desktop: `pnpm db:up` (runs `docker compose up -d`)
+  - No Docker: `pnpm db:local`, which runs a real Postgres 16 from npm in the foreground with data in `.pgdata/`. It uses the same port 5432, user `wb`/`wb` and databases `wb_lending` and `wb_test`.
+  - Native Postgres: create role `wb`/`wb` and the databases `wb_lending` and `wb_test`.
+
+## Run
+```bash
+pnpm install
+cp .env.example .env                  # edit the ports if 3000/3001 are already in use
+pnpm db:local                         # or: pnpm db:up   (in its own terminal)
+pnpm build                            # packages must be built before the API runs
+pnpm --filter @wb-lending/api db:setup   # migrate + seed (idempotent)
+pnpm --filter @wb-lending/api start      # API on $PORT (default 3001)
+pnpm --filter @wb-lending/backoffice dev # console on :3000 (API_URL points at the API)
+```
+
+## Test
+```bash
+pnpm test   # unit tests (core, backoffice) + API e2e against DATABASE_URL_TEST
+```
+The API end-to-end tests run against a real Postgres. They migrate the test database and truncate the case tables on every run.
+
+## Worktrees
+Each worktree needs its own `.env` with its own database names, for example `wb_lending_booking` and `wb_test_booking`. Create those databases once. Parallel branches must never share a test database.
+
+## Demo users (Demo access, simulated: there are no passwords)
+| User | Role | id |
+|---|---|---|
+| Paolo Tan | Loan officer | `00000000-0000-4000-8000-000000000001` |
+| Rina Aquino | Approver (₱1,000,000, grades A–C) | `…0002` |
+| Marco Bautista | Loan operations (booking maker) | `…0003` |
+| Ella Reyes | Loan ops supervisor (booking checker) | `…0004` |
+
+Sign in through `POST /auth/demo-login {"userId": "<id>"}` or the console's role picker. Every other endpoint needs `Authorization: Bearer <token>`.
+
+## Money
+Every amount is integer centavos in the database, domain and API. `decimal.js` is used only for intermediate rate maths, rounded half-up. When an amount is split across installments, the remainder goes to the last one.

@@ -1,0 +1,69 @@
+import 'server-only';
+import { cookies } from 'next/headers';
+import { notFound, redirect } from 'next/navigation';
+import { API_URL, SESSION_COOKIE } from './config';
+import type { Applicant, ApplicationDetail, ApplicationView, ProblemDetails, Product, User } from './types';
+
+export class ApiError extends Error {
+  constructor(public problem: ProblemDetails) {
+    super(problem.detail ?? problem.title ?? `API error ${problem.status}`);
+  }
+}
+
+async function toProblem(res: Response): Promise<ProblemDetails> {
+  try {
+    const body = (await res.json()) as Partial<ProblemDetails>;
+    return { ...body, status: res.status, errors: Array.isArray(body.errors) ? body.errors : undefined };
+  } catch {
+    return { status: res.status, title: res.statusText || 'Request failed' };
+  }
+}
+
+/** Server-only fetch. The token is read from the httpOnly cookie and never leaves the server. */
+export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!token) redirect('/login');
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      ...init,
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', ...init.headers, Authorization: `Bearer ${token}` },
+    });
+  } catch {
+    throw new ApiError({ status: 503, title: 'API unavailable', detail: `Could not reach the lending API at ${API_URL}.` });
+  }
+  if (res.status === 401) redirect('/login?expired=1');
+  if (!res.ok) throw new ApiError(await toProblem(res));
+  return (await res.json()) as T;
+}
+
+export async function demoLogin(userId: string): Promise<{ accessToken: string; user: User } | ProblemDetails> {
+  try {
+    const res = await fetch(`${API_URL}/auth/demo-login`, {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId }),
+    });
+    if (!res.ok) return toProblem(res);
+    return (await res.json()) as { accessToken: string; user: User };
+  } catch {
+    return { status: 503, title: 'API unavailable', detail: `Could not reach the lending API at ${API_URL}.` };
+  }
+}
+
+export const getMe = () => apiFetch<User>('/auth/me');
+export const listProducts = () => apiFetch<Product[]>('/products');
+export const listApplicants = () => apiFetch<Applicant[]>('/applicants');
+export const listApplications = (status?: string) =>
+  apiFetch<ApplicationView[]>(`/applications${status ? `?status=${encodeURIComponent(status)}` : ''}`);
+
+export async function getApplication(id: string): Promise<ApplicationDetail> {
+  try {
+    return await apiFetch<ApplicationDetail>(`/applications/${encodeURIComponent(id)}`);
+  } catch (e) {
+    if (e instanceof ApiError && (e.problem.status === 404 || e.problem.status === 400)) notFound();
+    throw e;
+  }
+}

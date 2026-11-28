@@ -1,0 +1,52 @@
+import { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { DataSource } from 'typeorm';
+import { SEED, seed } from '@wb-lending/base';
+import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/setup';
+
+process.env.JWT_SECRET ??= 'test-secret';
+
+export interface TestCtx {
+  app: INestApplication;
+  ds: DataSource;
+  http: () => ReturnType<typeof request>;
+}
+
+/** Boots the real app against DATABASE_URL_TEST, migrates, clears case data and seeds. */
+export async function createTestApp(): Promise<TestCtx> {
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+  const app = configureApp(moduleRef.createNestApplication());
+  await app.init();
+  const ds = app.get(DataSource);
+  await ds.runMigrations();
+  await resetCases(ds);
+  await seed(ds);
+  return { app, ds, http: () => request(app.getHttpServer()) };
+}
+
+/** TRUNCATE bypasses the row-level append-only trigger; test-only. */
+export async function resetCases(ds: DataSource) {
+  await ds.query('TRUNCATE activity_history, application RESTART IDENTITY CASCADE');
+}
+
+export async function tokenFor(ctx: TestCtx, userId: string): Promise<string> {
+  const res = await ctx.http().post('/auth/demo-login').send({ userId }).expect(200);
+  return res.body.accessToken;
+}
+
+export const validApplication = () => ({
+  applicantId: SEED.applicant.maria,
+  productId: SEED.product.pl,
+  amount: 15000000,
+  tenorMonths: 24,
+  purpose: 'Home renovation',
+});
+
+export async function applicationCount(ds: DataSource): Promise<number> {
+  const [{ count }] = await ds.query('SELECT count(*)::int AS count FROM application');
+  return count;
+}
+
+export { SEED };

@@ -1,0 +1,13 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-accent-50: #eff6ff;
+  --color-accent-100: #dbeafe;
+  --color-accent-600: #1d4ed8;
+  --color-accent-700: #1e40af;
+}
+
+body {
+  background: #f8fafc;
+  color: #0f172a;
+}
