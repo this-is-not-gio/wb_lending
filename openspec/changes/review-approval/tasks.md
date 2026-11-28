@@ -21,7 +21,7 @@
 
 ## 5. Case view
 - [x] 5.1 `GET /applications/:id` adds `approvedTerms` and `reviewActions` — verify: e2e "Auto-approved F1", "Not approved", "F2 history", "Pending approval filter".
-- [ ] 5.2 Backoffice review panel, `PENDING_APPROVAL` status, refusal messages — verify: Vitest for the refusal message and the counter-offer preview; component/unit test (Vitest, not e2e) for "Blocked approval shown"; manual: run F2 end to end (Paolo counter-offers, Rina approves).
+- [x] 5.2 Backoffice review panel, `PENDING_APPROVAL` status, refusal messages — verify: Vitest for the refusal message and the counter-offer preview; component/unit test (Vitest, not e2e) for "Blocked approval shown"; manual: run F2 end to end (Paolo counter-offers, Rina approves).
 
 ## 6. Docs
 - [x] 6.1 CONTEXT Assumptions: reason required for every referred-case recommendation; authority breach only reachable by lowering the limit; grade D/E block kept but unreachable (D/E never refer); ungraded `BUREAU_UNAVAILABLE` referral cannot be approved (`NO_GRADE`); counter ≤ requested. Tick the Referral review checkboxes when done.
