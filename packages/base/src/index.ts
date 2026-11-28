@@ -6,8 +6,13 @@ import { ActivityHistory } from './application/activity-history.entity';
 import { DecisionRecord } from './decisioning/decision-record.entity';
 import { Foundation1764300000000 } from './migrations/1764300000000-Foundation';
 import { Decisioning1764400000000 } from './migrations/1764400000000-Decisioning';
+import { ReviewApproval1764500000000 } from './migrations/1764500000000-ReviewApproval';
+import { ReviewAction } from './review/review-action.entity';
 
-export { Staff, Product, Applicant, Application, ActivityHistory, DecisionRecord };
+export { Staff, Product, Applicant, Application, ActivityHistory, DecisionRecord, ReviewAction };
+export * from './review/review.service';
+export * from './review/reason-codes';
+export * from './review/authority/authority';
 export * from './decisioning/decisioning.service';
 export * from './decisioning/bureau.simulator';
 export * from './decisioning/decision-record.entity';
@@ -22,5 +27,5 @@ export * from './modules';
 export * from './seed/seed';
 
 /** Later changes append their entities and migrations here. */
-export const ENTITIES = [Staff, Product, Applicant, Application, ActivityHistory, DecisionRecord];
-export const MIGRATIONS = [Foundation1764300000000, Decisioning1764400000000];
+export const ENTITIES = [Staff, Product, Applicant, Application, ActivityHistory, DecisionRecord, ReviewAction];
+export const MIGRATIONS = [Foundation1764300000000, Decisioning1764400000000, ReviewApproval1764500000000];

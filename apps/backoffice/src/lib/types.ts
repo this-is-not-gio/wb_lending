@@ -72,11 +72,33 @@ export interface DecisionRecord {
   createdAt: string;
 }
 
+export interface ReviewAction {
+  id: number;
+  kind: 'RECOMMENDATION' | 'APPROVAL';
+  action: 'APPROVE' | 'DECLINE' | 'COUNTER_OFFER' | 'RETURN';
+  actorId: string;
+  actorName: string | null;
+  reasonCode: string | null;
+  note: string | null;
+  amountCentavos: number | null;
+  tenorMonths: number | null;
+  createdAt: string;
+}
+
+export interface ApprovedTerms {
+  amount: number;
+  tenorMonths: number;
+  grade: string;
+  monthlyPaymentCentavos: number;
+}
+
 export interface ApplicationDetail {
   application: ApplicationView;
   applicant: Applicant;
   product: Product;
   decision: DecisionRecord | null;
+  approvedTerms: ApprovedTerms | null;
+  reviewActions: ReviewAction[];
   history: HistoryEntry[];
 }
 
@@ -87,4 +109,6 @@ export interface ProblemDetails {
   detail?: string;
   instance?: string;
   errors?: string[];
+  reason?: string;
+  hint?: string;
 }

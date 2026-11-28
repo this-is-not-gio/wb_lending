@@ -8,6 +8,7 @@ export enum ApplicationStatus {
   SUBMITTED = 'SUBMITTED',
   APPROVED = 'APPROVED',
   REFERRED = 'REFERRED',
+  PENDING_APPROVAL = 'PENDING_APPROVAL',
   DECLINED = 'DECLINED',
 }
 
@@ -42,6 +43,16 @@ export class Application {
 
   @Column()
   purpose: string;
+
+  /** Set on approval after review (design D4); null for auto-approved cases, whose terms are the requested ones. */
+  @Column({ name: 'approved_amount_centavos', type: 'bigint', nullable: true, transformer: bigintCentavos })
+  approvedAmountCentavos: number | null;
+
+  @Column({ name: 'approved_tenor_months', type: 'int', nullable: true })
+  approvedTenorMonths: number | null;
+
+  @Column({ name: 'approved_grade', type: 'varchar', nullable: true })
+  approvedGrade: string | null;
 
   @Column({ type: 'varchar' })
   status: string;

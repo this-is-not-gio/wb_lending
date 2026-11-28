@@ -56,5 +56,12 @@ The credit bureau is simulated. Its failure mode is `NORMAL`, `OUTAGE` or `TIMEO
 - Re-run `pnpm --filter @wb-lending/api seed` on any database seeded before this change: it adds the "Decision engine" actor that decisions need (without it every decision fails and cases stay `SUBMITTED`).
 - `pnpm --filter @wb-lending/api seed` also creates six demo cases (Maria Santos approved, Joel Reyes referred, and four more) when no applications exist.
 
+## Referral review (F2)
+A `REFERRED` case goes to manual review. Every call needs a staff token; roles, authority and maker-checker are enforced by the API.
+- `POST /applications/:id/recommendation` (loan officer): `{"action":"APPROVE"|"DECLINE"|"COUNTER_OFFER","reasonCode":"RR_…","note":"…","amount":12000000,"tenorMonths":36}`. A reason code is always required (`RR_OTHER` also needs a note). A counter-offer must be inside product limits and at most the requested amount. The case becomes `PENDING_APPROVAL`.
+- `POST /applications/:id/approval` (approver): `{"action":"APPROVE"|"DECLINE"|"RETURN","note":"…"}` (`RETURN` needs a note and sends the case back to `REFERRED`). Approving is refused with 403 `/problems/authority-breach` (`ABOVE_AUTHORITY`, `GRADE_NOT_ALLOWED`, `NO_GRADE`; hint "Route to credit committee.") or 403 `/problems/maker-checker` if the approver made the recommendation.
+- `GET /applications/:id` adds `reviewActions` and, once approved, `approvedTerms` (amount, tenor, grade, `monthlyPaymentCentavos`).
+- Demo: Paolo Tan counter-offers Joel Reyes (612 C) at ₱120,000 over 36 months, then Rina Aquino approves it (within her ₱1,000,000 authority).
+
 ## Money
 Every amount is integer centavos in the database, domain and API. `decimal.js` is used only for intermediate rate maths, rounded half-up. When an amount is split across installments, the remainder goes to the last one.

@@ -15,12 +15,27 @@ export interface ProblemDetails {
   detail: string;
   instance?: string;
   errors?: string[];
+  /** Machine-readable reason and staff hint for refusals such as an authority breach. */
+  reason?: string;
+  hint?: string;
 }
 
 /** Business-rule rejection (422) with optional field-level detail. */
 export class UnprocessableProblem extends HttpException {
   constructor(detail: string, errors?: string[]) {
     super({ detail, errors }, HttpStatus.UNPROCESSABLE_ENTITY);
+  }
+}
+
+/** A refusal with its own problem `type`, a machine-readable `reason` and an optional staff `hint`. */
+export class ProblemException extends HttpException {
+  constructor(
+    status: number,
+    problemType: string,
+    detail: string,
+    extra: { reason?: string; hint?: string; title?: string } = {},
+  ) {
+    super({ detail, problemType, ...extra }, status);
   }
 }
 
@@ -42,6 +57,9 @@ export function toProblem(exception: unknown, instance?: string): ProblemDetails
     const res = exception.getResponse();
     let detail = exception.message;
     let errors: string[] | undefined;
+    let type = `https://httpstatuses.io/${status}`;
+    let title = TITLES[status] ?? 'Error';
+    let extra: { reason?: string; hint?: string } = {};
     if (typeof res === 'object' && res !== null) {
       const r = res as { message?: unknown; detail?: unknown; errors?: unknown };
       if (Array.isArray(r.message)) {
@@ -56,13 +74,19 @@ export function toProblem(exception: unknown, instance?: string): ProblemDetails
         detail = r.message;
       }
       if (Array.isArray(r.errors)) errors = r.errors.map(String);
+      const x = res as { problemType?: unknown; title?: unknown; reason?: unknown; hint?: unknown };
+      if (typeof x.problemType === 'string') type = x.problemType;
+      if (typeof x.title === 'string') title = x.title;
+      if (typeof x.reason === 'string') extra.reason = x.reason;
+      if (typeof x.hint === 'string') extra.hint = x.hint;
     }
     return {
-      type: `https://httpstatuses.io/${status}`,
-      title: TITLES[status] ?? 'Error',
+      type,
+      title,
       status,
       detail,
       instance,
+      ...extra,
       ...(errors && errors.length ? { errors } : {}),
     };
   }

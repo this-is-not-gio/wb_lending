@@ -43,3 +43,30 @@ export async function createApplication(payload: {
     throw e; // redirect() signals must propagate
   }
 }
+
+type ReviewResult = { ok: true } | { ok: false; problem: ProblemDetails };
+
+async function reviewCall(path: string, body: object): Promise<ReviewResult> {
+  try {
+    await apiFetch(path, { method: 'POST', body: JSON.stringify(body) });
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof ApiError) return { ok: false, problem: e.problem };
+    throw e;
+  }
+}
+
+/** The API enforces role, authority and maker-checker; refusals come back as problem-details. */
+export async function recommend(
+  id: string,
+  body: { action: string; reasonCode?: string; note?: string; amount?: number; tenorMonths?: number },
+): Promise<ReviewResult> {
+  return reviewCall(`/applications/${encodeURIComponent(id)}/recommendation`, body);
+}
+
+export async function takeApproverAction(
+  id: string,
+  body: { action: 'APPROVE' | 'DECLINE' | 'RETURN'; note?: string },
+): Promise<ReviewResult> {
+  return reviewCall(`/applications/${encodeURIComponent(id)}/approval`, body);
+}

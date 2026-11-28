@@ -4,7 +4,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { toProblem, UnprocessableProblem } from './problem-details';
+import { ProblemException, toProblem, UnprocessableProblem } from './problem-details';
 
 describe('toProblem', () => {
   it('400 lists validation errors', () => {
@@ -39,5 +39,25 @@ describe('toProblem', () => {
       instance: undefined,
     });
     expect(JSON.stringify(p)).not.toContain('stack');
+  });
+});
+
+describe('ProblemException', () => {
+  it('carries its own type, reason and hint', () => {
+    const p = toProblem(
+      new ProblemException(403, '/problems/authority-breach', 'Above your approval authority.', {
+        reason: 'ABOVE_AUTHORITY',
+        hint: 'Route to credit committee.',
+      }),
+      '/applications/1/approval',
+    );
+    expect(p).toMatchObject({
+      type: '/problems/authority-breach',
+      status: 403,
+      title: 'Forbidden',
+      detail: 'Above your approval authority.',
+      reason: 'ABOVE_AUTHORITY',
+      hint: 'Route to credit committee.',
+    });
   });
 });
