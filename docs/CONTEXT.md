@@ -104,3 +104,5 @@ Grades: A ≥740, B ≥700, C ≥600, D ≥560, else E. PD = max(0.6, round((900
 - Interest: flat-rate or amortized (decide + document); centavo rounding remainder applied to last installment.
 - Maker-checker on booking: **decided** — Marco Bautista (loan ops) prepares, Ella Reyes (ops supervisor) checks; same person can never do both (per prototype).
 - All four staff roles can view all applications; actions are role-restricted.
+- Local DB: Docker is not installed on the dev machine, so `pnpm db:local` runs embedded Postgres 16 (same port/URLs); `docker-compose.yml` stays for machines with Docker.
+- Applicant list endpoint returns only id + name; full applicant facts are internal to decisioning.

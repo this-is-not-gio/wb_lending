@@ -2,7 +2,7 @@
 
 ## Context
 
-Empty pnpm + Turborepo workspace with package stubs (`apps/*`, `packages/*`). Rules in ADR-0001 (centavos, backend enforcement, append-only records, problem details). Three feature branches will start from this change in parallel worktrees, so shared wiring must be settled here. Postgres runs in Docker Desktop.
+Empty pnpm + Turborepo workspace with package stubs (`apps/*`, `packages/*`). Rules in ADR-0001 (centavos, backend enforcement, append-only records, problem details). Three feature branches will start from this change in parallel worktrees, so shared wiring must be settled here. Postgres runs in Docker Desktop; where Docker is unavailable, `pnpm db:local` starts an embedded Postgres 16 (`embedded-postgres`, `scripts/local-db.mjs`) on the same port.
 
 ## Goals / Non-Goals
 
@@ -37,3 +37,8 @@ Empty pnpm + Turborepo workspace with package stubs (`apps/*`, `packages/*`). Ru
 ## Migration Plan
 
 New project; first migration creates `staff`, `product`, `applicant`, `application`, `activity_history`. Rollback = drop the database.
+
+## Review notes
+- `activity_history` has a `BEFORE UPDATE OR DELETE` trigger: append-only is enforced in the database too, beyond the API-only spec requirement (defence in depth, ADR R7).
+- `TRUNCATE` is deliberately not blocked: e2e test reset uses it. Production DB roles should not hold TRUNCATE privilege.
+- `GET /applications` has no paging yet (demo volume is small); paging is a follow-up.

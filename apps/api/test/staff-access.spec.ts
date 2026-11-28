@@ -1,0 +1,94 @@
+import { createTestApp, SEED, TestCtx, applicationCount, tokenFor, validApplication } from './helpers';
+
+describe('staff-access', () => {
+  let ctx: TestCtx;
+  beforeAll(async () => (ctx = await createTestApp()));
+  afterAll(() => ctx.app.close());
+
+  it('Sign in as a seeded user', async () => {
+    const res = await ctx.http().post('/auth/demo-login').send({ userId: SEED.staff.paolo }).expect(200);
+    expect(res.body.user).toEqual({ id: SEED.staff.paolo, name: 'Paolo Tan', role: 'LOAN_OFFICER' });
+    const me = await ctx.http().get('/auth/me').set('Authorization', `Bearer ${res.body.accessToken}`).expect(200);
+    expect(me.body).toMatchObject({ name: 'Paolo Tan', role: 'LOAN_OFFICER' });
+  });
+
+  it('Unknown user cannot sign in', async () => {
+    const res = await ctx
+      .http()
+      .post('/auth/demo-login')
+      .send({ userId: '99999999-0000-4000-8000-000000000000' })
+      .expect(401);
+    expect(res.body).toMatchObject({ status: 401, title: 'Unauthorized' });
+    expect(res.body.accessToken).toBeUndefined();
+  });
+
+  describe('Missing or invalid token', () => {
+    const endpoints: [string, string][] = [
+      ['get', '/auth/me'],
+      ['get', '/products'],
+      ['get', '/applicants'],
+      ['get', '/applications'],
+      ['post', '/applications'],
+      ['get', `/applications/${SEED.applicant.maria}`],
+    ];
+    it.each(endpoints)('%s %s without a token → 401', async (method, path) => {
+      const res = await (ctx.http() as any)[method](path).expect(401);
+      expect(res.body).toMatchObject({ status: 401 });
+      expect(res.headers['content-type']).toContain('application/problem+json');
+    });
+
+    it('tampered token → 401', async () => {
+      const token = await tokenFor(ctx, SEED.staff.rina);
+      const [h, p, s] = token.split('.');
+      const payload = JSON.parse(Buffer.from(p, 'base64url').toString());
+      payload.role = 'LOAN_OFFICER';
+      const forged = [h, Buffer.from(JSON.stringify(payload)).toString('base64url'), s].join('.');
+      await ctx.http().get('/auth/me').set('Authorization', `Bearer ${forged}`).expect(401);
+    });
+
+    it('expired token → 401', async () => {
+      const { JwtService } = await import('@nestjs/jwt');
+      const expired = await ctx.app.get(JwtService).signAsync(
+        { sub: SEED.staff.paolo, name: 'Paolo Tan', role: 'LOAN_OFFICER' },
+        { expiresIn: -10 },
+      );
+      await ctx.http().get('/auth/me').set('Authorization', `Bearer ${expired}`).expect(401);
+    });
+  });
+
+  it.each([
+    ['approver', SEED.staff.rina],
+    ['loan operations', SEED.staff.marco],
+    ['loan operations supervisor', SEED.staff.ella],
+  ])('Non-officer cannot create an application (%s)', async (_label, userId) => {
+    const before = await applicationCount(ctx.ds);
+    const token = await tokenFor(ctx, userId);
+    const res = await ctx
+      .http()
+      .post('/applications')
+      .set('Authorization', `Bearer ${token}`)
+      .send(validApplication())
+      .expect(403);
+    // Forbidden response body
+    expect(res.body).toMatchObject({ status: 403, title: 'Forbidden' });
+    expect(res.body.detail).toBeTruthy();
+    expect(JSON.stringify(res.body)).not.toMatch(/stack|at .*\.ts/);
+    expect(await applicationCount(ctx.ds)).toBe(before);
+  });
+
+  it('Officer can create an application', async () => {
+    const token = await tokenFor(ctx, SEED.staff.paolo);
+    await ctx.http().post('/applications').set('Authorization', `Bearer ${token}`).send(validApplication()).expect(201);
+  });
+
+  it('all four roles can list applications', async () => {
+    for (const id of Object.values(SEED.staff)) {
+      const token = await tokenFor(ctx, id);
+      await ctx.http().get('/applications').set('Authorization', `Bearer ${token}`).expect(200);
+    }
+  });
+
+  it('Swagger docs load', async () => {
+    await ctx.http().get('/docs').expect(200);
+  });
+});

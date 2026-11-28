@@ -1,0 +1,54 @@
+import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
+import { bigintCentavos } from '@wb-lending/core';
+import { Applicant } from '../catalog/applicant.entity';
+import { Product } from '../catalog/product.entity';
+
+/** Later changes add statuses here and move between them only through transition(). */
+export enum ApplicationStatus {
+  SUBMITTED = 'SUBMITTED',
+}
+
+@Entity('application')
+export class Application {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  /** Human-readable reference, e.g. APP-00001 (DB sequence). */
+  @Column({ insert: false, update: false })
+  reference: string;
+
+  @Column({ name: 'applicant_id', type: 'uuid' })
+  applicantId: string;
+
+  @ManyToOne(() => Applicant)
+  @JoinColumn({ name: 'applicant_id' })
+  applicant?: Applicant;
+
+  @Column({ name: 'product_id', type: 'uuid' })
+  productId: string;
+
+  @ManyToOne(() => Product)
+  @JoinColumn({ name: 'product_id' })
+  product?: Product;
+
+  @Column({ name: 'amount_centavos', type: 'bigint', transformer: bigintCentavos })
+  amountCentavos: number;
+
+  @Column({ name: 'tenor_months', type: 'int' })
+  tenorMonths: number;
+
+  @Column()
+  purpose: string;
+
+  @Column({ type: 'varchar' })
+  status: string;
+
+  @Column({ name: 'created_by_id', type: 'uuid' })
+  createdById: string;
+
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
+  createdAt: Date;
+
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
+  updatedAt: Date;
+}
