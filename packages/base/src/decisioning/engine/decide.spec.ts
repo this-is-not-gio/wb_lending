@@ -19,6 +19,12 @@ describe('Policy knockouts (rule set v4)', () => {
     expect(codes(twenty)).toEqual(['KO_AGE']);
   });
 
+  it('Invalid date of birth', () => {
+    for (const dateOfBirth of ['1990/01/01', '2026-02-30', 'abc']) {
+      expect(() => decide(caseInput(100_000, 12, { dateOfBirth }))).toThrow(RangeError);
+    }
+  });
+
   it('Multiple knockouts are all listed', () => {
     const r = decide(caseInput(100_000, 12, { dateOfBirth: '2006-01-01', sanctionsMatch: true }));
     expect(r.outcome).toBe('DECLINE');
@@ -96,6 +102,21 @@ describe('Referral triggers', () => {
   it('Income difference of exactly 15% does not fire', () => {
     const r = decide(caseInput(100_000, 12, { declaredMonthlyIncomeCentavos: 10_000_000, verifiedMonthlyIncomeCentavos: 8_500_000 }));
     expect(r.triggers).not.toContain('REF_INCOME_MISMATCH');
+  });
+});
+
+describe('Non-positive income edge cases', () => {
+  it('Non-positive verified income', () => {
+    const input = caseInput(100_000, 12, { declaredMonthlyIncomeCentavos: 0, verifiedMonthlyIncomeCentavos: 0 });
+    expect(dtiBasisPoints(input)).toBeNull();
+    const r = decide(input);
+    expect(codes(r)).toContain('REF_DTI');
+    expect(r.score!.factors.find((f) => /dti/i.test(f.factor))!.points).toBe(-35);
+  });
+
+  it('Non-positive declared income', () => {
+    const r = decide(caseInput(100_000, 12, { declaredMonthlyIncomeCentavos: 0 }));
+    expect(codes(r)).toContain('REF_INCOME_MISMATCH');
   });
 });
 

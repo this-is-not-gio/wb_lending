@@ -8,7 +8,7 @@ export const PROCESSING_FEE_BPS = 200;
 
 /** amount x (bps / 10000), half-up to the centavo, via the core decimal helper (exact, no float overflow). */
 function bpsHalfUp(amount: Centavos, bps: number): Centavos {
-  return multiplyRate(amount, String(bps / 10000));
+  return multiplyRate(amount, `${bps}e-4`);
 }
 
 function assertTenor(tenorMonths: number) {

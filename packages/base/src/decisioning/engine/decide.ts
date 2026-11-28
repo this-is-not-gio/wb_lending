@@ -6,9 +6,13 @@ import type { DecisionInput, DecisionResult, Grade, RuleResult, ScoreBreakdown, 
 
 /** Whole years between dateOfBirth and decisionDate (both YYYY-MM-DD). */
 export function ageOn(dateOfBirth: string, decisionDate: string): number {
-  const iso = /^\d{4}-\d{2}-\d{2}$/;
-  if (!iso.test(dateOfBirth) || !iso.test(decisionDate) || Number.isNaN(Date.parse(dateOfBirth)) || Number.isNaN(Date.parse(decisionDate))) {
-    throw new RangeError(`invalid date: dateOfBirth=${dateOfBirth} decisionDate=${decisionDate}`);
+  for (const d of [dateOfBirth, decisionDate]) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
+    const [y, mo, day] = m ? m.slice(1).map(Number) : [0, 0, 0];
+    const t = new Date(Date.UTC(y, mo - 1, day));
+    if (!m || t.getUTCFullYear() !== y || t.getUTCMonth() !== mo - 1 || t.getUTCDate() !== day) {
+      throw new RangeError(`invalid date: ${d}`);
+    }
   }
   const [by, bm, bd] = dateOfBirth.split('-').map(Number);
   const [dy, dm, dd] = decisionDate.split('-').map(Number);

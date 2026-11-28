@@ -25,6 +25,10 @@ The system SHALL decline when the applicant's age on the decision date is outsid
 - **WHEN** an applicant who is 20 years old on the decision date is decided
 - **THEN** the outcome is `DECLINE` with reason `KO_AGE`
 
+#### Scenario: Invalid date of birth
+- **WHEN** the date of birth is malformed or not a real calendar date (e.g. `1990/01/01`, `2026-02-30`)
+- **THEN** deciding throws a `RangeError` instead of returning an outcome
+
 #### Scenario: Multiple knockouts are all listed
 - **WHEN** a 20-year-old applicant with a sanctions match is decided
 - **THEN** the outcome is `DECLINE` with reasons `KO_AGE` and `KO_SANCTIONS`
@@ -49,9 +53,11 @@ The system SHALL compute DTI as (existing monthly obligations + new installment 
 - **WHEN** DTI is exactly 40.00% or declared and verified income differ by exactly 15%
 - **THEN** `REF_DTI` and `REF_INCOME_MISMATCH` respectively do not fire
 
-#### Scenario: Non-positive income
+#### Scenario: Non-positive verified income
 - **WHEN** verified monthly income is zero or less
 - **THEN** DTI is null and `REF_DTI` fires (DTI factor −35)
+
+#### Scenario: Non-positive declared income
 - **WHEN** declared monthly income is zero or less
 - **THEN** `REF_INCOME_MISMATCH` fires
 
