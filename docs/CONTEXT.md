@@ -109,3 +109,5 @@ Grades: A ≥740, B ≥700, C ≥600, D ≥560, else E. PD = max(0.6, round((900
 - **Rounding rule:** total interest and processing fee are rounded half-up to the centavo; each installment's principal and interest are floored and the remainders go on the last installment, so the schedule total equals principal + interest exactly.
 - **Income edge cases:** verified income ≤ 0 → DTI null, `REF_DTI` fires (DTI factor −35); declared income ≤ 0 → `REF_INCOME_MISMATCH` fires. A malformed date of birth throws (no silent decline).
 - **Bureau outage** produces no score, lists other fired referral triggers alongside BUREAU_UNAVAILABLE; non-knockout cases refer with BUREAU_UNAVAILABLE.
+- Local DB: Docker is not installed on the dev machine, so `pnpm db:local` runs embedded Postgres 16 (same port/URLs); `docker-compose.yml` stays for machines with Docker.
+- Applicant list endpoint returns only id + name; full applicant facts are internal to decisioning.

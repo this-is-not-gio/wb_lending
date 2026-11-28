@@ -6,6 +6,7 @@ import {
   multiplyRate,
   roundHalfUp,
   subtract,
+  formatCentavos,
 } from './money';
 
 describe('money', () => {
@@ -36,5 +37,13 @@ describe('money', () => {
     expect(bigintCentavos.from('15000000')).toBe(15000000);
     expect(() => bigintCentavos.from('9007199254740993')).toThrow(MoneyError);
     expect(() => bigintCentavos.to(1.1)).toThrow(MoneyError);
+  });
+});
+
+describe('formatCentavos', () => {
+  it('formats without floats', () => {
+    expect(formatCentavos(15000000)).toBe('₱150,000.00');
+    expect(formatCentavos(5)).toBe('₱0.05');
+    expect(() => formatCentavos(1.5)).toThrow();
   });
 });

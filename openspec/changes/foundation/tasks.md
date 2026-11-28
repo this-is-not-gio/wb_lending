@@ -2,7 +2,7 @@
 
 ## 1. Workspace and infrastructure
 
-- [ ] 1.1 Add `docker-compose.yml` (Postgres 16, port 5432) and `.env.example` (`DATABASE_URL`, `DATABASE_URL_TEST`, `JWT_SECRET`, `API_URL`) — verify: `docker compose up -d` then `docker compose ps` shows healthy.
+- [x] 1.1 Add `docker-compose.yml` (Postgres 16, port 5432) and `.env.example` (`DATABASE_URL`, `DATABASE_URL_TEST`, `JWT_SECRET`, `API_URL`) — verify: `docker compose up -d` then `docker compose ps` shows healthy. **Deferred:** files added; Docker is not installed on the dev machine, so the compose health check was not run. Verified instead with embedded Postgres 16 (`pnpm db:local`); all e2e pass on it.
 - [x] 1.2 Set up TypeScript build/test configs for `packages/core`, `packages/base`, `packages/contracts`, `apps/api` with workspace deps — verify: `pnpm build` succeeds.
 
 ## 2. Core contracts (packages/core)
