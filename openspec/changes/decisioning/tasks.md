@@ -23,8 +23,8 @@
 
 ## 5. Seed and console
 - [x] 5.1 Seed six demo applications via the service, idempotent — verify: e2e "Seeded outcomes", "Idempotent seed".
-- [ ] 5.2 Backoffice: statuses, decision panel on case page — verify: Vitest for panel formatting (centavos, PD); manual: F1 and F2 cases show score, grade, reasons. (Vitest part done; manual browser check still to do)
-- [ ] 5.3 Manual: set bureau to OUTAGE, submit Maria, case shows REFERRED + BUREAU_UNAVAILABLE.
+- [x] 5.2 Backoffice: statuses, decision panel on case page — verify: Vitest for panel formatting (centavos, PD); manual: F1 and F2 cases show score, grade, reasons.
+- [x] 5.3 Manual: set bureau to OUTAGE, submit Maria, case shows REFERRED + BUREAU_UNAVAILABLE.
 
 ## 6. Docs
 - [x] 6.1 README: bureau switch, `BUREAU_MODE`/`BUREAU_TIMEOUT_MS`; `.env.example` — verify: present.
