@@ -57,6 +57,11 @@ An approver SHALL be able to `APPROVE`, `DECLINE` or `RETURN` a `PENDING_APPROVA
 - **WHEN** Rina returns without a note
 - **THEN** the response is 422 problem-details
 
+#### Scenario: Approve a decline recommendation
+- **GIVEN** Paolo recommended `DECLINE` on a case, so it is `PENDING_APPROVAL`
+- **WHEN** Rina approves
+- **THEN** the response is 422 problem-details, the status is still `PENDING_APPROVAL`, and she can still decline or return it
+
 #### Scenario: Only approvers act
 - **WHEN** Paolo, Marco or Ella calls the approval endpoint
 - **THEN** each gets 403 problem-details

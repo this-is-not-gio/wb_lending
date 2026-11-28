@@ -8,6 +8,9 @@ export type Centavos = number;
 
 export class MoneyError extends Error {}
 
+/** Invalid input to a pure domain function (e.g. a malformed date). Mapped to 422; a bare RangeError stays a 500. */
+export class InputRangeError extends RangeError {}
+
 export function assertCentavos(value: number, label = 'amount'): Centavos {
   if (!Number.isSafeInteger(value)) {
     throw new MoneyError(`${label} must be a safe integer number of centavos, got ${value}`);

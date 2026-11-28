@@ -7,6 +7,11 @@ describe('previewMonthlyPayment', () => {
     expect(previewMonthlyPayment(12_000_000, 36, 'C')).toBe(525_333);
   });
 
+  it('matches the API price() for another grade and a remainder (₱50,000 over 12 months, grade A)', () => {
+    // interest 5000000 x 120bp x 12 = 720000; total 5720000; floor(5720000 / 12) = 476666
+    expect(previewMonthlyPayment(5_000_000, 12, 'A')).toBe(476_666);
+  });
+
   it('returns whole centavos', () => {
     expect(Number.isInteger(previewMonthlyPayment(12_345_678, 7, 'B'))).toBe(true);
   });

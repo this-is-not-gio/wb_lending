@@ -146,6 +146,16 @@ describe('referral-review', () => {
       expect((await view(id)).application.status).toBe('PENDING_APPROVAL');
     });
 
+    it('Approve a decline recommendation', async () => {
+      const id = await joel();
+      await recommend(id, { action: 'DECLINE', reasonCode: 'RR_POLICY_CONCERN' }).expect(200);
+      const before = await counts();
+      await act(id, { action: 'APPROVE' }).expect(422);
+      expect((await view(id)).application.status).toBe('PENDING_APPROVAL');
+      expect(await counts()).toEqual(before);
+      await act(id, { action: 'DECLINE' }).expect(200);
+    });
+
     it('Only approvers act', async () => {
       const id = await joelPending();
       for (const token of [paolo, marco, ella]) await act(id, { action: 'APPROVE' }, token).expect(403);

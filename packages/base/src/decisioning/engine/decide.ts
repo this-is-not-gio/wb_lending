@@ -1,4 +1,5 @@
 // One-way dependency: the engine reuses pure pricing from booking/schedule (which never imports decisioning).
+import { InputRangeError } from '@wb-lending/core';
 import { price } from '../../booking/schedule/pricing';
 import { PL_BANDS, PL_SCORE_3_2, RULE_SET_V4, type Bands, type RuleSet, type Scorecard } from './config';
 import { reason } from './reason-codes';
@@ -11,7 +12,7 @@ export function ageOn(dateOfBirth: string, decisionDate: string): number {
     const [y, mo, day] = m ? m.slice(1).map(Number) : [0, 0, 0];
     const t = new Date(Date.UTC(y, mo - 1, day));
     if (!m || t.getUTCFullYear() !== y || t.getUTCMonth() !== mo - 1 || t.getUTCDate() !== day) {
-      throw new RangeError(`invalid date: ${d}`);
+      throw new InputRangeError(`invalid date: ${d}`);
     }
   }
   const [by, bm, bd] = dateOfBirth.split('-').map(Number);

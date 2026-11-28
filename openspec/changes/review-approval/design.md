@@ -42,3 +42,4 @@ A global filter in `packages/base`: `MakerCheckerError` → 403 `/problems/maker
 - `decisioning` is not merged yet. If its status names change, this change follows them.
 - The approval endpoint returns 403 for both wrong role and authority breach; the problem `type` tells them apart.
 - Archive order: foundation → decision-engine → decisioning → review-approval. The `loan-application` MODIFIED delta needs the earlier ones archived first (the validator reports this as INFO).
+- `approvedTerms` is returned only while the case is `APPROVED`. When `booking` adds later statuses it must keep returning them (the `approved_*` columns stay set) or read those columns directly.

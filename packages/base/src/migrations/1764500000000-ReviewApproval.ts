@@ -19,7 +19,7 @@ export class ReviewApproval1764500000000 implements MigrationInterface {
         application_id uuid NOT NULL REFERENCES application(id),
         kind varchar NOT NULL CHECK (kind IN ('RECOMMENDATION', 'APPROVAL')),
         action varchar NOT NULL CHECK (action IN ('APPROVE', 'DECLINE', 'COUNTER_OFFER', 'RETURN')),
-        actor_id uuid NOT NULL,
+        actor_id uuid NOT NULL REFERENCES staff(id),
         reason_code varchar,
         note text,
         amount_centavos bigint,
