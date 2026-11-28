@@ -10,7 +10,7 @@ import { DecisionRecord } from '../decisioning/decision-record.entity';
 import { assertMakerChecker, MakerCheckerError } from '../review/authority/authority';
 import { DisbursementRecord, BookingRequest, InstallmentRow, LoanAccount } from './booking.entities';
 import { CheckBookingDto } from './booking.dto';
-import { addMonths, buildSchedule, price } from './schedule/pricing';
+import { addMonths, buildSchedule, price, type PricingGrade } from './schedule/pricing';
 import { callWithTimeout, CORE_BANKING, DISBURSEMENT } from './simulators/simulators';
 
 /** A confirm attempt with a marker younger than this is still considered running (design D5). */
@@ -110,7 +110,7 @@ export class BookingService {
     try {
       if (!account) {
         // Step 2: open the account (keyed by the application reference, so a repeat returns the same one).
-        const pricing = price(req.amountCentavos, req.tenorMonths, req.grade as 'A');
+        const pricing = price(req.amountCentavos, req.tenorMonths, req.grade as PricingGrade);
         const schedule = buildSchedule(pricing, req.firstDueDate);
         const sum = schedule.reduce((s, i) => s + i.totalCentavos, 0);
         if (sum !== req.totalRepayableCentavos) {
