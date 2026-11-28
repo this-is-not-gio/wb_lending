@@ -37,7 +37,7 @@ Working app & UX 15 · Engineering correctness & tests 15 · Technical design 7 
 - [ ] Persisted; consistent after refresh.
 
 **Automated decision**
-- [ ] Deterministic knockout rules first (age, sanctions flag, DTI cap).
+- [ ] Deterministic knockout rules first (age, sanctions flag, existing default); DTI cap is a referral trigger (rule set v4).
 - [ ] Simple scorecard on simulated bureau data → bands: auto-approve / refer / auto-decline.
 - [ ] Readable reason codes on every decline & referral.
 - [ ] Immutable decision record: inputs snapshot, rule-set + scorecard version, outcome → reproducible.
@@ -104,5 +104,10 @@ Grades: A ≥740, B ≥700, C ≥600, D ≥560, else E. PD = max(0.6, round((900
 - Interest: flat-rate or amortized (decide + document); centavo rounding remainder applied to last installment.
 - Maker-checker on booking: **decided** — Marco Bautista (loan ops) prepares, Ella Reyes (ops supervisor) checks; same person can never do both (per prototype).
 - All four staff roles can view all applications; actions are role-restricted.
+- **F1 score = 746, not 742** (accepted 2026-11-28). The PRD's PL-Score 3.2 table cannot produce 742; F1 inputs (6 yrs, FULL file, DTI <25%, stable inflow) give 746 / A, same outcome.
+- **DTI uses the grade-C installment** (computed before the grade is known), in whole basis points rounded down; thresholds are strict (exactly 40.00% does not refer).
+- **Rounding rule:** total interest and processing fee are rounded half-up to the centavo; each installment's principal and interest are floored and the remainders go on the last installment, so the schedule total equals principal + interest exactly.
+- **Income edge cases:** verified income ≤ 0 → DTI null, `REF_DTI` fires (DTI factor −35); declared income ≤ 0 → `REF_INCOME_MISMATCH` fires. A malformed date of birth throws (no silent decline).
+- **Bureau outage** produces no score, lists other fired referral triggers alongside BUREAU_UNAVAILABLE; non-knockout cases refer with BUREAU_UNAVAILABLE.
 - Local DB: Docker is not installed on the dev machine, so `pnpm db:local` runs embedded Postgres 16 (same port/URLs); `docker-compose.yml` stays for machines with Docker.
 - Applicant list endpoint returns only id + name; full applicant facts are internal to decisioning.
