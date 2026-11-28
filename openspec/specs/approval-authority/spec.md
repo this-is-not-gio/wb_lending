@@ -1,0 +1,45 @@
+# approval-authority Specification
+
+## Purpose
+
+Decide whether a staff member may approve a given loan, and enforce that the preparer of an action never checks it.
+
+## Requirements
+
+### Requirement: Approver authority limit
+An approval SHALL be allowed only if the approver holds the approver role, the amount is at or below the approver's authority limit, and the grade is in the approver's allowed grades. Otherwise the result SHALL be blocked with reason `ABOVE_AUTHORITY`, `GRADE_NOT_ALLOWED` or `NOT_APPROVER` and a hint to route to credit committee.
+
+#### Scenario: F2 within authority
+- **WHEN** Rina Aquino (limit ₱1,000,000.00, grades A–C) approves ₱120,000.00 at grade C
+- **THEN** approval is allowed
+
+#### Scenario: At the limit
+- **WHEN** Rina approves exactly ₱1,000,000.00 at grade B
+- **THEN** approval is allowed
+
+#### Scenario: Above limit
+- **WHEN** Rina approves ₱1,000,000.01 at grade A
+- **THEN** approval is blocked with `ABOVE_AUTHORITY`
+
+#### Scenario: F5 home loan above authority
+- **WHEN** Rina approves ₱4,500,000.00 at grade B
+- **THEN** approval is blocked with `ABOVE_AUTHORITY` and the credit-committee hint
+
+#### Scenario: Grade not allowed
+- **WHEN** Rina approves ₱100,000.00 at grade D
+- **THEN** approval is blocked with `GRADE_NOT_ALLOWED`
+
+#### Scenario: Officer cannot approve
+- **WHEN** Paolo Tan (loan officer) attempts an approval
+- **THEN** it is blocked with `NOT_APPROVER`
+
+### Requirement: Maker-checker
+A check on an action SHALL be rejected with `SAME_MAKER_CHECKER` when the checker is the same staff member as the maker, regardless of role.
+
+#### Scenario: Booking checked by its maker
+- **WHEN** Marco Bautista prepared a booking and Marco Bautista tries to check it
+- **THEN** the check is rejected with `SAME_MAKER_CHECKER`
+
+#### Scenario: Different checker
+- **WHEN** Marco prepared a booking and Ella Reyes checks it
+- **THEN** the maker-checker rule passes
