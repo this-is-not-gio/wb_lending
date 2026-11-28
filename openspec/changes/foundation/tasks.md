@@ -28,8 +28,8 @@
 ## 5. Backoffice (apps/backoffice)
 
 - [x] 5.1 Next.js 16 + Tailwind 4 + shadcn/ui setup, API client with token cookie — verify: `pnpm --filter @wb-lending/backoffice build` succeeds.
-- [ ] 5.2 `/login` role picker labelled "Demo access (simulated)" — verify: manual sign-in as each of the 4 users.
-- [ ] 5.3 `/cases` list and `/cases/[id]` detail with activity history — verify: manual, seeded/new case shows history.
+- [x] 5.2 `/login` role picker labelled "Demo access (simulated)" — verify: manual sign-in as each of the 4 users.
+- [x] 5.3 `/cases` list and `/cases/[id]` detail with activity history — verify: manual, seeded/new case shows history.
 - [ ] 5.4 `/cases/new` form (react-hook-form + Zod) showing API problem-details errors; officers only — verify: Vitest for form schema; manual out-of-limit amount shows server error.
 
 ## 6. Docs and verification
