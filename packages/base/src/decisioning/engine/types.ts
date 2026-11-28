@@ -1,6 +1,7 @@
-import type { Centavos } from '@wb-lending/core';
+import type { Centavos, Grade } from '@wb-lending/core';
 
-export type Grade = 'A' | 'B' | 'C' | 'D' | 'E';
+/** Moved to core; re-exported so existing imports keep working. */
+export type { Grade };
 export type Outcome = 'APPROVE' | 'REFER' | 'DECLINE';
 export type BureauFileType = 'FULL' | 'THIN' | 'NONE';
 

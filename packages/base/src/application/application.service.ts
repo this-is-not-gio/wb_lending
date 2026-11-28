@@ -1,14 +1,18 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource } from 'typeorm';
-import { AuthUser, UnprocessableProblem, formatCentavos } from '@wb-lending/core';
+import { DataSource, In } from 'typeorm';
+import { AuthUser, Grade, UnprocessableProblem } from '@wb-lending/core';
 import { Applicant } from '../catalog/applicant.entity';
 import { Product } from '../catalog/product.entity';
+import { price } from '../booking/schedule/pricing';
 import { DecisionRecord } from '../decisioning/decision-record.entity';
+import { ReviewAction } from '../review/review-action.entity';
+import { Staff } from '../staff/staff.entity';
 import { DecisioningService } from '../decisioning/decisioning.service';
 import { Application, ApplicationStatus } from './application.entity';
 import { ActivityHistory } from './activity-history.entity';
 import { CreateApplicationDto } from './application.dto';
+import { productLimitErrors } from './product-limits';
 import { recordHistory } from './transition';
 
 
@@ -44,16 +48,7 @@ export class ApplicationService {
     if (!product) missing.push('productId does not match a known product');
     if (!applicant || !product) throw new UnprocessableProblem('Unknown applicant or product.', missing);
 
-    const errors: string[] = [];
-    if (dto.amount < product.minAmountCentavos || dto.amount > product.maxAmountCentavos) {
-      errors.push(
-        `amount must be between ${product.minAmountCentavos} and ${product.maxAmountCentavos} centavos ` +
-          `(${formatCentavos(product.minAmountCentavos)} to ${formatCentavos(product.maxAmountCentavos)})`,
-      );
-    }
-    if (dto.tenorMonths < product.minTenorMonths || dto.tenorMonths > product.maxTenorMonths) {
-      errors.push(`tenorMonths must be between ${product.minTenorMonths} and ${product.maxTenorMonths}`);
-    }
+    const errors = productLimitErrors(product, dto.amount, dto.tenorMonths);
     if (errors.length) {
       throw new UnprocessableProblem(`Application is outside product ${product.code} limits.`, errors);
     }
@@ -104,8 +99,15 @@ export class ApplicationService {
       order: { id: 'ASC' },
     });
     const decision = await this.ds.getRepository(DecisionRecord).findOneBy({ applicationId: id });
+    const actions = await this.ds.getRepository(ReviewAction).find({ where: { applicationId: id }, order: { id: 'ASC' } });
+    const actors = actions.length
+      ? await this.ds.getRepository(Staff).findBy({ id: In([...new Set(actions.map((a) => a.actorId))]) })
+      : [];
+    const names = new Map(actors.map((a) => [a.id, a.name]));
     return {
       application: toView(app),
+      approvedTerms: approvedTerms(app, decision),
+      reviewActions: actions.map((a) => ({ ...a, actorName: names.get(a.actorId) ?? null })),
       applicant: app.applicant!,
       product: app.product!,
       decision,
@@ -120,6 +122,26 @@ export class ApplicationService {
       })),
     };
   }
+}
+
+export interface ApprovedTerms {
+  amount: number;
+  tenorMonths: number;
+  grade: Grade;
+  monthlyPaymentCentavos: number;
+}
+
+/**
+ * Terms booking uses (design D4): the reviewed terms after approval, or the requested terms and decision grade
+ * for a case the engine auto-approved. The monthly payment is derived by price(), never stored.
+ */
+export function approvedTerms(app: Application, decision: DecisionRecord | null): ApprovedTerms | null {
+  if (app.status !== ApplicationStatus.APPROVED) return null;
+  const grade = (app.approvedGrade ?? decision?.grade) as Grade | null | undefined;
+  if (!grade) return null;
+  const amount = app.approvedAmountCentavos ?? app.amountCentavos;
+  const tenorMonths = app.approvedTenorMonths ?? app.tenorMonths;
+  return { amount, tenorMonths, grade, monthlyPaymentCentavos: price(amount, tenorMonths, grade).installmentCentavos };
 }
 
 function toView(a: Application): ApplicationView {

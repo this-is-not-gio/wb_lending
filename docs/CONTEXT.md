@@ -43,10 +43,10 @@ Working app & UX 15 · Engineering correctness & tests 15 · Technical design 7 
 - [x] Immutable decision record: inputs snapshot, rule-set + scorecard version, outcome → reproducible.
 
 **Referral review**
-- [ ] Case view: applicant data, rule results, score, reason codes, referral trigger.
-- [ ] Officer recommends approve / decline / counter-offer.
-- [ ] Approver acts within configured authority limit; above limit → blocked/escalated.
-- [ ] Recommendation differing from automated outcome requires recorded reason.
+- [x] Case view: applicant data, rule results, score, reason codes, referral trigger.
+- [x] Officer recommends approve / decline / counter-offer.
+- [x] Approver acts within configured authority limit; above limit → blocked/escalated.
+- [x] Recommendation differing from automated outcome requires recorded reason.
 
 **Booking**
 - [ ] Loan ops books approved loan into simulated core → loan account + repayment schedule (+ disbursement record).
@@ -115,3 +115,10 @@ Grades: A ≥740, B ≥700, C ≥600, D ≥560, else E. PD = max(0.6, round((900
 - **Bureau switch is open to every signed-in staff member** (`GET/PUT /simulators/credit-bureau`), a deliberate demo choice so an outage can be shown from any role; a real system would restrict it to an admin role or drop it.
 - **Seeded applicant facts are aligned to the decision-engine fixtures**, so the seeded demo scores (746, 612, 668, 684, 705) are reproducible and unit tests and e2e share one source of truth.
 - The decision runs in a second transaction after the application is saved; if it fails the case stays `SUBMITTED` (still 201) and the officer retries via `POST /applications/:id/decision`. One decision record per application (DB unique); `application.status` has a CHECK constraint that each later change extends.
+- **Review reason is required on every referred-case recommendation.** A referred case's automated outcome is REFER, so any recommendation differs from it; `RR_OTHER` also needs a note.
+- **Counter-offer is at most the requested amount** and inside product limits; a higher amount would be a new application.
+- **Authority breach is only reachable by lowering the limit.** Seeded data cannot breach (product max ₱500,000 < Rina's ₱1,000,000; grades D/E never refer), so e2e tests lower Rina's limit or grades. The grade D/E block in `canApprove` is kept but unreachable. A breach is blocked and hinted ("Route to credit committee."); there is no committee workflow.
+- **An ungraded referral cannot be approved.** A `BUREAU_UNAVAILABLE` referral has no grade, so approval is refused with `NO_GRADE`; decline and return still work.
+- **Approving a recommendation to decline is refused (422).** There are no terms to approve; the approver declines or returns.
+- **Maker-checker on review:** the actor of the latest recommendation can never approve or decline that case, whatever their role. A return is not checked (it only hands the case back).
+- **Backoffice payment preview duplicates the pricing rule** (integer BigInt maths, pinned to the API value 525,333 by a unit test and the F2 e2e); the API's `price()` stays the authority.
