@@ -23,7 +23,8 @@ describe('case-activity', () => {
   it('Creation is recorded', async () => {
     const app = await create();
     const { history } = await view(app.id);
-    expect(history).toHaveLength(1);
+    expect(history).toHaveLength(2); // submitted + automated decision
+    expect(history[1]).toMatchObject({ actorName: 'Decision engine', action: 'Automated decision: APPROVE' });
     expect(history[0]).toMatchObject({
       actorName: 'Paolo Tan',
       actorRole: 'LOAN_OFFICER',
@@ -37,12 +38,14 @@ describe('case-activity', () => {
   it('Ordered history', async () => {
     const app = await create();
     const entity = await ctx.ds.getRepository(Application).findOneByOrFail({ id: app.id });
-    await ctx.ds.transaction((m) => transition(m, entity, 'CHECKS', paolo, 'Checks started'));
-    await ctx.ds.transaction((m) => transition(m, entity, 'REVIEW', paolo, 'Referred'));
+    await ctx.ds.transaction((m) => transition(m, entity, 'REFERRED', paolo, 'Referred'));
+    await ctx.ds.transaction((m) => transition(m, entity, 'DECLINED', paolo, 'Declined'));
     const { history, application } = await view(app.id);
-    expect(application.status).toBe('REVIEW');
-    expect(history.map((h: { action: string }) => h.action)).toEqual(['Application submitted', 'Checks started', 'Referred']);
-    expect(history.map((h: { fromStatus: string }) => h.fromStatus)).toEqual([null, 'SUBMITTED', 'CHECKS']);
+    expect(application.status).toBe('DECLINED');
+    expect(history.map((h: { action: string }) => h.action)).toEqual([
+      'Application submitted', 'Automated decision: APPROVE', 'Referred', 'Declined',
+    ]);
+    expect(history.map((h: { fromStatus: string }) => h.fromStatus)).toEqual([null, 'SUBMITTED', 'APPROVED', 'REFERRED']);
   });
 
   it('status is unchanged when the history insert fails', async () => {
@@ -50,16 +53,16 @@ describe('case-activity', () => {
     const entity = await ctx.ds.getRepository(Application).findOneByOrFail({ id: app.id });
     // Unknown actor id violates the staff foreign key, so the history insert fails.
     const ghost = { ...paolo, id: '99999999-0000-4000-8000-000000000000' };
-    await expect(ctx.ds.transaction((m) => transition(m, entity, 'CHECKS', ghost, 'Checks started'))).rejects.toThrow();
+    await expect(ctx.ds.transaction((m) => transition(m, entity, 'REFERRED', ghost, 'Referred'))).rejects.toThrow();
     const reloaded = await ctx.ds.getRepository(Application).findOneByOrFail({ id: app.id });
-    expect(reloaded.status).toBe('SUBMITTED');
-    expect(await ctx.ds.getRepository(ActivityHistory).countBy({ applicationId: app.id })).toBe(1);
+    expect(reloaded.status).toBe('APPROVED');
+    expect(await ctx.ds.getRepository(ActivityHistory).countBy({ applicationId: app.id })).toBe(2);
   });
 
   it('transition() refuses to run outside a transaction', async () => {
     const app = await create();
     const entity = await ctx.ds.getRepository(Application).findOneByOrFail({ id: app.id });
-    await expect(transition(ctx.ds.manager, entity, 'CHECKS', paolo, 'x')).rejects.toThrow(/inside a transaction/);
+    await expect(transition(ctx.ds.manager, entity, 'REFERRED', paolo, 'x')).rejects.toThrow(/inside a transaction/);
   });
 
   it('No mutation endpoints', async () => {
@@ -70,7 +73,7 @@ describe('case-activity', () => {
       const res2 = await (ctx.http() as any)[method](`/applications/${app.id}`).set('Authorization', `Bearer ${officer}`);
       expect([404, 405]).toContain(res2.status);
     }
-    expect((await view(app.id)).history).toHaveLength(1);
+    expect((await view(app.id)).history).toHaveLength(2);
   });
 
   it('database rejects edits to history rows', async () => {
@@ -90,6 +93,6 @@ describe('case-activity', () => {
     const before = await counts();
     await seed(ctx.ds);
     expect(await counts()).toEqual(before);
-    expect(before[0]).toEqual({ s: 4, p: 1, a: 6 });
+    expect(before[0]).toEqual({ s: 5, p: 1, a: 6 }); // four people + the non-login Decision engine
   });
 });

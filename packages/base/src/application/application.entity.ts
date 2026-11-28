@@ -6,6 +6,9 @@ import { Product } from '../catalog/product.entity';
 /** Later changes add statuses here and move between them only through transition(). */
 export enum ApplicationStatus {
   SUBMITTED = 'SUBMITTED',
+  APPROVED = 'APPROVED',
+  REFERRED = 'REFERRED',
+  DECLINED = 'DECLINED',
 }
 
 @Entity('application')

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getApplication } from '@/lib/api';
 import { formatCentavos } from '@/lib/money';
 import { Badge, Card, Facts } from '@/components/ui';
+import { DecisionPanel } from './decision-panel';
 
 const money = (v: unknown) => (typeof v === 'number' && Number.isSafeInteger(v) ? formatCentavos(v) : '—');
 const text = (v: unknown) => {
@@ -14,7 +15,7 @@ const text = (v: unknown) => {
 
 export default async function CaseDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { application: a, applicant, product, history } = await getApplication(id);
+  const { application: a, applicant, product, history, decision } = await getApplication(id);
   const timeline = [...history].sort((x, y) => x.createdAt.localeCompare(y.createdAt));
   const ap = applicant as Record<string, unknown>;
 
@@ -40,6 +41,7 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
               ['Status', a.status],
             ]} />
           </Card>
+          <DecisionPanel decision={decision} />
           <Card title="Applicant">
             <Facts items={[
               ['Full name', applicant.fullName],

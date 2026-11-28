@@ -44,10 +44,39 @@ export interface HistoryEntry {
   createdAt: string;
 }
 
+export interface RuleResult {
+  id: string;
+  type: 'KNOCKOUT' | 'REFERRAL';
+  passed: boolean;
+  value: number | boolean | string | null;
+  threshold: string;
+  reasonCode: string;
+}
+
+export interface DecisionReason { code: string; staff: string; borrower: string }
+
+/** Immutable decision record. Money inside `inputSnapshot` is integer centavos; PD is integer basis points. */
+export interface DecisionRecord {
+  id: string;
+  outcome: 'APPROVE' | 'REFER' | 'DECLINE';
+  score: number | null;
+  grade: string | null;
+  probabilityOfDefaultBp: number | null;
+  ruleSetVersion: string;
+  scorecardVersion: string;
+  productConfigVersion: string;
+  ruleResults: RuleResult[];
+  reasons: DecisionReason[];
+  triggers: string[];
+  dtiBasisPoints: number | null;
+  createdAt: string;
+}
+
 export interface ApplicationDetail {
   application: ApplicationView;
   applicant: Applicant;
   product: Product;
+  decision: DecisionRecord | null;
   history: HistoryEntry[];
 }
 

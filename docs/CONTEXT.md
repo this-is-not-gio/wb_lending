@@ -37,10 +37,10 @@ Working app & UX 15 · Engineering correctness & tests 15 · Technical design 7 
 - [ ] Persisted; consistent after refresh.
 
 **Automated decision**
-- [ ] Deterministic knockout rules first (age, sanctions flag, existing default); DTI cap is a referral trigger (rule set v4).
-- [ ] Simple scorecard on simulated bureau data → bands: auto-approve / refer / auto-decline.
-- [ ] Readable reason codes on every decline & referral.
-- [ ] Immutable decision record: inputs snapshot, rule-set + scorecard version, outcome → reproducible.
+- [x] Deterministic knockout rules first (age, sanctions flag, existing default); DTI cap is a referral trigger (rule set v4).
+- [x] Simple scorecard on simulated bureau data → bands: auto-approve / refer / auto-decline.
+- [x] Readable reason codes on every decline & referral.
+- [x] Immutable decision record: inputs snapshot, rule-set + scorecard version, outcome → reproducible.
 
 **Referral review**
 - [ ] Case view: applicant data, rule results, score, reason codes, referral trigger.
@@ -55,7 +55,7 @@ Working app & UX 15 · Engineering correctness & tests 15 · Technical design 7 
 - [ ] Case status, decision record, loan account, schedule, disbursement all agree; activity history (who/what/when) for every state change.
 
 **Failure + tests**
-- [ ] ≥1 failure case (e.g., bureau outage → manual review, not decline; failed booking retried safely).
+- [x] ≥1 failure case (e.g., bureau outage → manual review, not decline; failed booking retried safely). Bureau outage/timeout → refer is done; failed-booking retry is still open.
 - [ ] Each simulated service behind its own interface with failure injection (outage/timeout).
 - [ ] Automated tests: happy path, approve/refer/decline, out-of-limit, unauthorized, authority breach, duplicate booking/safe retry.
 
@@ -111,3 +111,7 @@ Grades: A ≥740, B ≥700, C ≥600, D ≥560, else E. PD = max(0.6, round((900
 - **Bureau outage** produces no score, lists other fired referral triggers alongside BUREAU_UNAVAILABLE; non-knockout cases refer with BUREAU_UNAVAILABLE.
 - Local DB: Docker is not installed on the dev machine, so `pnpm db:local` runs embedded Postgres 16 (same port/URLs); `docker-compose.yml` stays for machines with Docker.
 - Applicant list endpoint returns only id + name; full applicant facts are internal to decisioning.
+- **Decision date is the UTC calendar date.** Before 08:00 Manila time it is the previous day; this only matters for the age knockout on an applicant's birthday.
+- **Bureau switch is open to every signed-in staff member** (`GET/PUT /simulators/credit-bureau`), a deliberate demo choice so an outage can be shown from any role; a real system would restrict it to an admin role or drop it.
+- **Seeded applicant facts are aligned to the decision-engine fixtures**, so the seeded demo scores (746, 612, 668, 684, 705) are reproducible and unit tests and e2e share one source of truth.
+- The decision runs in a second transaction after the application is saved; if it fails the case stays `SUBMITTED` (still 201) and the officer retries via `POST /applications/:id/decision`. One decision record per application (DB unique); `application.status` has a CHECK constraint that each later change extends.

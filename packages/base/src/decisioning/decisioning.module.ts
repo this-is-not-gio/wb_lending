@@ -1,5 +1,25 @@
 import { Module } from '@nestjs/common';
+import { getDataSourceToken } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
+import { Applicant } from '../catalog/applicant.entity';
+import { BureauSimulator, CREDIT_BUREAU } from './bureau.simulator';
+import { DecisioningController } from './decisioning.controller';
+import { DecisioningService } from './decisioning.service';
 
-/** Shell: filled by the `decisioning` change. Edit only this folder. */
-@Module({})
+/** Automated decisioning plus the simulated credit bureau. */
+@Module({
+  controllers: [DecisioningController],
+  providers: [
+    {
+      provide: BureauSimulator,
+      inject: [getDataSourceToken()],
+      useFactory: (ds: DataSource) =>
+        new BureauSimulator(async (id) => (await ds.getRepository(Applicant).findOneByOrFail({ id })).bureauFile),
+    },
+    // Tests swap this token to inject failures; the switch endpoint always drives the simulator.
+    { provide: CREDIT_BUREAU, useExisting: BureauSimulator },
+    DecisioningService,
+  ],
+  exports: [DecisioningService],
+})
 export class DecisioningModule {}

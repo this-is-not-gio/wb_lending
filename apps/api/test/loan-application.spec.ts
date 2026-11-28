@@ -39,7 +39,7 @@ describe('loan-application', () => {
   it('Valid application is created', async () => {
     const res = await post(validApplication()).expect(201);
     expect(res.body).toMatchObject({
-      status: 'SUBMITTED',
+      status: 'APPROVED',
       amount: 15000000,
       tenorMonths: 24,
       purpose: 'Home renovation',
@@ -48,6 +48,8 @@ describe('loan-application', () => {
       product: { code: 'PL' },
     });
     expect(res.body.reference).toMatch(/^APP-\d{5}$/);
+    const { history } = (await get(`/applications/${res.body.id}`).expect(200)).body;
+    expect(history[0]).toMatchObject({ action: 'Application submitted', fromStatus: null, toStatus: 'SUBMITTED' });
   });
 
   const rejected = async (body: unknown, status: number) => {
@@ -102,23 +104,29 @@ describe('loan-application', () => {
   it('Data survives refresh (re-fetch and app restart)', async () => {
     const created = (await post(validApplication()).expect(201)).body;
     const again = (await get(`/applications/${created.id}`).expect(200)).body.application;
-    expect(again).toMatchObject({ status: 'SUBMITTED', amount: 15000000, tenorMonths: 24 });
+    expect(again).toMatchObject({ status: 'APPROVED', amount: 15000000, tenorMonths: 24 });
 
     await ctx.app.close();
     ctx = await createTestAppKeepingData();
     officer = await tokenFor(ctx, SEED.staff.paolo);
     const afterRestart = (await get(`/applications/${created.id}`).expect(200)).body.application;
-    expect(afterRestart).toMatchObject({ status: 'SUBMITTED', amount: 15000000, tenorMonths: 24 });
+    expect(afterRestart).toMatchObject({ status: 'APPROVED', amount: 15000000, tenorMonths: 24 });
   });
 
   it('List order and status filter', async () => {
     const first = (await post(validApplication()).expect(201)).body;
-    const second = (await post({ ...validApplication(), applicantId: SEED.applicant.joel, amount: 20000000 }).expect(201)).body;
+    const second = (
+      await post({ ...validApplication(), applicantId: SEED.applicant.joel, amount: 20000000, tenorMonths: 36 }).expect(201)
+    ).body;
+    expect(first.status).toBe('APPROVED');
+    expect(second.status).toBe('REFERRED');
     const all = (await get('/applications').expect(200)).body;
     expect(all.map((a: { id: string }) => a.id)).toEqual([second.id, first.id]);
-    const filtered = (await get('/applications?status=SUBMITTED').expect(200)).body;
-    expect(filtered.length).toBe(2);
-    expect(filtered.every((a: { status: string }) => a.status === 'SUBMITTED')).toBe(true);
+    const filtered = (await get('/applications?status=REFERRED').expect(200)).body;
+    expect(filtered.map((a: { id: string }) => a.id)).toEqual([second.id]);
+    for (const status of ['SUBMITTED', 'APPROVED', 'DECLINED']) {
+      await get(`/applications?status=${status}`).expect(200);
+    }
     await get('/applications?status=NOPE').expect(400);
   });
 

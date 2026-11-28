@@ -22,6 +22,16 @@ describe('staff-access', () => {
     expect(res.body.accessToken).toBeUndefined();
   });
 
+  it('Decision engine cannot sign in', async () => {
+    const res = await ctx
+      .http()
+      .post('/auth/demo-login')
+      .send({ userId: '00000000-0000-4000-8000-000000000000' })
+      .expect(401);
+    expect(res.body).toMatchObject({ status: 401, title: 'Unauthorized' });
+    expect(res.body.accessToken).toBeUndefined();
+  });
+
   describe('Missing or invalid token', () => {
     const endpoints: [string, string][] = [
       ['get', '/auth/me'],
@@ -29,6 +39,9 @@ describe('staff-access', () => {
       ['get', '/applicants'],
       ['get', '/applications'],
       ['post', '/applications'],
+      ['post', `/applications/${SEED.applicant.maria}/decision`],
+      ['get', '/simulators/credit-bureau'],
+      ['put', '/simulators/credit-bureau'],
       ['get', `/applications/${SEED.applicant.maria}`],
     ];
     it.each(endpoints)('%s %s without a token → 401', async (method, path) => {

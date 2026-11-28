@@ -52,7 +52,8 @@ export class AuthController {
   @HttpCode(200)
   async demoLogin(@Body() dto: DemoLoginDto) {
     const staff = await this.ds.getRepository(Staff).findOneBy({ id: dto.userId });
-    if (!staff) throw new UnauthorizedException('Unknown demo user.');
+    // Non-human actors (role SYSTEM, e.g. "Decision engine") can never sign in.
+    if (!staff || staff.role === Role.SYSTEM) throw new UnauthorizedException('Unknown demo user.');
     const user: AuthUser = { id: staff.id, name: staff.name, role: staff.role };
     const accessToken = await this.jwt.signAsync({ sub: user.id, name: user.name, role: user.role });
     return { accessToken, user };

@@ -1,5 +1,5 @@
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import { Test, TestingModuleBuilder } from '@nestjs/testing';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { SEED, seed } from '@wb-lending/base';
@@ -14,9 +14,14 @@ export interface TestCtx {
   http: () => ReturnType<typeof request>;
 }
 
-/** Boots the real app against DATABASE_URL_TEST, migrates, clears case data and seeds. */
-export async function createTestApp(): Promise<TestCtx> {
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+/**
+ * Boots the real app against DATABASE_URL_TEST, migrates, clears case data and seeds catalog data
+ * (no demo cases). `override` lets a test swap providers, e.g. to inject a failing bureau.
+ */
+export async function createTestApp(override?: (b: TestingModuleBuilder) => TestingModuleBuilder): Promise<TestCtx> {
+  let builder = Test.createTestingModule({ imports: [AppModule] });
+  if (override) builder = override(builder);
+  const moduleRef = await builder.compile();
   const app = configureApp(moduleRef.createNestApplication());
   await app.init();
   const ds = app.get(DataSource);
@@ -26,7 +31,7 @@ export async function createTestApp(): Promise<TestCtx> {
   return { app, ds, http: () => request(app.getHttpServer()) };
 }
 
-/** TRUNCATE bypasses the row-level append-only trigger; test-only. */
+/** TRUNCATE bypasses the row-level append-only triggers; test-only. CASCADE also clears decision_record. */
 export async function resetCases(ds: DataSource) {
   await ds.query('TRUNCATE activity_history, application RESTART IDENTITY CASCADE');
 }

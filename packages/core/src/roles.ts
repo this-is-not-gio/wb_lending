@@ -5,6 +5,8 @@ export enum Role {
   APPROVER = 'APPROVER',
   LOAN_OPS = 'LOAN_OPS',
   LOAN_OPS_SUPERVISOR = 'LOAN_OPS_SUPERVISOR',
+  /** Non-human actor (e.g. "Decision engine"). Cannot sign in and is in no @Roles() list. */
+  SYSTEM = 'SYSTEM',
 }
 
 /** Identity carried in the demo access token. */
