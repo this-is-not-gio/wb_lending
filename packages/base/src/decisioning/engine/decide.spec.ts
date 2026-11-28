@@ -3,7 +3,7 @@ import { join } from 'path';
 import { PL_SCORE_3_2 } from './config';
 import { decide, dtiBasisPoints, score } from './decide';
 import {
-  ABOVE_LIMIT, caseInput, F1_MARIA, F2_JOEL, F3_LIZA, F6_RAMON, GREY_ZONE, HIGH_DTI,
+  ABOVE_LIMIT, caseInput, F1_MARIA, F2_JOEL, F3_LIZA, F6_SANCTIONS, GREY_ZONE, HIGH_DTI,
 } from './fixtures';
 import { REASON_CODES } from './reason-codes';
 
@@ -49,7 +49,7 @@ describe('Policy knockouts (rule set v4)', () => {
   });
 
   it('F6 Ramon Cruz sanctions hit auto-declines', () => {
-    const r = decide(F6_RAMON);
+    const r = decide(F6_SANCTIONS);
     expect(r.outcome).toBe('DECLINE');
     expect(codes(r)).toEqual(['KO_SANCTIONS']);
   });
@@ -169,7 +169,7 @@ describe('Decision order', () => {
   });
 
   it.each([
-    ['F1', F1_MARIA, 'APPROVE'], ['F2', F2_JOEL, 'REFER'], ['F3', F3_LIZA, 'REFER'], ['F6', F6_RAMON, 'DECLINE'],
+    ['F1', F1_MARIA, 'APPROVE'], ['F2', F2_JOEL, 'REFER'], ['F3', F3_LIZA, 'REFER'], ['F6', F6_SANCTIONS, 'DECLINE'],
     ['high DTI', HIGH_DTI, 'REFER'], ['grey zone', GREY_ZONE, 'REFER'], ['above limit', ABOVE_LIMIT, 'REFER'],
   ])('seeded case %s => %s', (_n, input, outcome) => {
     expect(decide(input).outcome).toBe(outcome);
@@ -186,7 +186,7 @@ describe('Bureau outage routes to manual review', () => {
   });
 
   it('Outage does not mask a knockout', () => {
-    const r = decide({ ...F6_RAMON, bureau: { status: 'UNAVAILABLE' } });
+    const r = decide({ ...F6_SANCTIONS, bureau: { status: 'UNAVAILABLE' } });
     expect(r.outcome).toBe('DECLINE');
     expect(codes(r)).toEqual(['KO_SANCTIONS']);
   });
@@ -194,7 +194,7 @@ describe('Bureau outage routes to manual review', () => {
 
 describe('Reason codes', () => {
   it('Sanctions decline is borrower-safe', () => {
-    const borrower = decide(F6_RAMON).reasons[0].borrower.toLowerCase();
+    const borrower = decide(F6_SANCTIONS).reasons[0].borrower.toLowerCase();
     expect(borrower).not.toMatch(/sanction|watchlist/);
   });
 
@@ -205,7 +205,7 @@ describe('Reason codes', () => {
   });
 
   it('every non-approve result carries at least one reason', () => {
-    for (const input of [F2_JOEL, F3_LIZA, F6_RAMON, HIGH_DTI, GREY_ZONE, ABOVE_LIMIT, { ...F1_MARIA, bureau: { status: 'UNAVAILABLE' as const } }]) {
+    for (const input of [F2_JOEL, F3_LIZA, F6_SANCTIONS, HIGH_DTI, GREY_ZONE, ABOVE_LIMIT, { ...F1_MARIA, bureau: { status: 'UNAVAILABLE' as const } }]) {
       const r = decide(input);
       expect(r.outcome).not.toBe('APPROVE');
       expect(r.reasons.length).toBeGreaterThan(0);

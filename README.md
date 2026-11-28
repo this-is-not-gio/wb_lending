@@ -53,6 +53,7 @@ Every submitted application is decided in the same request: `APPROVED`, `REFERRE
 The credit bureau is simulated. Its failure mode is `NORMAL`, `OUTAGE` or `TIMEOUT`; with an outage or timeout, any case without a knockout is **referred** (`BUREAU_UNAVAILABLE`), never declined.
 - Start-up mode: `BUREAU_MODE` (default `NORMAL`). Wait before giving up: `BUREAU_TIMEOUT_MS` (default `2000`).
 - Live switch: `GET/PUT /simulators/credit-bureau` with `{"mode": "OUTAGE"}`. Any signed-in staff member can use it (demo tool); a change lasts until the API restarts.
+- Re-run `pnpm --filter @wb-lending/api seed` on any database seeded before this change: it adds the "Decision engine" actor that decisions need (without it every decision fails and cases stay `SUBMITTED`).
 - `pnpm --filter @wb-lending/api seed` also creates six demo cases (Maria Santos approved, Joel Reyes referred, and four more) when no applications exist.
 
 ## Money

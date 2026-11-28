@@ -44,7 +44,7 @@ export const F2_JOEL = caseInput(200_000, 36, {
   verifiedMonthlyIncomeCentavos: peso(40_000), existingMonthlyObligationsCentavos: peso(3_000), stableInflow: false,
 }, 'THIN');
 // F6 Ramon Cruz: sanctions hit => DECLINE KO_SANCTIONS
-export const F6_RAMON = caseInput(50_000, 12, { dateOfBirth: '1985-09-20', sanctionsMatch: true });
+export const F6_SANCTIONS = caseInput(50_000, 12, { dateOfBirth: '1985-09-20', sanctionsMatch: true });
 // F3 Liza Navarro: declared 70k vs verified 55k (>15%), ₱300k (at limit) => 735 B REFER on mismatch only
 export const F3_LIZA = caseInput(300_000, 36, {
   dateOfBirth: '1988-04-11', declaredMonthlyIncomeCentavos: peso(70_000), verifiedMonthlyIncomeCentavos: peso(55_000),

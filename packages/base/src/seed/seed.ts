@@ -7,7 +7,7 @@ import { Application } from '../application/application.entity';
 import { ApplicationService } from '../application/application.service';
 import { SYSTEM_ACTOR } from '../decisioning/system-actor';
 import {
-  ABOVE_LIMIT, F1_MARIA, F2_JOEL, F6_RAMON, GREY_ZONE, HIGH_DTI,
+  ABOVE_LIMIT, F1_MARIA, F2_JOEL, F6_SANCTIONS, GREY_ZONE, HIGH_DTI,
 } from '../decisioning/engine/fixtures';
 import type { DecisionInput } from '../decisioning/engine/types';
 
@@ -19,7 +19,7 @@ export const SEED = {
     marco: '00000000-0000-4000-8000-000000000003',
     ella: '00000000-0000-4000-8000-000000000004',
   },
-  /** Non-login actor that owns automated status changes. Not a person, so not in `staff`. */
+  /** Non-login actor that owns automated status changes. A system actor, not a person: it is a `staff` row (needed for history foreign keys) with role SYSTEM, which can never sign in. */
   engine: SYSTEM_ACTOR.id,
   product: { pl: '10000000-0000-4000-8000-000000000001' },
   applicant: {
@@ -83,7 +83,7 @@ function applicantFrom(id: string, fullName: string, input: DecisionInput, burea
 const DEMO = [
   { id: SEED.applicant.maria, name: 'Maria Santos', fixture: F1_MARIA, bureau: 'FULL' as const, purpose: 'Home renovation' },
   { id: SEED.applicant.joel, name: 'Joel Reyes', fixture: F2_JOEL, bureau: 'THIN' as const, purpose: 'Small business inventory' },
-  { id: SEED.applicant.sanctions, name: 'Carlos Mendoza', fixture: F6_RAMON, bureau: 'FULL' as const, purpose: 'Personal expenses' },
+  { id: SEED.applicant.sanctions, name: 'Carlos Mendoza', fixture: F6_SANCTIONS, bureau: 'FULL' as const, purpose: 'Personal expenses' },
   { id: SEED.applicant.highDti, name: 'Ana Villanueva', fixture: HIGH_DTI, bureau: 'FULL' as const, purpose: 'Debt consolidation' },
   { id: SEED.applicant.greyZone, name: 'Ramon Cruz', fixture: GREY_ZONE, bureau: 'FULL' as const, purpose: 'Medical expenses' },
   { id: SEED.applicant.aboveLimit, name: 'Liza Fernandez', fixture: ABOVE_LIMIT, bureau: 'FULL' as const, purpose: 'Home extension' },

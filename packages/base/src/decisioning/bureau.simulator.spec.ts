@@ -24,7 +24,7 @@ describe('BureauSimulator', () => {
     const started = Date.now();
     expect(await fetchBureauResult(sim, 'maria', 300)).toEqual({ status: 'UNAVAILABLE' });
     const elapsed = Date.now() - started;
-    expect(elapsed).toBeGreaterThanOrEqual(295);
+    expect(elapsed).toBeGreaterThanOrEqual(300);
     expect(elapsed).toBeLessThanOrEqual(800);
   });
 
