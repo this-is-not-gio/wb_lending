@@ -102,4 +102,5 @@ Grades: A ≥740, B ≥700, C ≥600, D ≥560, else E. PD = max(0.6, round((900
 - Scorecard = deterministic points table (cold-start, LND-AIS-004), not ML. "AI score" in PRD → simulated.
 - Borrower accept/e-sign is a simulated event (button/endpoint) since there's no borrower app.
 - Interest: flat-rate or amortized (decide + document); centavo rounding remainder applied to last installment.
-- Maker-checker on booking: ops maker prepares, second ops user (or approver?) checks — decide & document.
+- Maker-checker on booking: **decided** — Marco Bautista (loan ops) prepares, Ella Reyes (ops supervisor) checks; same person can never do both (per prototype).
+- All four staff roles can view all applications; actions are role-restricted.

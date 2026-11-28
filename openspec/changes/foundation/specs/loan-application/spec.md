@@ -1,0 +1,72 @@
+# Spec Delta
+
+## Purpose
+Capture, validate, persist and view personal-loan applications for seeded applicants against a configured product's amount and tenor limits.
+
+## ADDED Requirements
+
+### Requirement: Seeded personal-loan product
+The system SHALL provide a personal-loan product "PL" with a minimum amount of ₱20,000.00, a maximum of ₱500,000.00, a tenor of 6 to 36 months, and an auto-approval limit of ₱300,000.00. All money values SHALL be exact to the centavo.
+
+#### Scenario: Product limits are available
+- **WHEN** a signed-in user requests the product list
+- **THEN** product PL is returned with its amount limits in centavos (2000000 to 50000000), tenor 6–36 and auto-approval limit 30000000
+
+### Requirement: Seeded synthetic applicants
+The system SHALL provide synthetic applicants covering the demo journeys, including Maria Santos and Joel Reyes, each with date of birth, monthly income, existing monthly obligations, years as customer, and simulated flags (sanctions match, bureau file type) used by later decisioning.
+
+#### Scenario: Applicants are listed
+- **WHEN** a signed-in loan officer requests the applicant list
+- **THEN** Maria Santos and Joel Reyes are included, and no real personal data is present
+
+### Requirement: Create an application
+A loan officer SHALL be able to create an application by giving an applicant, a product, an amount in centavos, a tenor in months and a loan purpose. A created application SHALL have status `SUBMITTED`, a unique reference, and record who created it and when.
+
+#### Scenario: Valid application is created
+- **GIVEN** a signed-in loan officer
+- **WHEN** they create an application for Maria Santos, product PL, amount 15000000, tenor 24, purpose "Home renovation"
+- **THEN** the system responds 201 with the application in status `SUBMITTED` and amount 15000000
+
+### Requirement: Validate against product limits and completeness
+The system SHALL reject, on the server, an application whose amount or tenor is outside the product's limits, whose amount is not a whole number of centavos, or that is missing a required field, or that references an unknown applicant or product. Rejected input SHALL NOT be stored.
+
+#### Scenario: Amount below minimum
+- **WHEN** a loan officer submits amount 1999999 for product PL
+- **THEN** the system responds 422 with a problem-details body naming the amount limit, and nothing is stored
+
+#### Scenario: Amount above maximum
+- **WHEN** a loan officer submits amount 50000001 for product PL
+- **THEN** the system responds 422 and nothing is stored
+
+#### Scenario: Tenor outside limits
+- **WHEN** a loan officer submits tenor 5 or tenor 37 for product PL
+- **THEN** the system responds 422 naming the tenor limit, and nothing is stored
+
+#### Scenario: Fractional or non-numeric amount
+- **WHEN** a loan officer submits amount 150000.5 or "abc"
+- **THEN** the system responds 400 and nothing is stored
+
+#### Scenario: Incomplete application
+- **WHEN** a loan officer omits the applicant, product, amount, tenor or purpose
+- **THEN** the system responds 400 listing the missing fields, and nothing is stored
+
+#### Scenario: Unknown applicant or product
+- **WHEN** a loan officer references an applicant or product id that does not exist
+- **THEN** the system responds 422 and nothing is stored
+
+### Requirement: Persistence and viewing
+Applications SHALL persist across restarts. Signed-in staff SHALL be able to list applications (newest first, filterable by status) and view one application with its applicant, product, amount, tenor, status and activity history.
+
+#### Scenario: Data survives refresh
+- **GIVEN** an application was created
+- **WHEN** the application is fetched again later, including after an API restart
+- **THEN** the same status, amount and tenor are returned
+
+#### Scenario: List order and status filter
+- **GIVEN** two applications created one after the other, one of which has status `SUBMITTED`
+- **WHEN** a signed-in user lists applications, then lists with status filter `SUBMITTED`
+- **THEN** the first list shows the newer application first, and the filtered list contains only `SUBMITTED` applications
+
+#### Scenario: Unknown application
+- **WHEN** a user requests an application id that does not exist
+- **THEN** the system responds 404 with a problem-details body
