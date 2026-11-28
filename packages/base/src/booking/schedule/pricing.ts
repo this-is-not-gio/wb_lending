@@ -1,4 +1,4 @@
-import { allocateEvenly, assertCentavos, MoneyError, type Centavos } from '@wb-lending/core';
+import { allocateEvenly, assertCentavos, multiplyRate, MoneyError, type Centavos } from '@wb-lending/core';
 
 export type PricingGrade = 'A' | 'B' | 'C' | 'D' | 'E';
 
@@ -6,9 +6,9 @@ export type PricingGrade = 'A' | 'B' | 'C' | 'D' | 'E';
 export const MONTHLY_ADD_ON_BPS: Record<PricingGrade, number> = { A: 120, B: 140, C: 160, D: 180, E: 200 };
 export const PROCESSING_FEE_BPS = 200;
 
-/** Integer half-up of numerator / 10000 (numerator >= 0). Exact: no floats touch money. */
-function bpsHalfUp(numerator: number): Centavos {
-  return assertCentavos(Math.floor((numerator + 5000) / 10000), 'result');
+/** amount x (bps / 10000), half-up to the centavo, via the core decimal helper (exact, no float overflow). */
+function bpsHalfUp(amount: Centavos, bps: number): Centavos {
+  return multiplyRate(amount, String(bps / 10000));
 }
 
 function assertTenor(tenorMonths: number) {
@@ -37,8 +37,8 @@ export function price(principalCentavos: Centavos, tenorMonths: number, grade: P
   assertTenor(tenorMonths);
   const monthlyRateBps = MONTHLY_ADD_ON_BPS[grade];
   if (monthlyRateBps === undefined) throw new MoneyError(`unknown grade ${grade}`);
-  const totalInterestCentavos = bpsHalfUp(principalCentavos * monthlyRateBps * tenorMonths);
-  const processingFeeCentavos = bpsHalfUp(principalCentavos * PROCESSING_FEE_BPS);
+  const totalInterestCentavos = bpsHalfUp(principalCentavos, monthlyRateBps * tenorMonths);
+  const processingFeeCentavos = bpsHalfUp(principalCentavos, PROCESSING_FEE_BPS);
   const totalRepayableCentavos = principalCentavos + totalInterestCentavos;
   return {
     principalCentavos,

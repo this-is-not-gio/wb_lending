@@ -107,4 +107,5 @@ Grades: A ≥740, B ≥700, C ≥600, D ≥560, else E. PD = max(0.6, round((900
 - **F1 score = 746, not 742** (accepted 2026-11-28). The PRD's PL-Score 3.2 table cannot produce 742; F1 inputs (6 yrs, FULL file, DTI <25%, stable inflow) give 746 / A, same outcome.
 - **DTI uses the grade-C installment** (computed before the grade is known), in whole basis points rounded down; thresholds are strict (exactly 40.00% does not refer).
 - **Rounding rule:** total interest and processing fee are rounded half-up to the centavo; each installment's principal and interest are floored and the remainders go on the last installment, so the schedule total equals principal + interest exactly.
-- **Bureau outage** produces no score; non-knockout cases refer with BUREAU_UNAVAILABLE.
+- **Income edge cases:** verified income ≤ 0 → DTI null, `REF_DTI` fires (DTI factor −35); declared income ≤ 0 → `REF_INCOME_MISMATCH` fires. A malformed date of birth throws (no silent decline).
+- **Bureau outage** produces no score, lists other fired referral triggers alongside BUREAU_UNAVAILABLE; non-knockout cases refer with BUREAU_UNAVAILABLE.

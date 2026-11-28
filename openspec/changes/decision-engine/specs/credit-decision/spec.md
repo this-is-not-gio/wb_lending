@@ -38,12 +38,22 @@ The system SHALL decline when the applicant's age on the decision date is outsid
 - **THEN** neither fails `KO_AGE`, and an applicant aged 66 does
 
 ### Requirement: Referral triggers
-The system SHALL compute debt-to-income as (existing monthly obligations + new monthly installment) ÷ verified monthly income, where the new monthly installment is the requested amount priced at the grade-C rate (so DTI is known before scoring), expressed in whole basis points rounded down. Thresholds compare strictly: exactly 40.00% does not fire `REF_DTI`, and an income difference of exactly 15% does not fire `REF_INCOME_MISMATCH`. The system SHALL fire these triggers: DTI above 40% (`REF_DTI`); declared vs verified income differing by more than 15% of declared (`REF_INCOME_MISMATCH`); bureau file `THIN` or `NONE` (`REF_THIN_FILE`); amount above the product's auto-approval limit (`REF_ABOVE_AUTO_LIMIT`); score 600–699 (`REF_GREY_ZONE`). Every fired trigger SHALL be listed.
+The system SHALL compute DTI as (existing monthly obligations + new installment at the grade-C rate) ÷ verified monthly income, in whole basis points rounded down. It SHALL fire and list every applicable trigger, comparing strictly: `REF_DTI` (DTI above 40%); `REF_INCOME_MISMATCH` (declared vs verified differ by over 15% of declared); `REF_THIN_FILE` (bureau file THIN or NONE); `REF_ABOVE_AUTO_LIMIT` (amount above the product limit); `REF_GREY_ZONE` (score 600–699).
 
 #### Scenario: Above auto-approval limit
 - **GIVEN** a grade-B applicant scoring 705 with no other trigger
 - **WHEN** a ₱400,000.00 application against product PL (auto-approval limit ₱300,000.00) is decided
 - **THEN** the outcome is `REFER` with trigger `REF_ABOVE_AUTO_LIMIT`
+
+#### Scenario: Strict thresholds
+- **WHEN** DTI is exactly 40.00% or declared and verified income differ by exactly 15%
+- **THEN** `REF_DTI` and `REF_INCOME_MISMATCH` respectively do not fire
+
+#### Scenario: Non-positive income
+- **WHEN** verified monthly income is zero or less
+- **THEN** DTI is null and `REF_DTI` fires (DTI factor −35)
+- **WHEN** declared monthly income is zero or less
+- **THEN** `REF_INCOME_MISMATCH` fires
 
 #### Scenario: Amount at the auto-approval limit
 - **WHEN** an otherwise approvable ₱300,000.00 application is decided
@@ -69,12 +79,12 @@ The system SHALL compute debt-to-income as (existing monthly obligations + new m
 - **THEN** `REF_DTI` does not fire
 
 ### Requirement: Bureau outage routes to manual review
-When the bureau result is unavailable (outage or timeout), the system SHALL still evaluate knockouts; if none fail it SHALL return `REFER` with reason `BUREAU_UNAVAILABLE` ("Credit bureau unavailable: routed to manual review") and SHALL NOT decline on score. No score is produced.
+When the bureau result is unavailable (outage or timeout), the system SHALL still evaluate knockouts; if none fail it SHALL return `REFER` with reason `BUREAU_UNAVAILABLE` ("Credit bureau unavailable: routed to manual review") and SHALL NOT decline on score. No score is produced. Other referral triggers that also fire are listed alongside `BUREAU_UNAVAILABLE`.
 
 #### Scenario: Outage on a clean applicant
 - **GIVEN** Maria Santos's data and a bureau outage
 - **WHEN** the case is decided
-- **THEN** the outcome is `REFER` with reason `BUREAU_UNAVAILABLE`, not `DECLINE`
+- **THEN** the outcome is `REFER` with reason `BUREAU_UNAVAILABLE` (plus any other fired trigger), not `DECLINE`
 
 #### Scenario: Outage does not mask a knockout
 - **GIVEN** a sanctions-match applicant and a bureau outage

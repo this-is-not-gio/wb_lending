@@ -1,10 +1,11 @@
 import { Role, type Centavos } from '@wb-lending/core';
+import type { Grade } from '../../decisioning/engine/types';
 
 export interface ApproverFacts {
   id: string;
-  role: Role | string;
+  role: Role;
   approvalLimitCentavos: Centavos | null;
-  allowedGrades: string[];
+  allowedGrades: Grade[];
 }
 
 export type AuthorityResult =
@@ -14,7 +15,7 @@ export type AuthorityResult =
 const COMMITTEE_HINT = 'Route to credit committee.';
 
 /** Approval authority by amount and grade (LND-WF-004). Enforced in the backend (ADR-0001 R3). */
-export function canApprove(staff: ApproverFacts, amountCentavos: Centavos, grade: string): AuthorityResult {
+export function canApprove(staff: ApproverFacts, amountCentavos: Centavos, grade: Grade): AuthorityResult {
   if (staff.role !== Role.APPROVER || staff.approvalLimitCentavos == null) {
     return { allowed: false, reason: 'NOT_APPROVER', hint: 'Only an approver can approve.' };
   }

@@ -1,3 +1,4 @@
+// One-way dependency: the engine reuses pure pricing from booking/schedule (which never imports decisioning).
 import { price } from '../../booking/schedule/pricing';
 import { PL_BANDS, PL_SCORE_3_2, RULE_SET_V4, type Bands, type RuleSet, type Scorecard } from './config';
 import { reason } from './reason-codes';
@@ -5,6 +6,10 @@ import type { DecisionInput, DecisionResult, Grade, RuleResult, ScoreBreakdown, 
 
 /** Whole years between dateOfBirth and decisionDate (both YYYY-MM-DD). */
 export function ageOn(dateOfBirth: string, decisionDate: string): number {
+  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  if (!iso.test(dateOfBirth) || !iso.test(decisionDate) || Number.isNaN(Date.parse(dateOfBirth)) || Number.isNaN(Date.parse(decisionDate))) {
+    throw new RangeError(`invalid date: dateOfBirth=${dateOfBirth} decisionDate=${decisionDate}`);
+  }
   const [by, bm, bd] = dateOfBirth.split('-').map(Number);
   const [dy, dm, dd] = decisionDate.split('-').map(Number);
   return dy - by - (dm < bm || (dm === bm && dd < bd) ? 1 : 0);
