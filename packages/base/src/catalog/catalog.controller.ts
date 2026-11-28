@@ -18,6 +18,7 @@ export class CatalogController {
 
   @Get('applicants')
   applicants() {
-    return this.ds.getRepository(Applicant).find({ order: { fullName: 'ASC' } });
+    // Picker only needs id + name; never expose DOB, income, sanctions or bureau data here.
+    return this.ds.getRepository(Applicant).find({ select: { id: true, fullName: true }, order: { fullName: 'ASC' } });
   }
 }

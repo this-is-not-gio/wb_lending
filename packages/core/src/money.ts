@@ -52,3 +52,12 @@ export const bigintCentavos = {
     return n;
   },
 };
+
+/** 15000000 -> "₱150,000.00". Pure integer/string maths, no float division. */
+export function formatCentavos(centavos: Centavos): string {
+  assertCentavos(centavos);
+  const abs = Math.abs(centavos);
+  const whole = Math.floor(abs / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const frac = (abs % 100).toString().padStart(2, '0');
+  return `${centavos < 0 ? '-' : ''}₱${whole}.${frac}`;
+}

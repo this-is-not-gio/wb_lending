@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { AuthUser, UnprocessableProblem } from '@wb-lending/core';
+import { AuthUser, UnprocessableProblem, formatCentavos } from '@wb-lending/core';
 import { Applicant } from '../catalog/applicant.entity';
 import { Product } from '../catalog/product.entity';
 import { Application, ApplicationStatus } from './application.entity';
@@ -9,8 +9,6 @@ import { ActivityHistory } from './activity-history.entity';
 import { CreateApplicationDto } from './application.dto';
 import { recordHistory } from './transition';
 
-const peso = (c: number) =>
-  `₱${(c / 100).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export interface ApplicationView {
   id: string;
@@ -43,7 +41,7 @@ export class ApplicationService {
     if (dto.amount < product.minAmountCentavos || dto.amount > product.maxAmountCentavos) {
       errors.push(
         `amount must be between ${product.minAmountCentavos} and ${product.maxAmountCentavos} centavos ` +
-          `(${peso(product.minAmountCentavos)} to ${peso(product.maxAmountCentavos)})`,
+          `(${formatCentavos(product.minAmountCentavos)} to ${formatCentavos(product.maxAmountCentavos)})`,
       );
     }
     if (dto.tenorMonths < product.minTenorMonths || dto.tenorMonths > product.maxTenorMonths) {
