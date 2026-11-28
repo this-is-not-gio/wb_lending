@@ -2,8 +2,10 @@ import { Module } from '@nestjs/common';
 import { ApplicationController } from './application/application.controller';
 import { ApplicationService } from './application/application.service';
 import { CatalogController } from './catalog/catalog.controller';
+import { DecisioningModule } from './decisioning/decisioning.module';
 
 @Module({
+  imports: [DecisioningModule],
   controllers: [ApplicationController, CatalogController],
   providers: [ApplicationService],
   exports: [ApplicationService],

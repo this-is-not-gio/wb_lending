@@ -50,7 +50,7 @@
       "<rootDir>/src/**/*.spec.ts"
     ],
     "moduleNameMapper": {
-      "^@wb-lending/(core|base)$": "<rootDir>/../../packages/$1/src"
+      "^@wb-lending/(core|base|contracts)$": "<rootDir>/../../packages/$1/src"
     },
     "testTimeout": 30000
   }

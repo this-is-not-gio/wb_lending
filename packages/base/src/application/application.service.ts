@@ -1,9 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { AuthUser, UnprocessableProblem, formatCentavos } from '@wb-lending/core';
 import { Applicant } from '../catalog/applicant.entity';
 import { Product } from '../catalog/product.entity';
+import { DecisionRecord } from '../decisioning/decision-record.entity';
+import { DecisioningService } from '../decisioning/decisioning.service';
 import { Application, ApplicationStatus } from './application.entity';
 import { ActivityHistory } from './activity-history.entity';
 import { CreateApplicationDto } from './application.dto';
@@ -25,9 +27,14 @@ export interface ApplicationView {
 
 @Injectable()
 export class ApplicationService {
-  constructor(@InjectDataSource() private readonly ds: DataSource) {}
+  private readonly logger = new Logger(ApplicationService.name);
 
-  async create(dto: CreateApplicationDto, actor: AuthUser): Promise<ApplicationView> {
+  constructor(
+    @InjectDataSource() private readonly ds: DataSource,
+    private readonly decisioning: DecisioningService,
+  ) {}
+
+  async create(dto: CreateApplicationDto, actor: AuthUser): Promise<ApplicationView & { decision: DecisionRecord | null }> {
     const [applicant, product] = await Promise.all([
       this.ds.getRepository(Applicant).findOneBy({ id: dto.applicantId }),
       this.ds.getRepository(Product).findOneBy({ id: dto.productId }),
@@ -66,7 +73,15 @@ export class ApplicationService {
       await recordHistory(m, saved.id, null, ApplicationStatus.SUBMITTED, actor, 'Application submitted');
       return saved.id;
     });
-    return (await this.get(id)).application;
+    // The application is now saved as SUBMITTED. The decision runs in its own transaction (design D1);
+    // if it fails the case stays SUBMITTED and the officer retries via POST /applications/:id/decision.
+    try {
+      await this.decisioning.decide(id);
+    } catch (e) {
+      this.logger.error(`Automated decision failed for application ${id}: ${(e as Error).message}`);
+    }
+    const { application, decision } = await this.get(id);
+    return { ...application, decision };
   }
 
   async list(status?: string): Promise<ApplicationView[]> {
@@ -88,10 +103,12 @@ export class ApplicationService {
       where: { applicationId: id },
       order: { id: 'ASC' },
     });
+    const decision = await this.ds.getRepository(DecisionRecord).findOneBy({ applicationId: id });
     return {
       application: toView(app),
       applicant: app.applicant!,
       product: app.product!,
+      decision,
       history: history.map((h) => ({
         actorId: h.actorId,
         actorName: h.actorName,
