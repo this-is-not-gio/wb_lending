@@ -1,0 +1,30 @@
+schema: spec-driven
+
+context: |
+  Product: WhiteBank Lending MVP. Web-only personal loan flow:
+  application -> automated decision -> manual review/approval -> booking.
+  Roles: loan officer (maker), approver (authority-limited), loan operations (books).
+  Requirements checklist and assumptions: docs/CONTEXT.md. PRD is the source for behavior.
+  Stack: pnpm 9 + Turborepo monorepo. apps/ = api (NestJS), web, admin, backoffice (Next.js).
+  packages/ = core, contracts (ports for simulated external services), base (feature modules + migrations), ui.
+  Money is integer centavos everywhere. All rules/permissions enforced in the backend.
+  External services (bureau, KYC/AML, core banking, e-sign, disbursement) are simulated behind interfaces with failure injection.
+  Binding decisions live in docs/adr/.
+
+rules:
+  proposal:
+    - Reference the PRD requirement ID (e.g. LND-DEC-006) and name affected modules.
+    - State what is out of scope.
+  specs:
+    - Each requirement is a `### Requirement:` block with at least one `#### Scenario:` in GIVEN/WHEN/THEN form.
+    - Describe behavior, not implementation. Keep specs flat (openspec/specs/<capability>/spec.md, no subfolders).
+  tasks:
+    - Contracts/interfaces first. Every Scenario has a test task.
+
+operations:
+  apply:
+    guidance:
+      - No drive-by refactors. Docs change in the same PR as behavior.
+  archive:
+    guidance:
+      - Summarize which specs in openspec/specs/ changed.

@@ -1,0 +1,105 @@
+# WhiteBank Lending MVP — Project Context
+
+Sources: PRD v0.1 draft (25 Nov 2026, claude.ai artifact) + "AI'm Ready Product Engineer Challenge Mechanics" guide.
+Missing: **WhiteBank participant guide (sets the reference stack)** and **prototype**. Stack choices are TBD until those arrive.
+
+## Reference stack (participant guide / "Workflow Port Kit")
+- **API:** Node 22, NestJS 11, TypeScript 5, TypeORM 0.3 on PostgreSQL 15+, class-validator DTOs, Swagger, @nestjs/throttler, decimal.js (intermediate math only; stored as integer centavos per ADR-0001 R1), RFC 9457 errors. Tests: Jest.
+- **Web:** Next.js 16, React 19, TS, Tailwind 4, shadcn/ui (Radix), react-hook-form + Zod. Tests: Vitest, ESLint 9.
+- **Tooling:** pnpm 9 workspaces, Turborepo, GitHub Actions, OpenSpec, Claude Code.
+- **MVP scope decision:** build only `apps/api` + `apps/backoffice` (staff console). `apps/web` (borrower) and `apps/admin` are deferred — no borrower app in scope; borrower accept/sign is a simulated endpoint.
+
+## The challenge
+Ship in one weekend a web-only MVP that takes a **personal loan from application → automated decision → manual review/approval → booking**.
+- Deadline: **Tue 1 Dec 2026, 12:00 noon** (submission form). Demo Day: 11 Dec 2026 onsite (20 min, tech defense).
+- Claude is the only permitted AI tool. Keep evidence of how AI output was verified.
+- Synthetic data only. All external services simulated in-app (no real provider APIs, no sandboxes).
+- Deploy to the provided dev environment; code on GitHub.
+
+## Deliverables
+1. Working app (deployed) + GitHub repo with tests, seeded users/applicants.
+2. Design notes, 4–6 pages: problem/scope/deferrals, referred-loan journey w/ acceptance criteria, system diagram, lifecycle state diagram, security boundaries, 3 technical decisions, limitations.
+3. AI-assisted dev evidence: 1 workflow diagram + ≤500 words (context given, one reviewed AI output, verification, a correction/rejection, what's AI vs. owned).
+4. Video ≤10 min: F1 auto-approve → booking; F2 referred → approval → booking; one failure/safe-retry; decision record, loan account, case history.
+
+## Scoring (submitted work, 50 pts)
+Working app & UX 15 · Engineering correctness & tests 15 · Technical design 7 · Product understanding 5 · AI controls 5 · Submission quality 3.
+
+## Required capabilities (acceptance checklist)
+**Roles / SoD**
+- [ ] Seeded demo sign-in for ≥3 roles: loan officer, approver, loan operations.
+- [ ] Backend-enforced permissions (officer can't approve, approver can't book; can't view/act outside role).
+- [ ] Maker-checker: preparer of an override or booking cannot approve it.
+
+**Application**
+- [ ] Officer creates application for a seeded applicant against seeded personal-loan product (amount + tenor limits).
+- [ ] Reject out-of-limit amount/tenor and incomplete applications (backend).
+- [ ] Persisted; consistent after refresh.
+
+**Automated decision**
+- [ ] Deterministic knockout rules first (age, sanctions flag, DTI cap).
+- [ ] Simple scorecard on simulated bureau data → bands: auto-approve / refer / auto-decline.
+- [ ] Readable reason codes on every decline & referral.
+- [ ] Immutable decision record: inputs snapshot, rule-set + scorecard version, outcome → reproducible.
+
+**Referral review**
+- [ ] Case view: applicant data, rule results, score, reason codes, referral trigger.
+- [ ] Officer recommends approve / decline / counter-offer.
+- [ ] Approver acts within configured authority limit; above limit → blocked/escalated.
+- [ ] Recommendation differing from automated outcome requires recorded reason.
+
+**Booking**
+- [ ] Loan ops books approved loan into simulated core → loan account + repayment schedule (+ disbursement record).
+- [ ] Exact money (integer centavos); schedule total == principal + interest; rounding rule documented.
+- [ ] Idempotent booking/disbursement (no duplicate accounts/disbursements); concurrency limits documented.
+- [ ] Case status, decision record, loan account, schedule, disbursement all agree; activity history (who/what/when) for every state change.
+
+**Failure + tests**
+- [ ] ≥1 failure case (e.g., bureau outage → manual review, not decline; failed booking retried safely).
+- [ ] Each simulated service behind its own interface with failure injection (outage/timeout).
+- [ ] Automated tests: happy path, approve/refer/decline, out-of-limit, unauthorized, authority breach, duplicate booking/safe retry.
+
+## Reference data from PRD
+- F1: Maria Santos, ₱150,000, rules pass, score 742 (A) → auto-approve → loan ops (Marco Bautista) books w/ maker-checker.
+- F2: Joel Reyes, ₱200,000, thin bureau file → refer; score 612 (C); officer Paolo Tan recommends counter-offer ₱120,000 / 36 mo w/ reason code; approver Rina Aquino approves within ₱1,000,000 authority; loan ops books.
+- Pipeline: data gathering → hard policy rules (always first, not overridable) → score → per-product bands (thresholds, max auto-approve amount) → outcome.
+- Referral triggers (LND-DEC-006): grey-zone score, amount above auto-approve limit, policy exception, fraud/identity flag, thin file/no bureau hit, income mismatch, related party, missing data.
+- Out of scope for MVP: borrower app, real e-sign flow, collections, multi-tenancy, OCR, ML model, mobile.
+
+## From the prototype (reference only — build our own)
+**Seeded staff:** Paolo Tan (loan officer), Rina Aquino (approver, authority ₱1,000,000, grades A–C only), Marco Bautista (loan ops, booking maker), Ella Reyes (ops supervisor, booking checker). Others (branch, risk, compliance, admin, collections) are out of MVP scope.
+
+**Product PL (Personal loan):** ₱20,000–₱500,000, tenor 6–36 months, auto-approve limit ₱300,000, core product CORE-PL-01, config version v6.
+
+**Lifecycle stages:** Submitted → Checks → Review → Approval → Offer → Documentation → Booking → (Pending checker) → Disbursed. Side exits: Declined, Withdrawn, Info requested.
+
+**Policy rules (rule set v4):**
+| id | rule | type |
+|---|---|---|
+| age | Age 21–65 | Knockout |
+| sanctions | No sanctions/watchlist match | Knockout |
+| default | No existing default | Knockout |
+| dti | DTI ≤ 40% | Referral trigger |
+| mismatch | Declared vs verified income within 15% | Referral trigger |
+| thin | Bureau file sufficient (Full file) | Referral trigger |
+| limit | Amount ≤ product auto-approve limit | Referral trigger |
+
+**Scorecard (PL-Score 3.2, clamp 450–820):** base 560; +11 × min(years as customer, 8); bureau Full +45 / Thin +5 / none −10; DTI <25% +45, <35% +25, <45% 0, else −35; stable inflow +30; recent missed payment −40.
+Grades: A ≥740, B ≥700, C ≥600, D ≥560, else E. PD = max(0.6, round((900−score)/9)/10)%.
+**Bands:** score <600 → decline; 600–699 → refer (grey zone); ≥700 → approve if no triggers.
+**Order:** knockout → decline; else score < decline band → decline; else any trigger → refer; else approve.
+**Bureau outage:** any non-knockout case → refer with "Credit bureau unavailable: routed to manual review" (our failure case).
+
+**Pricing:** PL monthly = amount × (1/tenor + r), flat monthly add-on rate by grade: A 1.2%, B 1.4%, C 1.6%, D 1.8%, E 2.0%. Processing fee 2% (shown on disclosure). Prototype uses floats; **we must use centavos + documented rounding**.
+
+**Decision record fields:** decision_id (DR-<app>-01), outcome, score, grade, probability_of_default, rule_set, model, config_version, + rule results, reasons, trigger, inputs snapshot.
+
+**Approver UI:** Approve / Confirm decline / Return to analyst; above authority or grade D/E → blocked, "route to credit committee". Booking → "Pending checker" → supervisor checks; "retry-book" action exists for failed booking.
+
+**Seeded applications:** F1 Maria Santos PL ₱150,000 / 24 mo, score 742 A, approved. F2 Joel Reyes ₱200,000, thin file, score 612 C, refer; AI rec ₱100,000/36; officer counter-offer ₱120,000/36. Also: sanctions-knockout decline, DTI-above-cap refer (668 C), grey-zone refer (684 C), above-auto-limit refer (705 B, ₱400k).
+
+## Assumptions (to record in design notes)
+- Scorecard = deterministic points table (cold-start, LND-AIS-004), not ML. "AI score" in PRD → simulated.
+- Borrower accept/e-sign is a simulated event (button/endpoint) since there's no borrower app.
+- Interest: flat-rate or amortized (decide + document); centavo rounding remainder applied to last installment.
+- Maker-checker on booking: ops maker prepares, second ops user (or approver?) checks — decide & document.
