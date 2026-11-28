@@ -10,6 +10,8 @@ export enum ApplicationStatus {
   REFERRED = 'REFERRED',
   PENDING_APPROVAL = 'PENDING_APPROVAL',
   DECLINED = 'DECLINED',
+  PENDING_CHECKER = 'PENDING_CHECKER',
+  DISBURSED = 'DISBURSED',
 }
 
 @Entity('application')

@@ -92,6 +92,53 @@ export interface ApprovedTerms {
   monthlyPaymentCentavos: number;
 }
 
+export interface BookingRequest {
+  id: string;
+  status: 'PENDING' | 'CONFIRMING' | 'REJECTED' | 'COMPLETED';
+  preparedBy: string;
+  checkedBy: string | null;
+  amount: number;
+  tenorMonths: number;
+  grade: string;
+  monthlyRateBps: number;
+  totalInterestCentavos: number;
+  processingFeeCentavos: number;
+  totalRepayableCentavos: number;
+  firstDueDate: string;
+  lastError: string | null;
+  rejectNote: string | null;
+  createdAt: string;
+}
+
+export interface LoanAccount {
+  id: string;
+  accountNumber: string;
+  principalCentavos: number;
+  tenorMonths: number;
+  grade: string;
+  monthlyRateBps: number;
+  totalInterestCentavos: number;
+  processingFeeCentavos: number;
+  totalRepayableCentavos: number;
+  firstDueDate: string;
+}
+
+export interface InstallmentView {
+  number: number;
+  dueDate: string;
+  principalCentavos: number;
+  interestCentavos: number;
+  totalCentavos: number;
+}
+
+export interface DisbursementView {
+  reference: string;
+  amountCentavos: number;
+  createdAt: string;
+}
+
+export type SimulatorMode = 'NORMAL' | 'OUTAGE' | 'TIMEOUT';
+
 export interface ApplicationDetail {
   application: ApplicationView;
   applicant: Applicant;
@@ -99,6 +146,10 @@ export interface ApplicationDetail {
   decision: DecisionRecord | null;
   approvedTerms: ApprovedTerms | null;
   reviewActions: ReviewAction[];
+  bookingRequest: BookingRequest | null;
+  loanAccount: LoanAccount | null;
+  schedule: InstallmentView[];
+  disbursement: DisbursementView | null;
   history: HistoryEntry[];
 }
 

@@ -65,3 +65,12 @@ A `REFERRED` case goes to manual review. Every call needs a staff token; roles, 
 
 ## Money
 Every amount is integer centavos in the database, domain and API. `decimal.js` is used only for intermediate rate maths, rounded half-up. When an amount is split across installments, the remainder goes to the last one.
+
+## Booking and the core banking / disbursement switches
+
+Booking is maker-checker: loan ops (Marco Bautista) prepares, the ops supervisor (Ella Reyes) confirms or rejects. Both calls need an `Idempotency-Key` header; a repeat returns the original response. If core banking or disbursement fails, confirm returns 503, the case stays `PENDING_CHECKER` with the last error, and the supervisor retries with a new key. Completed steps (account, payout) are not repeated.
+
+Core banking and disbursement are simulated; each has its own failure mode `NORMAL`, `OUTAGE` or `TIMEOUT`.
+- Start-up modes: `CORE_BANKING_MODE`, `DISBURSEMENT_MODE` (default `NORMAL`). Wait before giving up: `CORE_TIMEOUT_MS` (default `2000`, used for both services).
+- Live switches: `GET/PUT /simulators/core-banking` and `GET/PUT /simulators/disbursement` with `{"mode": "OUTAGE"}`. Any signed-in staff member can use them (demo tool); a change lasts until the API restarts. The case page also shows both switches while a booking is open.
+- The simulators keep their state in memory, so after an API restart a retry may get a new simulated account number.

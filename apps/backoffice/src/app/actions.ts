@@ -70,3 +70,43 @@ export async function takeApproverAction(
 ): Promise<ReviewResult> {
   return reviewCall(`/applications/${encodeURIComponent(id)}/approval`, body);
 }
+
+/** Booking calls carry an Idempotency-Key; the API replays the original response for a repeated key. */
+async function bookingCall(path: string, key: string, body?: object): Promise<ReviewResult> {
+  try {
+    await apiFetch(path, {
+      method: 'POST',
+      headers: { 'Idempotency-Key': key },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof ApiError) return { ok: false, problem: e.problem };
+    throw e;
+  }
+}
+
+export async function prepareBooking(id: string, key: string): Promise<ReviewResult> {
+  return bookingCall(`/applications/${encodeURIComponent(id)}/booking`, key);
+}
+
+export async function checkBooking(
+  id: string,
+  body: { action: 'CONFIRM' | 'REJECT'; note?: string },
+  key: string,
+): Promise<ReviewResult> {
+  return bookingCall(`/applications/${encodeURIComponent(id)}/booking/check`, key, body);
+}
+
+export async function setSimulatorMode(
+  service: 'core-banking' | 'disbursement',
+  mode: 'NORMAL' | 'OUTAGE' | 'TIMEOUT',
+): Promise<ReviewResult> {
+  try {
+    await apiFetch(`/simulators/${service}`, { method: 'PUT', body: JSON.stringify({ mode }) });
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof ApiError) return { ok: false, problem: e.problem };
+    throw e;
+  }
+}

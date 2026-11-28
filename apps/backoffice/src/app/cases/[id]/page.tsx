@@ -1,9 +1,10 @@
 import Link from 'next/link';
-import { getApplication, getMe } from '@/lib/api';
+import { getApplication, getMe, getSimulatorModes } from '@/lib/api';
 import { formatCentavos } from '@/lib/money';
 import { Badge, Card, Facts } from '@/components/ui';
 import { DecisionPanel } from './decision-panel';
 import { ReviewPanel } from './review-panel';
+import { BookingPanel } from './booking-panel';
 
 const money = (v: unknown) => (typeof v === 'number' && Number.isSafeInteger(v) ? formatCentavos(v) : '—');
 const text = (v: unknown) => {
@@ -16,9 +17,10 @@ const text = (v: unknown) => {
 
 export default async function CaseDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [{ application: a, applicant, product, history, decision, reviewActions, approvedTerms }, me] = await Promise.all([
+  const [{ application: a, applicant, product, history, decision, reviewActions, approvedTerms, bookingRequest, loanAccount, schedule, disbursement }, me, simulators] = await Promise.all([
     getApplication(id),
     getMe(),
+    getSimulatorModes(),
   ]);
   const timeline = [...history].sort((x, y) => x.createdAt.localeCompare(y.createdAt));
   const ap = applicant as Record<string, unknown>;
@@ -54,6 +56,16 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
             requested={{ amount: a.amount, tenorMonths: a.tenorMonths }}
             actions={reviewActions}
             approvedTerms={approvedTerms}
+          />
+          <BookingPanel
+            applicationId={a.id}
+            role={me.role}
+            status={a.status}
+            bookingRequest={bookingRequest}
+            loanAccount={loanAccount}
+            schedule={schedule}
+            disbursement={disbursement}
+            simulators={simulators}
           />
           <Card title="Applicant">
             <Facts items={[

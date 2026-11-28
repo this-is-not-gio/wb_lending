@@ -18,4 +18,4 @@ export const DEMO_STAFF: { id: string; name: string; role: Role; blurb: string }
   { id: '00000000-0000-4000-8000-000000000004', name: 'Ella Reyes', role: 'LOAN_OPS_SUPERVISOR', blurb: 'Verifies bookings (checker).' },
 ];
 
-export const STATUSES = ['SUBMITTED', 'APPROVED', 'REFERRED', 'PENDING_APPROVAL', 'DECLINED']; // later changes add statuses here, matching the API enum
+export const STATUSES = ['SUBMITTED', 'APPROVED', 'REFERRED', 'PENDING_APPROVAL', 'DECLINED', 'PENDING_CHECKER', 'DISBURSED']; // later changes add statuses here, matching the API enum

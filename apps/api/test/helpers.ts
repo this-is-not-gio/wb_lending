@@ -33,7 +33,7 @@ export async function createTestApp(override?: (b: TestingModuleBuilder) => Test
 
 /** TRUNCATE bypasses the row-level append-only triggers; test-only. CASCADE also clears decision_record. */
 export async function resetCases(ds: DataSource) {
-  await ds.query('TRUNCATE activity_history, application RESTART IDENTITY CASCADE');
+  await ds.query('TRUNCATE activity_history, idempotency_record, application RESTART IDENTITY CASCADE');
 }
 
 export async function tokenFor(ctx: TestCtx, userId: string): Promise<string> {

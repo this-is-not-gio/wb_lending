@@ -8,6 +8,7 @@ import { price } from '../booking/schedule/pricing';
 import { DecisionRecord } from '../decisioning/decision-record.entity';
 import { ReviewAction } from '../review/review-action.entity';
 import { Staff } from '../staff/staff.entity';
+import { BookingRequest, DisbursementRecord, InstallmentRow, LoanAccount } from '../booking/booking.entities';
 import { DecisioningService } from '../decisioning/decisioning.service';
 import { Application, ApplicationStatus } from './application.entity';
 import { ActivityHistory } from './activity-history.entity';
@@ -104,6 +105,12 @@ export class ApplicationService {
       ? await this.ds.getRepository(Staff).findBy({ id: In([...new Set(actions.map((a) => a.actorId))]) })
       : [];
     const names = new Map(actors.map((a) => [a.id, a.name]));
+    const booking = await this.ds.getRepository(BookingRequest).findOne({ where: { applicationId: id }, order: { createdAt: 'DESC' } });
+    const loanAccount = await this.ds.getRepository(LoanAccount).findOneBy({ applicationId: id });
+    const schedule = loanAccount
+      ? await this.ds.getRepository(InstallmentRow).find({ where: { loanAccountId: loanAccount.id }, order: { number: 'ASC' } })
+      : [];
+    const disbursement = loanAccount ? await this.ds.getRepository(DisbursementRecord).findOneBy({ loanAccountId: loanAccount.id }) : null;
     return {
       application: toView(app),
       approvedTerms: approvedTerms(app, decision),
@@ -111,6 +118,47 @@ export class ApplicationService {
       applicant: app.applicant!,
       product: app.product!,
       decision,
+      bookingRequest: booking && {
+        id: booking.id,
+        status: booking.status,
+        preparedBy: booking.preparedBy,
+        checkedBy: booking.checkedBy,
+        amount: booking.amountCentavos,
+        tenorMonths: booking.tenorMonths,
+        grade: booking.grade,
+        monthlyRateBps: booking.monthlyRateBps,
+        totalInterestCentavos: booking.totalInterestCentavos,
+        processingFeeCentavos: booking.processingFeeCentavos,
+        totalRepayableCentavos: booking.totalRepayableCentavos,
+        firstDueDate: booking.firstDueDate,
+        lastError: booking.lastError,
+        rejectNote: booking.rejectNote,
+        createdAt: booking.createdAt,
+      },
+      loanAccount: loanAccount && {
+        id: loanAccount.id,
+        accountNumber: loanAccount.accountNumber,
+        principalCentavos: loanAccount.principalCentavos,
+        tenorMonths: loanAccount.tenorMonths,
+        grade: loanAccount.grade,
+        monthlyRateBps: loanAccount.monthlyRateBps,
+        totalInterestCentavos: loanAccount.totalInterestCentavos,
+        processingFeeCentavos: loanAccount.processingFeeCentavos,
+        totalRepayableCentavos: loanAccount.totalRepayableCentavos,
+        firstDueDate: loanAccount.firstDueDate,
+      },
+      schedule: schedule.map((i) => ({
+        number: i.number,
+        dueDate: i.dueDate,
+        principalCentavos: i.principalCentavos,
+        interestCentavos: i.interestCentavos,
+        totalCentavos: i.totalCentavos,
+      })),
+      disbursement: disbursement && {
+        reference: disbursement.reference,
+        amountCentavos: disbursement.amountCentavos,
+        createdAt: disbursement.createdAt,
+      },
       history: history.map((h) => ({
         actorId: h.actorId,
         actorName: h.actorName,
