@@ -14,7 +14,8 @@ import { CheckCircle2, Undo2 } from 'lucide-react';
 import { canAct, nextActorText } from '@/lib/next-action';
 import { refusalMessage } from '@/lib/review';
 import { formatCentavos } from '@/lib/money';
-import type { BookingChecklist, BookingRequest, OfficerOption, OpenInformationRequest, ProblemDetails, ReviewAction, Role, SimulatorMode } from '@/lib/types';
+import { ApprovedCallout } from '@/components/case/approved-callout';
+import type { ApprovedTerms, BookingChecklist, BookingRequest, OfficerOption, OpenInformationRequest, ProblemDetails, ReviewAction, Role, SimulatorMode } from '@/lib/types';
 
 interface Props {
   applicationId: string;
@@ -39,6 +40,8 @@ interface Props {
   documentOptions?: string[];
   /** The latest review action (the officer's recommendation, or the approver's return). */
   latestReview?: ReviewAction | null;
+  /** The terms the application was approved on (APPROVED and later). */
+  approvedTerms?: ApprovedTerms | null;
 }
 
 /**
@@ -47,7 +50,7 @@ interface Props {
  */
 export function NextActionCard({
   applicationId, role, status, grade, score = null, requested, bookingRequest, bookingChecklist = null, simulators, creditMemo = '',
-  openInformationRequest = null, assignedOfficer = null, officers = [], documentOptions = [], latestReview = null,
+  openInformationRequest = null, assignedOfficer = null, officers = [], documentOptions = [], latestReview = null, approvedTerms = null,
 }: Props) {
   // Every role sees the last review step: the recommendation waiting for approval, or the approver's return of the case.
   const showReview =
@@ -68,7 +71,8 @@ export function NextActionCard({
     >
       <div className="space-y-4">
         {showReview && <ReviewCallout review={latestReview} role={role} />}
-        {!hasAction && !showReview && (
+        {status === 'APPROVED' && <ApprovedCallout approval={latestReview} terms={approvedTerms} role={role} />}
+        {!hasAction && !showReview && status !== 'APPROVED' && (
           <p className="text-sm text-muted-foreground">
             No action for your role at this stage. {nextActorText(status)}
           </p>

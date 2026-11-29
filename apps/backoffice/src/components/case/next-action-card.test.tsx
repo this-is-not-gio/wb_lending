@@ -124,6 +124,40 @@ describe('NextActionCard', () => {
     expect(screen.getByLabelText('Core banking')).toBeTruthy();
   });
 
+  describe('approved callout', () => {
+    const approval = {
+      id: 2, kind: 'APPROVAL', action: 'APPROVE', actorId: 'a1', actorName: 'Ana Reyes', reasonCode: null,
+      note: 'Income verified', amountCentavos: null, tenorMonths: null, createdAt: '2026-11-30T02:00:00.000Z',
+    } as never;
+    const terms = { amount: 12_000_000, tenorMonths: 24, grade: 'C', monthlyPaymentCentavos: 600_000 };
+
+    it('shows who approved, the approved terms and the next step', () => {
+      render(<NextActionCard {...props('LOAN_OPS', 'APPROVED')} latestReview={approval} approvedTerms={terms} />);
+      const callout = screen.getByTestId('approved-callout');
+      expect(callout.textContent).toContain('Application approved');
+      expect(callout.textContent).toContain('Ana Reyes');
+      expect(callout.textContent).toContain('24 months');
+      expect(callout.textContent).toContain('Income verified');
+      expect(callout.textContent).toContain('Prepare the booking');
+      expect(screen.queryByText(/No action for your role/)).toBeNull();
+    });
+
+    it('is shown to every role, with a waiting message for those who do not act', () => {
+      render(<NextActionCard {...props('LOAN_OFFICER', 'APPROVED')} latestReview={approval} approvedTerms={terms} />);
+      expect(screen.getByTestId('approved-callout').textContent).toContain('Loan Operations prepares the booking');
+    });
+
+    it('says so when the rules approved it with no approver', () => {
+      render(<NextActionCard {...props('LOAN_OPS', 'APPROVED')} latestReview={null} approvedTerms={terms} />);
+      expect(screen.getByTestId('approved-callout').textContent).toContain('Approved automatically');
+    });
+
+    it('is not shown before approval', () => {
+      render(<NextActionCard {...props('APPROVER', 'PENDING_APPROVAL')} />);
+      expect(screen.queryByTestId('approved-callout')).toBeNull();
+    });
+  });
+
   describe('recommendation callout', () => {
     const rec = {
       id: 1, kind: 'RECOMMENDATION', action: 'COUNTER_OFFER', actorId: 'o1', actorName: 'Paolo Tan', reasonCode: 'RR_REDUCED_EXPOSURE',
@@ -164,9 +198,10 @@ describe('NextActionCard', () => {
       expect(screen.getByRole('button', { name: /Request information/ })).toBeTruthy();
     });
 
-    it('no callout once the case has left approval', () => {
+    it('no recommendation callout once the case has left approval (the approved callout takes over)', () => {
       render(<NextActionCard {...props('LOAN_OFFICER', 'APPROVED')} latestReview={rec} />);
-      expect(screen.queryByRole('status')).toBeNull();
+      expect(screen.queryByText(/Recommendation sent/)).toBeNull();
+      expect(screen.getByTestId('approved-callout')).toBeTruthy();
     });
   });
 
