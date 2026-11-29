@@ -18,7 +18,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </p>
       </aside>
       <main className="flex items-center bg-background px-4 py-10 min-[860px]:px-12">
-        <div className="mx-auto w-full max-w-2xl space-y-6">
+        <div className="mx-auto w-full max-w-md space-y-6">
           <div>
             <h1 className="text-2xl font-extrabold tracking-[-0.02em]">Sign in to the staff console</h1>
             <p className="mt-2 text-sm text-muted-foreground">
