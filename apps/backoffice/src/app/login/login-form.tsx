@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowLeft, Loader2, UsersRound } from 'lucide-react';
 import { signIn, signInWithCredentials } from '../actions';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -57,15 +58,29 @@ export function LoginForm() {
                 Demo account
               </label>
               <Select value={staffId} onValueChange={setStaffId} disabled={pending}>
-                <SelectTrigger id="demo-account" className="w-full">
+                <SelectTrigger
+                  id="demo-account"
+                  className="w-full data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none"
+                >
                   <SelectValue placeholder="Choose who you want to be today" />
                 </SelectTrigger>
                 <SelectContent>
-                  {DEMO_STAFF.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {s.name} · {personaView(s).roleLabel}
-                    </SelectItem>
-                  ))}
+                  {DEMO_STAFF.map((s) => {
+                    const v = personaView(s);
+                    return (
+                      <SelectItem key={s.id} value={s.id}>
+                        <Avatar className="size-8">
+                          <AvatarFallback className="bg-primary text-xs font-extrabold text-primary-foreground">
+                            {v.initials}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span className="min-w-0 text-left">
+                          <span className="block truncate text-sm font-semibold text-foreground">{s.name}</span>
+                          <span className="block truncate text-xs text-muted-foreground">{v.roleLabel}</span>
+                        </span>
+                      </SelectItem>
+                    );
+                  })}
                 </SelectContent>
               </Select>
             </div>

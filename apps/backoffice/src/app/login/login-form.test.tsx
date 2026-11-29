@@ -65,7 +65,10 @@ describe('LoginForm', () => {
 
     await userEvent.click(screen.getByRole('combobox', { name: 'Demo account' }));
     for (const s of DEMO_STAFF) expect(await screen.findByRole('option', { name: new RegExp(s.name) })).toBeTruthy();
-    await userEvent.click(screen.getByRole('option', { name: new RegExp(DEMO_STAFF[1]!.name) }));
+    const option = screen.getByRole('option', { name: new RegExp(DEMO_STAFF[1]!.name) });
+    expect(option.textContent).toContain('RA'); // avatar initials
+    expect(option.textContent).toContain('Approver'); // role subtext
+    await userEvent.click(option);
     expect(demoSignIn).not.toHaveBeenCalled(); // choosing alone does not sign in
 
     await waitFor(() => expect(signInButton().disabled).toBe(false));
