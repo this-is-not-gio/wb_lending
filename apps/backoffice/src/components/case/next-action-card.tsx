@@ -9,6 +9,8 @@ import { CaseCard } from '@/components/case/case-card';
 import { CaseFooterActions, InformationRequestSent } from '@/components/case/info-request-actions';
 import { Label, ProblemAlert, Textarea } from '@/components/legacy';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogLabel, DialogTitle } from '@/components/ui/dialog';
+import { Undo2 } from 'lucide-react';
 import { canAct, nextActorText } from '@/lib/next-action';
 import { refusalMessage } from '@/lib/review';
 import type { BookingChecklist, BookingRequest, OfficerOption, OpenInformationRequest, ProblemDetails, ReviewAction, Role, SimulatorMode } from '@/lib/types';
@@ -83,29 +85,48 @@ function ApproverButtons({ applicationId }: { applicationId: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [note, setNote] = useState('');
+  const [returning, setReturning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const run = (action: 'APPROVE' | 'DECLINE' | 'RETURN') =>
+  const run = (action: 'APPROVE' | 'DECLINE' | 'RETURN', withNote?: string) =>
     start(async () => {
       setError(null);
-      const res = await takeApproverAction(applicationId, { action, note: note.trim() || undefined });
-      if (res.ok) router.refresh();
-      else setError(refusalMessage(res.problem));
+      const res = await takeApproverAction(applicationId, { action, note: withNote || undefined });
+      if (res.ok) {
+        setReturning(false);
+        router.refresh();
+      } else setError(refusalMessage(res.problem));
     });
 
   return (
     <div className="space-y-3">
-      <h3 className="text-sm font-semibold">Decision on the recommendation</h3>
       {error && <ProblemAlert detail={error} />}
-      <div>
-        <Label htmlFor="appr-note">Note (required to return)</Label>
-        <Textarea id="appr-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
-      </div>
       <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="outline" disabled={pending} onClick={() => run('RETURN')}>Return to officer</Button>
+        <Button type="button" variant="outline" disabled={pending} onClick={() => setReturning(true)}>Return to officer</Button>
         <Button type="button" variant="outline" disabled={pending} onClick={() => run('DECLINE')}>Decline</Button>
         <Button type="button" disabled={pending} onClick={() => run('APPROVE')}>Approve</Button>
       </div>
+      {/* The API requires a note to return a case, so Return asks for it here rather than on the card. */}
+      <Dialog open={returning} onOpenChange={setReturning}>
+        <DialogContent>
+          <DialogHeader icon={<Undo2 />}>
+            <DialogTitle>Return to officer</DialogTitle>
+            <DialogDescription>Tell the loan officer what to look at again.</DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            <div>
+              <DialogLabel htmlFor="return-note">Note (required)</DialogLabel>
+              <Textarea id="return-note" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+            </div>
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
+            <Button type="button" disabled={pending || note.trim().length === 0} onClick={() => run('RETURN', note.trim())}>
+              {pending ? 'Returning…' : 'Return to officer'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

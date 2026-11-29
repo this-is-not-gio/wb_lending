@@ -6,13 +6,14 @@ import userEvent from '@testing-library/user-event';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
 const refresh = vi.fn();
+const takeApproverAction = vi.fn();
 const sendInformationRequest = vi.fn();
 const completeInformationRequest = vi.fn();
 const withdrawApplication = vi.fn();
 const reassignApplication = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
 vi.mock('@/app/actions', () => ({
-  recommend: vi.fn(), takeApproverAction: vi.fn(), prepareBooking: vi.fn(), checkBooking: vi.fn(), setSimulatorMode: vi.fn(),
+  recommend: vi.fn(), takeApproverAction: (...a: unknown[]) => takeApproverAction(...a), prepareBooking: vi.fn(), checkBooking: vi.fn(), setSimulatorMode: vi.fn(),
   sendInformationRequest: (...a: unknown[]) => sendInformationRequest(...a),
   completeInformationRequest: (...a: unknown[]) => completeInformationRequest(...a),
   withdrawApplication: (...a: unknown[]) => withdrawApplication(...a),
@@ -80,6 +81,33 @@ describe('NextActionCard', () => {
     expect(screen.getByRole('button', { name: 'Approve' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Decline' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Return to officer' })).toBeTruthy();
+  });
+
+  it('the approver card has no heading or note box; Return asks for its required note in a dialog', async () => {
+    takeApproverAction.mockReset();
+    takeApproverAction.mockResolvedValue({ ok: true });
+    const user = userEvent.setup();
+    render(<NextActionCard {...props('APPROVER', 'PENDING_APPROVAL')} />);
+    expect(screen.queryByText('Decision on the recommendation')).toBeNull();
+    expect(screen.queryByText(/Note \(required to return\)/)).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Return to officer' }));
+    const dialog = await screen.findByRole('dialog');
+    const send = Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent === 'Return to officer') as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+    await user.type(screen.getByLabelText('Note (required)'), 'Please verify income');
+    expect(send.disabled).toBe(false);
+    await user.click(send);
+    await waitFor(() => expect(takeApproverAction).toHaveBeenCalledWith('app1', { action: 'RETURN', note: 'Please verify income' }));
+  });
+
+  it('Approve and Decline send straight away with no note', async () => {
+    takeApproverAction.mockReset();
+    takeApproverAction.mockResolvedValue({ ok: true });
+    render(<NextActionCard {...props('APPROVER', 'PENDING_APPROVAL')} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(takeApproverAction).toHaveBeenCalledWith('app1', { action: 'APPROVE', note: undefined }));
   });
 
   it('renders the shared booking actions for loan ops on APPROVED', () => {
