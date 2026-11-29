@@ -1,0 +1,226 @@
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ApplicationDetail, DecisionRecord, HistoryEntry, Role } from '@/lib/types';
+
+const state: { detail: ApplicationDetail; role: Role } = { detail: undefined as never, role: 'LOAN_OFFICER' };
+
+vi.mock('@/lib/api', () => ({
+  getApplication: async () => state.detail,
+  getMe: async () => ({ id: 'u1', name: 'Test User', role: state.role }),
+  getSimulatorModes: async () => ({ coreBanking: 'NORMAL', disbursement: 'NORMAL' }),
+}));
+vi.mock('@/app/actions', () => ({
+  recommend: vi.fn(), takeApproverAction: vi.fn(), prepareBooking: vi.fn(), checkBooking: vi.fn(), setSimulatorMode: vi.fn(),
+}));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => '/cases/x' }));
+vi.mock('next/link', () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
+
+import { TooltipProvider } from '@/components/ui/tooltip';
+import CaseDetailPage from './page';
+
+const T = (n: number) => `2026-11-2${n}T0${n}:00:00.000Z`;
+const hist = (action: string, from: string | null, to: string, n: number): HistoryEntry => ({
+  actorId: 'a', actorName: n === 1 ? 'System' : `Actor ${n}`, actorRole: 'LOAN_OFFICER', action, fromStatus: from, toStatus: to, createdAt: T(n),
+});
+
+const baseApplicant = {
+  dateOfBirth: '1990-01-01', yearsAsCustomer: 6, declaredMonthlyIncomeCentavos: 8000000, verifiedMonthlyIncomeCentavos: 8000000,
+  existingMonthlyObligationsCentavos: 500000, sanctionsMatch: false, existingDefault: false, stableInflow: true, recentMissedPayment: false,
+};
+const rule = (id: string, type: 'KNOCKOUT' | 'REFERRAL', passed: boolean, value: number | boolean | string | null, threshold: string) =>
+  ({ id, type, passed, value, threshold, reasonCode: id.toUpperCase() });
+
+function decision(over: Partial<DecisionRecord> & { applicant?: object; bureau?: object }): DecisionRecord {
+  const { applicant, bureau, ...rest } = over;
+  return {
+    id: 'DR-X-01', outcome: 'APPROVE', score: 746, grade: 'A', probabilityOfDefaultBp: 60, ruleSetVersion: 'v4', scorecardVersion: 'PL-Score 3.2',
+    productConfigVersion: 'v6', ruleResults: [], reasons: [], triggers: [], dtiBasisPoints: 1900, createdAt: T(1),
+    inputSnapshot: {
+      decisionDate: '2026-11-21', application: { amountCentavos: 15000000, tenorMonths: 24 },
+      applicant: { ...baseApplicant, ...applicant }, bureau: { status: 'OK', fileType: 'FULL', ...bureau },
+      product: { code: 'PL', configVersion: 'v6', autoApproveLimitCentavos: 30000000 },
+    } as never,
+    ...rest,
+  } as DecisionRecord;
+}
+
+function detail(over: { name: string; status: string; amount: number; tenor: number; decision: DecisionRecord | null; history: HistoryEntry[] }): ApplicationDetail {
+  return {
+    application: {
+      id: 'app1', reference: 'LN-0001', status: over.status, amount: over.amount, tenorMonths: over.tenor, purpose: 'x', createdById: 'u', createdAt: T(1),
+      applicant: { id: 'p', fullName: over.name }, product: { id: 'pr', code: 'PL', name: 'Personal loan' },
+    },
+    applicant: { id: 'p', fullName: over.name, dateOfBirth: '1990-01-01' },
+    product: { id: 'pr', code: 'PL', name: 'Personal loan', minAmountCentavos: 2000000, maxAmountCentavos: 50000000, minTenorMonths: 6, maxTenorMonths: 36, autoApproveLimitCentavos: 30000000, configVersion: 'v6' },
+    decision: over.decision, approvedTerms: null, reviewActions: [], bookingRequest: null, loanAccount: null, schedule: [], disbursement: null, history: over.history,
+  };
+}
+
+async function render(d: ApplicationDetail, role: Role = 'LOAN_OFFICER') {
+  state.detail = d;
+  state.role = role;
+  const page = await CaseDetailPage({ params: Promise.resolve({ id: 'app1' }) });
+  return renderToStaticMarkup(<TooltipProvider>{page}</TooltipProvider>);
+}
+const stageState = (html: string, stage: string) => new RegExp(`data-stage="${stage}" data-state="(\\w+)"`).exec(html)?.[1];
+
+const maria = () => detail({
+  name: 'Maria Santos', status: 'APPROVED', amount: 15000000, tenor: 24,
+  decision: decision({
+    ruleResults: [rule('age', 'KNOCKOUT', true, 34, '21-65'), rule('dti', 'REFERRAL', true, 1900, '<= 4000 bps'), rule('mismatch', 'REFERRAL', true, 0, 'within 15%')],
+  }),
+  history: [hist('Application submitted', null, 'SUBMITTED', 1), hist('Automated decision: APPROVE', 'SUBMITTED', 'APPROVED', 2)],
+});
+const joel = () => detail({
+  name: 'Joel Reyes', status: 'REFERRED', amount: 20000000, tenor: 36,
+  decision: decision({
+    id: 'DR-J-01', outcome: 'REFER', score: 612, grade: 'C', probabilityOfDefaultBp: 320, triggers: ['REF_THIN_FILE'],
+    reasons: [{ code: 'REF_THIN_FILE', staff: 'Thin bureau file.', borrower: 'b' }], bureau: { fileType: 'THIN' },
+    ruleResults: [rule('thin', 'REFERRAL', false, 'THIN', 'FULL file'), rule('age', 'KNOCKOUT', true, 40, '21-65'), rule('sanctions', 'KNOCKOUT', true, false, 'no match'), rule('mismatch', 'REFERRAL', true, 0, 'within 15%')],
+  }),
+  history: [hist('Application submitted', null, 'SUBMITTED', 1), hist('Automated decision: REFER', 'SUBMITTED', 'REFERRED', 2)],
+});
+const sanctions = () => detail({
+  name: 'Carlos Dela Cruz', status: 'DECLINED', amount: 10000000, tenor: 12,
+  decision: decision({
+    outcome: 'DECLINE', score: null, grade: null, probabilityOfDefaultBp: null, dtiBasisPoints: null,
+    reasons: [{ code: 'KO_SANCTIONS', staff: 'Sanctions or watchlist match.', borrower: 'b' }], applicant: { sanctionsMatch: true },
+    ruleResults: [rule('sanctions', 'KNOCKOUT', false, true, 'no match')],
+  }),
+  history: [hist('Application submitted', null, 'SUBMITTED', 1), hist('Automated decision: DECLINE', 'SUBMITTED', 'DECLINED', 2)],
+});
+const outage = () => detail({
+  name: 'Bureau Outage', status: 'REFERRED', amount: 10000000, tenor: 12,
+  decision: decision({
+    outcome: 'REFER', score: null, grade: null, probabilityOfDefaultBp: null, triggers: ['BUREAU_UNAVAILABLE'],
+    reasons: [{ code: 'BUREAU_UNAVAILABLE', staff: 'Credit bureau unavailable: routed to manual review.', borrower: 'b' }], bureau: { status: 'UNAVAILABLE', fileType: undefined },
+    ruleResults: [rule('age', 'KNOCKOUT', true, 40, '21-65')],
+  }),
+  history: [hist('Application submitted', null, 'SUBMITTED', 1), hist('Automated decision: REFER', 'SUBMITTED', 'REFERRED', 2)],
+});
+const submitted = () => detail({
+  name: 'New Applicant', status: 'SUBMITTED', amount: 10000000, tenor: 12, decision: null, history: [hist('Application submitted', null, 'SUBMITTED', 1)],
+});
+
+beforeEach(() => { state.role = 'LOAN_OFFICER'; });
+
+describe('case page: header', () => {
+  it('shows name, product, amount over tenor, reference and config', async () => {
+    const html = await render(maria());
+    expect(html).toContain('<h1');
+    expect(html).toContain('Maria Santos');
+    expect(html).toContain('Personal loan');
+    expect(html).toContain('₱150,000.00 over 24 months');
+    expect(html).toContain('LN-0001');
+    expect(html).toContain('Config v6');
+    expect(html).toContain('Decision record');
+  });
+  it('shows No decision yet and disables Decision record when there is no decision', async () => {
+    const html = await render(submitted());
+    expect(html).toContain('No decision yet');
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>Decision record/);
+    expect(html).not.toContain('role="status"');
+  });
+});
+
+describe('case page: stage tracker', () => {
+  it('referred: Submitted and Decision done, Review current', async () => {
+    const html = await render(joel());
+    expect(stageState(html, 'Submitted')).toBe('done');
+    expect(stageState(html, 'Decision')).toBe('done');
+    expect(stageState(html, 'Review')).toBe('current');
+  });
+  it('auto-approved: Review and Approval skipped, Booking current', async () => {
+    const html = await render(maria());
+    expect(stageState(html, 'Review')).toBe('skipped');
+    expect(stageState(html, 'Approval')).toBe('skipped');
+    expect(stageState(html, 'Booking')).toBe('current');
+  });
+  it('referred then approved: Review and Approval done', async () => {
+    const d = maria();
+    d.history = [hist('Application submitted', null, 'SUBMITTED', 1), hist('r', 'SUBMITTED', 'REFERRED', 2), hist('rec', 'REFERRED', 'PENDING_APPROVAL', 3), hist('a', 'PENDING_APPROVAL', 'APPROVED', 4)];
+    const html = await render(d);
+    expect(stageState(html, 'Review')).toBe('done');
+    expect(stageState(html, 'Approval')).toBe('done');
+    expect(stageState(html, 'Booking')).toBe('current');
+  });
+  it('declined: stops after Decision with a Declined marker', async () => {
+    const html = await render(sanctions());
+    expect(stageState(html, 'Decision')).toBe('done');
+    expect(stageState(html, 'Declined')).toBe('stop');
+    expect(html).not.toContain('data-stage="Review"');
+  });
+});
+
+describe('case page: evidence cards', () => {
+  it('Maria: auto-approved banner, score 746, all rules passed chip, no triggers', async () => {
+    const html = await render(maria());
+    expect(html).toContain('Auto-approved');
+    expect(html).toContain('Score 746 (A) in the auto-approve band');
+    expect(html).toContain('+ All policy rules passed');
+    expect(html).toContain('Triggers');
+    expect(html).toContain('>None<');
+  });
+  it('Joel: referred banner with reasons, 612 / C, thin bureau, triggers and Checks marks Thin', async () => {
+    const html = await render(joel());
+    expect(html).toContain('Referred to human review');
+    expect(html).toContain('Thin bureau file.');
+    expect(html).toContain('>612<');
+    expect(html).toContain('aria-label="Grade C"');
+    expect(html).toContain('REF_THIN_FILE');
+    expect(html).toMatch(/data-tone="warn"[^>]*>Thin</);
+    expect(html).toContain('Thin file: referral trigger');
+    expect(html).toContain('Bands from rule set v4: decline below 600 · refer 600–699 · approve 700+');
+  });
+  it('sanctions: Auto-declined, Not scored because of a knockout, Checks marks Match', async () => {
+    const html = await render(sanctions());
+    expect(html).toContain('Auto-declined');
+    expect(html).toContain('Not scored');
+    expect(html).toContain('A knockout rule ended the pipeline.');
+    expect(html).toMatch(/data-tone="bad"[^>]*>Match</);
+    expect(html).toContain('data-icon="failed-knockout"');
+  });
+  it('bureau outage: Not scored because the bureau was unavailable; bureau card and Checks say Unavailable', async () => {
+    const html = await render(outage());
+    expect(html).toContain('Not scored');
+    expect(html).toContain('Credit bureau unavailable.');
+    expect(html).toMatch(/data-tone="bad"[^>]*>Unavailable</);
+    expect(html).toContain('text-danger">Unavailable<');
+  });
+  it('rule results show icon, label, value and threshold', async () => {
+    const html = await render(joel());
+    expect(html).toContain('data-icon="failed-referral"');
+    expect(html).toContain('data-icon="passed"');
+    expect(html).toContain('Bureau file');
+    expect(html).toContain('THIN');
+    expect(html).toContain('FULL file');
+    expect(html).toContain('Rule set v4');
+  });
+});
+
+describe('case page: documents and activity', () => {
+  it('documents empty state with Phase 2', async () => {
+    const html = await render(maria());
+    expect(html).toContain('No documents yet. Document capture is not part of the MVP.');
+    expect(html).toContain('Phase 2');
+  });
+  it('lists activity newest first', async () => {
+    const html = await render(maria());
+    const newest = html.indexOf('Actor 2');
+    const oldest = html.indexOf('Application submitted');
+    expect(newest).toBeGreaterThan(-1);
+    expect(newest).toBeLessThan(oldest);
+  });
+});
+
+describe('case page: next action by role', () => {
+  it('officer on referred sees the recommendation form', async () => {
+    expect(await render(joel(), 'LOAN_OFFICER')).toContain('Recommend an outcome');
+  });
+  it('approver on referred sees no action', async () => {
+    const html = await render(joel(), 'APPROVER');
+    expect(html).toContain('No action for your role at this stage.');
+    expect(html).toMatch(/A loan officer acts next/);
+  });
+});

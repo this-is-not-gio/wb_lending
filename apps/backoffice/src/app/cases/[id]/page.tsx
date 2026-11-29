@@ -1,22 +1,18 @@
-import Link from 'next/link';
 import { getApplication, getMe, getSimulatorModes } from '@/lib/api';
-import { formatCentavos } from '@/lib/money';
-import { Card, Facts } from '@/components/legacy';
+import { ActivityCard } from '@/components/case/activity-card';
+import { BureauCard } from '@/components/case/bureau-card';
+import { CaseHeader } from '@/components/case/case-header';
+import { ChecksCard } from '@/components/case/checks-card';
+import { DecisionSummaryCard } from '@/components/case/decision-summary-card';
+import { DocumentsCard } from '@/components/case/documents-card';
+import { LoanAccountCard } from '@/components/case/loan-account-card';
+import { NextActionCard } from '@/components/case/next-action-card';
+import { OutcomeBanner } from '@/components/case/outcome-banner';
+import { RelationshipCard } from '@/components/case/relationship-card';
+import { ReviewHistoryCard } from '@/components/case/review-history-card';
+import { RuleResultsCard } from '@/components/case/rule-results-card';
+import { StageTracker } from '@/components/case/stage-tracker';
 import { BreadcrumbTail } from '@/components/site-header/breadcrumbs';
-import { StatusBadge } from '@/components/status-badge';
-import { Mono, PageHeader } from '@/components/typography';
-import { DecisionPanel } from './decision-panel';
-import { ReviewPanel } from './review-panel';
-import { BookingPanel } from './booking-panel';
-
-const money = (v: unknown) => (typeof v === 'number' && Number.isSafeInteger(v) ? formatCentavos(v) : '—');
-const text = (v: unknown) => {
-  if (v === null || v === undefined || v === '') return '—';
-  if (typeof v === 'boolean') return v ? 'Yes' : 'No';
-  if (Array.isArray(v)) return v.length ? v.join(', ') : 'None';
-  if (typeof v === 'object') return JSON.stringify(v);
-  return String(v);
-};
 
 export default async function CaseDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -25,101 +21,39 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
     getMe(),
     getSimulatorModes(),
   ]);
-  const timeline = [...history].sort((x, y) => x.createdAt.localeCompare(y.createdAt));
-  const ap = applicant as Record<string, unknown>;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <BreadcrumbTail reference={a.reference} />
-      <div>
-        <Link href="/cases" className="text-sm text-muted-foreground hover:underline">← All cases</Link>
-        <PageHeader
-          className="mt-2 mb-0"
-          title={
-            <span className="flex items-center gap-3">
-              <Mono>{a.reference}</Mono>
-              <StatusBadge status={a.status} />
-            </span>
-          }
-        />
-      </div>
+      <CaseHeader application={a} product={product} decision={decision} fullName={applicant.fullName} />
+      <StageTracker status={a.status} history={history} />
+      <OutcomeBanner decision={decision} />
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <Card title="Application">
-            <Facts items={[
-              ['Amount', formatCentavos(a.amount)],
-              ['Tenor', `${a.tenorMonths} months`],
-              ['Product', `${a.product.name} (${a.product.code})`],
-              ['Purpose', a.purpose],
-              ['Created', new Date(a.createdAt).toLocaleString('en-PH')],
-              ['Status', <StatusBadge key="status" status={a.status} />],
-            ]} />
-          </Card>
-          <DecisionPanel decision={decision} />
-          <ReviewPanel
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0 space-y-5">
+          <DecisionSummaryCard decision={decision} />
+          <RuleResultsCard decision={decision} />
+          <div className="grid gap-5 md:grid-cols-2">
+            <BureauCard decision={decision} />
+            <RelationshipCard decision={decision} applicant={applicant} />
+          </div>
+          <ChecksCard decision={decision} />
+          <ReviewHistoryCard actions={reviewActions} approvedTerms={approvedTerms} />
+          <LoanAccountCard bookingRequest={bookingRequest} loanAccount={loanAccount} schedule={schedule} disbursement={disbursement} />
+        </div>
+        <div className="min-w-0 space-y-5">
+          <NextActionCard
             applicationId={a.id}
             role={me.role}
             status={a.status}
             grade={decision?.grade ?? null}
             requested={{ amount: a.amount, tenorMonths: a.tenorMonths }}
-            actions={reviewActions}
-            approvedTerms={approvedTerms}
-          />
-          <BookingPanel
-            applicationId={a.id}
-            role={me.role}
-            status={a.status}
             bookingRequest={bookingRequest}
-            loanAccount={loanAccount}
-            schedule={schedule}
-            disbursement={disbursement}
             simulators={simulators}
           />
-          <Card title="Applicant">
-            <Facts items={[
-              ['Full name', applicant.fullName],
-              ['Date of birth', text(applicant.dateOfBirth)],
-              ['Date of birth', text(ap.dateOfBirth)],
-              ['Declared monthly income', money(ap.declaredMonthlyIncomeCentavos)],
-              ['Verified monthly income', money(ap.verifiedMonthlyIncomeCentavos)],
-              ['Monthly obligations', money(ap.monthlyObligationsCentavos)],
-              ['Years as customer', text(ap.yearsAsCustomer)],
-              ['Bureau file', text(ap.bureauFile)],
-              ['Flags (simulated)', text([ap.sanctionsMatch && 'Sanctions match', ap.existingDefault && 'Existing default', ap.recentMissedPayment && 'Recent missed payment', ap.stableInflow && 'Stable inflow'].filter(Boolean).join(', ') || 'None')],
-            ]} />
-          </Card>
-          <Card title="Product limits">
-            <Facts items={[
-              ['Amount range', `${formatCentavos(product.minAmountCentavos)} – ${formatCentavos(product.maxAmountCentavos)}`],
-              ['Tenor range', `${product.minTenorMonths} – ${product.maxTenorMonths} months`],
-              ['Auto-approve limit', formatCentavos(product.autoApproveLimitCentavos)],
-              ['Config version', String(product.configVersion)],
-            ]} />
-          </Card>
+          <DocumentsCard />
+          <ActivityCard history={history} />
         </div>
-
-        <Card title="Activity history">
-          {timeline.length === 0 ? (
-            <p className="text-sm text-slate-500">No activity recorded.</p>
-          ) : (
-            <ol className="relative space-y-5 border-l border-slate-200 pl-5">
-              {timeline.map((h, i) => (
-                <li key={i} className="relative">
-                  <span className="absolute -left-[25px] top-1 h-2.5 w-2.5 rounded-full bg-primary" />
-                  <p className="text-sm font-medium">{h.action.replace(/_/g, ' ')}</p>
-                  <p className="text-xs text-slate-600">
-                    {h.actorName} · {h.actorRole.replace(/_/g, ' ')}
-                  </p>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    {h.fromStatus ?? '—'} → {h.toStatus ?? '—'}
-                  </p>
-                  <p className="text-xs text-slate-400">{new Date(h.createdAt).toLocaleString('en-PH')}</p>
-                </li>
-              ))}
-            </ol>
-          )}
-        </Card>
       </div>
     </div>
   );
