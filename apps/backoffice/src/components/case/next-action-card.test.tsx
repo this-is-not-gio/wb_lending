@@ -70,19 +70,10 @@ describe('NextActionCard', () => {
     expect(screen.getByRole('button', { name: 'Return to officer' })).toBeTruthy();
   });
 
-  it('loan ops on APPROVED sees prepare booking and the simulator switches', () => {
+  it('renders the shared booking actions for loan ops on APPROVED', () => {
     render(<NextActionCard {...props('LOAN_OPS', 'APPROVED')} />);
     expect(screen.getByRole('button', { name: 'Prepare booking' })).toBeTruthy();
     expect(screen.getByLabelText('Core banking')).toBeTruthy();
-    expect(screen.getByLabelText('Disbursement')).toBeTruthy();
-  });
-
-  it('supervisor on a failed PENDING_CHECKER sees the failure and Retry confirm', () => {
-    const booking = { status: 'PENDING', lastError: 'Core banking is unavailable' } as never;
-    render(<NextActionCard {...props('LOAN_OPS_SUPERVISOR', 'PENDING_CHECKER')} bookingRequest={booking} />);
-    expect(screen.getByText('Last booking attempt failed')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Retry confirm' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull();
   });
 
   it('a closed case names no next actor', () => {

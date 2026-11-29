@@ -62,7 +62,7 @@ export class ApplicationController {
   }
 
   @Get(':id')
-  get(@Param('id', new ParseUUIDPipe({ errorHttpStatusCode: 404 })) id: string) {
-    return this.service.get(id);
+  get(@Param('id', new ParseUUIDPipe({ errorHttpStatusCode: 404 })) id: string, @CurrentUser() user: AuthUser) {
+    return this.service.get(id, user);
   }
 }

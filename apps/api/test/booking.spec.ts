@@ -125,6 +125,18 @@ describe('loan-booking and core-banking-simulator', () => {
       expect(res.body.bookingRequest).toMatchObject({ amount: 12000000, tenorMonths: 36, grade: 'C' });
     });
 
+    it('Checklist incomplete', async () => {
+      const id = await maria();
+      await ctx.ds.query(`UPDATE document SET application_id = NULL WHERE application_id = $1 AND type = 'PAYSLIP'`, [id]);
+      const res = await prepare(id).expect(422);
+      expect(res.body).toMatchObject({ status: 422 });
+      const text = JSON.stringify(res.body);
+      expect(text).toContain('Required documents attached');
+      expect(text).toContain('Payslip (latest month)');
+      expect((await view(id)).application.status).toBe('APPROVED');
+      expect(await n('booking_request')).toBe(0);
+    });
+
     it('Prepare on wrong status', async () => {
       const referred = (
         await createApplicationWithDocs(ctx, paolo, { applicantId: SEED.applicant.joel, amount: pesos(200_000), tenorMonths: 36 })

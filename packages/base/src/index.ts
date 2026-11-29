@@ -23,6 +23,8 @@ export { Staff, Product, Applicant, Application, ActivityHistory, DecisionRecord
 export { BookingRequest, LoanAccount, InstallmentRow, DisbursementRecord, IdempotencyRecord };
 export * from './booking/simulators/simulators';
 export * from './booking/booking.service';
+export * from './booking/booking-checklist';
+export * from './booking/booking-workspace';
 export * from './booking/idempotency.service';
 export * from './booking/schedule/pricing';
 export * from './review/review.service';

@@ -12,6 +12,9 @@ export interface RouteEntry {
 export const ROUTES: RouteEntry[] = [
   { pattern: '/cases', group: 'Applications', label: 'All applications' },
   { pattern: '/cases/new', group: 'Applications', label: 'New application' },
+  { pattern: '/booking', group: 'Closing and booking', label: 'Booking' },
+  { pattern: '/booking/exceptions', group: 'Closing and booking', label: 'Booking exceptions' },
+  { pattern: '/disbursements', group: 'Closing and booking', label: 'Disbursements' },
   {
     pattern: '/cases/[id]',
     group: 'Applications',

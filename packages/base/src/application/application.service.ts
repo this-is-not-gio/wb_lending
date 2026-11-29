@@ -11,6 +11,7 @@ import { DecisionRecord } from '../decisioning/decision-record.entity';
 import { ReviewAction } from '../review/review-action.entity';
 import { Staff } from '../staff/staff.entity';
 import { BookingRequest, DisbursementRecord, InstallmentRow, LoanAccount } from '../booking/booking.entities';
+import { bookingChecklist } from '../booking/booking-checklist';
 import { DecisioningService } from '../decisioning/decisioning.service';
 import { Application, ApplicationStatus } from './application.entity';
 import { ActivityHistory } from './activity-history.entity';
@@ -123,7 +124,7 @@ export class ApplicationService {
     } catch (e) {
       this.logger.error(`Automated decision failed for application ${id}: ${(e as Error).message}`);
     }
-    const { application, decision } = await this.get(id);
+    const { application, decision } = await this.get(id, actor);
     return { ...application, decision };
   }
 
@@ -288,7 +289,8 @@ export class ApplicationService {
     );
   }
 
-  async get(id: string) {
+  /** Full case view; `viewer` is the signed-in user, for the viewer-relative booking checklist. */
+  async get(id: string, viewer: AuthUser) {
     const app = await this.ds.getRepository(Application).findOne({
       where: { id },
       relations: { applicant: true, product: true },
@@ -316,8 +318,21 @@ export class ApplicationService {
       order: { uploadedAt: 'ASC', id: 'ASC' },
     });
     const labels = new Map((app.product!.requiredDocuments ?? []).map((r) => [r.type, r.label]));
+    const terms = approvedTerms(app, decision);
+    const preparer = booking ? await this.ds.getRepository(Staff).findOneBy({ id: booking.preparedBy }) : null;
+    const checklist = bookingChecklist({
+      status: app.status,
+      // Once a request is prepared the case leaves APPROVED; its frozen terms are the approved terms.
+      approvedTerms: terms ?? (booking ? { amount: booking.amountCentavos, tenorMonths: booking.tenorMonths, grade: booking.grade as Grade } : null),
+      decision,
+      requiredDocuments: app.product!.requiredDocuments ?? [],
+      documents: docs,
+      bookingRequest: booking && { status: booking.status, preparedBy: booking.preparedBy, preparedByName: preparer?.name ?? null },
+      viewerId: viewer.id,
+    });
     return {
       application: toView(app),
+      bookingChecklist: checklist,
       documents: docs.map((d) => ({
         id: d.id,
         type: d.type,
@@ -328,7 +343,7 @@ export class ApplicationService {
         uploadedBy: { id: d.uploadedById, name: d.uploadedBy?.name ?? null },
         uploadedAt: d.uploadedAt,
       })),
-      approvedTerms: approvedTerms(app, decision),
+      approvedTerms: terms,
       reviewActions: actions.map((a) => ({ ...a, actorName: names.get(a.actorId) ?? null })),
       applicant: app.applicant!,
       product: app.product!,
