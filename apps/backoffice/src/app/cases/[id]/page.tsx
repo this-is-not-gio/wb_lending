@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getApplication } from '@/lib/api';
 import { formatCentavos } from '@/lib/money';
 import { Badge, Card, Facts } from '@/components/ui';
+import { BreadcrumbTail } from '@/components/site-header/breadcrumbs';
 
 const money = (v: unknown) => (typeof v === 'number' && Number.isSafeInteger(v) ? formatCentavos(v) : '—');
 const text = (v: unknown) => {
@@ -20,6 +21,7 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="space-y-6">
+      <BreadcrumbTail reference={a.reference} />
       <div>
         <Link href="/cases" className="text-sm text-slate-500 hover:underline">← All cases</Link>
         <div className="mt-2 flex items-center gap-3">

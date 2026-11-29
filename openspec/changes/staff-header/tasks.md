@@ -15,17 +15,17 @@
 
 ## 3. Header components (apps/backoffice)
 
-- [ ] 3.1 `SiteHeader` 3-column grid with sticky, border, padding and gap per `design.md` — verify: component test for "Included elements" and "Excluded prototype elements"; "Header present and sticky" checked manually in 5.2.
-- [ ] 3.2 `Breadcrumbs` client component + `BreadcrumbTail` for detail pages (`aria-current`, link to parent, hidden <860 px) — verify: tests for "List screen", "Detail screen", "Narrow screens".
-- [ ] 3.3 Bank identity component (badge `aria-hidden`, name text, hidden <1100 px) — verify: tests for "Initials from name", "Hidden on medium screens"; "Badge is distinct" checked manually in 5.2.
-- [ ] 3.4 `HeaderSearch` combobox: debounce, abort stale, up to 5 results, "No matches", Escape/outside-click close, arrow/Enter selection, clear on open — verify: tests for "Match by applicant name", "Match by reference", "Open a result", "No matches", "Result cap" (UI half: exactly 5 shown), "Dismiss", "Keyboard selection". Responsive scenarios ("Hidden on very small screens", "Narrow screens", "Hidden on medium screens") are jsdom class-name checks only; confirm them for real in 5.2.
-- [ ] 3.5 Route handler `GET /api/search` proxying to the API with the cookie token and returning the trimmed projection — verify: handler test for 401 without cookie and happy path.
+- [x] 3.1 `SiteHeader` 3-column grid with sticky, border, padding and gap per `design.md` — verify: component test for "Included elements" and "Excluded prototype elements"; "Header present and sticky" checked manually in 5.2. _(sticky confirmed manually in 5.2)_
+- [x] 3.2 `Breadcrumbs` client component + `BreadcrumbTail` for detail pages (`aria-current`, link to parent, hidden <860 px) — verify: tests for "List screen", "Detail screen", "Narrow screens".
+- [x] 3.3 Bank identity component (badge `aria-hidden`, name text, hidden <1100 px) — verify: tests for "Initials from name", "Hidden on medium screens"; "Badge is distinct" checked manually in 5.2. _(badge contrast confirmed manually in 5.2)_
+- [x] 3.4 `HeaderSearch` combobox: debounce, abort stale, up to 5 results, "No matches", Escape/outside-click close, arrow/Enter selection, clear on open — verify: tests for "Match by applicant name", "Match by reference", "Open a result", "No matches", "Result cap" (UI half: exactly 5 shown), "Dismiss", "Keyboard selection". Responsive scenarios ("Hidden on very small screens", "Narrow screens", "Hidden on medium screens") are jsdom class-name checks only; confirm them for real in 5.2.
+- [x] 3.5 Route handler `GET /api/search` proxying to the API with the cookie token and returning the trimmed projection — verify: handler test for 401 without cookie and happy path.
 - [ ] 3.6 Manual visual check (done within 5.2) of centering, focus ring and badge — verify: "Centered placement" (center delta ≤ 1 px at 1440 px), "Focus ring", "Badge is distinct".
 
 ## 4. Shell wiring
 
-- [ ] 4.1 `AppSidebar` minimal shell with `SidebarFooter` (initials avatar, name, role label, Sign out) — verify: test for "Sign out from the sidebar".
-- [ ] 4.2 Rewrite `app/cases/layout.tsx` to `SidebarProvider` > `AppSidebar` + `SidebarInset` > `SiteHeader` + `main`; sign-in page stays header-free — verify: tests for "No header before sign-in", "Collapse and expand on desktop", "Drawer on a narrow screen", "Keyboard operation".
+- [x] 4.1 `AppSidebar` minimal shell with `SidebarFooter` (initials avatar, name, role label, Sign out) — verify: test for "Sign out from the sidebar".
+- [x] 4.2 Rewrite `app/cases/layout.tsx` to `SidebarProvider` > `AppSidebar` + `SidebarInset` > `SiteHeader` + `main`; sign-in page stays header-free — verify: tests for "No header before sign-in", "Collapse and expand on desktop", "Drawer on a narrow screen", "Keyboard operation".
 
 ## 5. Docs and manual check
 
