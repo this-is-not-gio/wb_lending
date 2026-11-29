@@ -34,6 +34,19 @@ export interface ApplicationView {
   product: { id: string; code: string; name: string };
 }
 
+export type SlaState = 'ON_TRACK' | 'DUE_SOON' | 'BREACHED' | 'WAY_PAST';
+
+/** A row of `GET /applications`: the application plus its work-queue fields (null where they do not apply). */
+export interface ApplicationSummary extends ApplicationView {
+  grade: string | null;
+  reason: string | null;
+  owner: string | null;
+  stageEnteredAt: string;
+  slaDueAt: string | null;
+  slaMinutesLeft: number | null;
+  slaState: SlaState | null;
+}
+
 export interface HistoryEntry {
   actorId: string;
   actorName: string;

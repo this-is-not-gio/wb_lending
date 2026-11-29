@@ -1,68 +1,76 @@
 import Link from 'next/link';
 import { getMe, listApplications } from '@/lib/api';
-import { STATUSES } from '@/lib/config';
-import { formatCentavos } from '@/lib/money';
-import { Select } from '@/components/legacy';
-import { StatusBadge } from '@/components/status-badge';
+import { kpis, parseTab, queueDescription, queueTabs } from '@/lib/queues';
+import { KpiCard } from '@/components/queue/kpi-card';
+import { QueueRow } from '@/components/queue/queue-row';
+import { QueueTabs } from '@/components/queue/queue-tabs';
+import { PageHeader } from '@/components/typography';
 import { Button } from '@/components/ui/button';
-import { Mono, PageHeader } from '@/components/typography';
-import { statusMeta } from '@/lib/status';
 
-export default async function CasesPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
-  const { status } = await searchParams;
-  const [me, apps] = await Promise.all([getMe(), listApplications(status || undefined)]);
-  const sorted = [...apps].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+const COLUMNS = ['Applicant', 'Product', 'Amount', 'Status', 'Reason', 'Grade', 'SLA', 'Owner'];
+
+export default async function CasesPage({ searchParams }: { searchParams: Promise<{ tab?: string | string[] }> }) {
+  const { tab: tabParam } = await searchParams;
+  const tab = parseTab(tabParam);
+  // One unfiltered call, so the tab counts and KPI cards always agree.
+  const [me, apps] = await Promise.all([getMe(), listApplications()]);
+  const lists = queueTabs(apps, me.role);
+  const k = kpis(apps);
+  const rows = lists[tab];
 
   return (
     <div className="space-y-6">
       <PageHeader
         className="mb-0"
-        title="Cases"
-        description="Loan applications, newest first."
+        title="Work queues"
+        description={queueDescription(me.role)}
         actions={
-          <>
-            <form className="flex items-end gap-2">
-              <Select name="status" defaultValue={status ?? ''} aria-label="Status filter" className="w-44">
-                <option value="">All statuses</option>
-                {STATUSES.map((s) => <option key={s} value={s}>{statusMeta(s).label}</option>)}
-              </Select>
-              <Button variant="outline" type="submit">Filter</Button>
-            </form>
-            {me.role === 'LOAN_OFFICER' && (
-              <Button asChild>
-                <Link href="/cases/new">New application</Link>
-              </Button>
-            )}
-          </>
+          me.role === 'LOAN_OFFICER' ? (
+            <Button asChild>
+              <Link href="/cases/new">New application</Link>
+            </Button>
+          ) : undefined
         }
       />
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
-        <table className="min-w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-            <tr>
-              {['Reference', 'Applicant', 'Product', 'Amount', 'Tenor', 'Status', 'Created'].map((h) => (
-                <th key={h} className={`px-4 py-3 font-medium ${h === 'Amount' ? 'text-right' : ''}`}>{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {sorted.length === 0 && (
-              <tr><td colSpan={7} className="px-4 py-10 text-center text-slate-500">No applications found.</td></tr>
-            )}
-            {sorted.map((a) => (
-              <tr key={a.id} className="hover:bg-slate-50">
-                <td className="px-4 py-3 font-medium"><Link href={`/cases/${a.id}`} className="text-primary hover:underline"><Mono>{a.reference}</Mono></Link></td>
-                <td className="px-4 py-3">{a.applicant.fullName}</td>
-                <td className="px-4 py-3">{a.product.name}</td>
-                <td className="px-4 py-3 text-right tabular-nums">{formatCentavos(a.amount)}</td>
-                <td className="px-4 py-3">{a.tenorMonths} mo</td>
-                <td className="px-4 py-3"><StatusBadge status={a.status} /></td>
-                <td className="px-4 py-3 text-slate-500">{new Date(a.createdAt).toLocaleString('en-PH')}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <KpiCard label="Breached SLA" value={k.breached} hint="Overdue in their current stage" tone="danger" />
+        <KpiCard label="Due within 2 hours" value={k.dueSoon} hint="Needs action soon" tone="warning" />
+        <KpiCard label="Way past SLA" value={k.wayPast} hint="Overdue by more than the stage target" tone="danger" />
+        <KpiCard label="Total applications" value={k.total} hint="Across every status" />
+      </div>
+
+      <div className="space-y-3">
+        <QueueTabs
+          active={tab}
+          counts={{ mine: lists.mine.length, open: lists.open.length, closed: lists.closed.length, all: lists.all.length }}
+        />
+
+        {rows.length === 0 ? (
+          <div className="rounded-lg border bg-card px-4 py-12 text-center shadow-sm">
+            <p className="font-semibold">Queue is clear</p>
+            <p className="mt-1 text-sm text-muted-foreground">Nothing here right now.</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-lg border bg-card shadow-sm">
+            <table className="min-w-full text-sm">
+              <thead className="bg-muted text-left text-xs uppercase tracking-wider text-muted-foreground">
+                <tr>
+                  {COLUMNS.map((h) => (
+                    <th key={h} className={`px-4 py-3 font-semibold ${h === 'Amount' ? 'text-right' : ''}`}>
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {rows.map((a) => (
+                  <QueueRow key={a.id} app={a} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );

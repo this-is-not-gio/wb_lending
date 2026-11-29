@@ -14,22 +14,22 @@
 - [x] 3.3 Check that existing e2e tests still pass with the backdated seed
 
 ## 4. Backoffice data helpers
-- [ ] 4.1 Extend the backoffice `ApplicationSummary` type in `src/lib/types.ts` with the new fields
-- [ ] 4.2 Add `src/lib/queues.ts`: `QUEUE_ROLE` (status → acting role, mirroring the API table), `queueTabs(rows, role)` → `{ mine, open, closed, all }` lists, `kpis(rows)` → `{ breached, dueSoon, wayPast, total }`, and `slaLabel(minutesLeft, state)` → `{ text, tone }` (floor hours left, ceil hours over, minutes under one hour)
-- [ ] 4.3 Add `src/lib/queues.test.ts`: My queue per role (all four), tab partitions, KPI counts (breached includes way past), `slaLabel` exact outputs: 300 → "5h left" ok; 121 → "2h left" ok; 120 → "2h left" warn; 45 → "45m left" warn; −60 → "1h over" bad; −61 → "2h over" bad; WAY_PAST → tone `critical` (red bold); null → "—"; plus a test that `QUEUE_ROLE` covers exactly the open statuses in `STATUSES`
-- [ ] 4.4 Add `src/lib/grade.ts` (A–E → tone) with a small test
+- [x] 4.1 Extend the backoffice `ApplicationSummary` type in `src/lib/types.ts` with the new fields
+- [x] 4.2 Add `src/lib/queues.ts`: `QUEUE_ROLE` (status → acting role, mirroring the API table), `queueTabs(rows, role)` → `{ mine, open, closed, all }` lists, `kpis(rows)` → `{ breached, dueSoon, wayPast, total }`, and `slaLabel(minutesLeft, state)` → `{ text, tone }` (floor hours left, ceil hours over, minutes under one hour)
+- [x] 4.3 Add `src/lib/queues.test.ts`: My queue per role (all four), tab partitions, KPI counts (breached includes way past), `slaLabel` exact outputs: 300 → "5h left" ok; 121 → "2h left" ok; 120 → "2h left" warn; 45 → "45m left" warn; −60 → "1h over" bad; −61 → "2h over" bad; WAY_PAST → tone `critical` (red bold); null → "—"; plus a test that `QUEUE_ROLE` covers exactly the open statuses in `STATUSES`
+- [x] 4.4 Add `src/lib/grade.ts` (A–E → tone) with a small test
 
 ## 5. Work queue screen
-- [ ] 5.1 Add `src/components/queue/kpi-card.tsx` and `queue-tabs.tsx` (Links to `?tab=` with count pills; active tab marked with `aria-current`)
-- [ ] 5.2 Add `src/components/queue/queue-row.tsx` (client): the row cells per design decision 6; click and Enter push `/cases/:id`; `tabIndex=0`, `role="link"`; the applicant name is also a `<Link>`
-- [ ] 5.3 Add `src/components/queue/grade-tile.tsx` and `sla-cell.tsx`
-- [ ] 5.4 Rewrite `src/app/cases/page.tsx`: one unfiltered `listApplications()` call; PageHeader "Work queues" with a role description and the officer's New application button; the 4 KPI cards; the tabs; the table with header `Applicant | Product | Amount | Status | Reason | Grade | SLA | Owner`; an empty state "Queue is clear". Remove the status dropdown
-- [ ] 5.5 Change `navItems` to label `/cases` "Work queues" and update `nav.test.ts` and `app-sidebar.test.tsx`
-- [ ] 5.6 Add `src/components/queue/queue-row.test.tsx` (`// @vitest-environment jsdom`, `next/navigation` mocked): cells render in column order for a referred row; click and Enter call `push('/cases/<id>')`; a closed row shows "—" for SLA and owner
-- [ ] 5.7 Add `src/app/cases/page.test.tsx`: mock `@/lib/api`, render the async page with react-dom/server, and assert the four KPI values, the tab counts, that the tabs link to `?tab=mine|open|closed|all`, that `?tab=` selects which rows show with `mine` as the default when absent or invalid, the column header order, and "Queue is clear" on an empty tab
+- [x] 5.1 Add `src/components/queue/kpi-card.tsx` and `queue-tabs.tsx` (Links to `?tab=` with count pills; active tab marked with `aria-current`)
+- [x] 5.2 Add `src/components/queue/queue-row.tsx` (client): the row cells per design decision 6; click and Enter push `/cases/:id`; `tabIndex=0`, `role="link"`; the applicant name is also a `<Link>`
+- [x] 5.3 Add `src/components/queue/grade-tile.tsx` and `sla-cell.tsx`
+- [x] 5.4 Rewrite `src/app/cases/page.tsx`: one unfiltered `listApplications()` call; PageHeader "Work queues" with a role description and the officer's New application button; the 4 KPI cards; the tabs; the table with header `Applicant | Product | Amount | Status | Reason | Grade | SLA | Owner`; an empty state "Queue is clear". Remove the status dropdown
+- [x] 5.5 Change `navItems` to label `/cases` "Work queues" and update `nav.test.ts` and `app-sidebar.test.tsx`
+- [x] 5.6 Add `src/components/queue/queue-row.test.tsx` (`// @vitest-environment jsdom`, `next/navigation` mocked): cells render in column order for a referred row; click and Enter call `push('/cases/<id>')`; a closed row shows "—" for SLA and owner
+- [x] 5.7 Add `src/app/cases/page.test.tsx`: mock `@/lib/api`, render the async page with react-dom/server, and assert the four KPI values, the tab counts, that the tabs link to `?tab=mine|open|closed|all`, that `?tab=` selects which rows show with `mine` as the default when absent or invalid, the column header order, and "Queue is clear" on an empty tab
 
 ## 6. Verify
-- [ ] 6.1 `pnpm --filter @wb-lending/base test`, the api e2e tests, and `pnpm --filter @wb-lending/backoffice test` and `build` all pass
+- [x] 6.1 `pnpm --filter @wb-lending/base test`, the api e2e tests, and `pnpm --filter @wb-lending/backoffice test` and `build` all pass
 - [ ] 6.2 Manual: re-seed, sign in as each of the four roles, and check:
   - the KPI cards show non-zero breached, due soon and way past;
   - My queue contents per role, and the tab counts;

@@ -55,23 +55,23 @@ describe('AppSidebar', () => {
     expect(screen.getByText('PT')).toBeTruthy();
   });
 
-  it('shows an officer both Cases and New application', () => {
+  it('shows an officer both Work queues and New application', () => {
     renderSidebar('LOAN_OFFICER');
-    expect(screen.getByRole('link', { name: 'Cases' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Work queues' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'New application' })).toBeTruthy();
   });
 
-  it('shows an approver Cases but not New application', () => {
+  it('shows an approver Work queues but not New application', () => {
     renderSidebar('APPROVER');
-    expect(screen.getByRole('link', { name: 'Cases' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Work queues' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'New application' })).toBeNull();
   });
 
-  it('marks New application (not Cases) active on /cases/new', () => {
+  it('marks New application (not Work queues) active on /cases/new', () => {
     pathname = '/cases/new';
     renderSidebar('LOAN_OFFICER');
     expect(screen.getByRole('link', { name: 'New application' }).getAttribute('aria-current')).toBe('page');
-    expect(screen.getByRole('link', { name: 'Cases' }).getAttribute('aria-current')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Work queues' }).getAttribute('aria-current')).toBeNull();
   });
 
   it('submits the Switch role form wired to signOut', async () => {
