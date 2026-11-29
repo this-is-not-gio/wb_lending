@@ -29,6 +29,8 @@ import { CommitteeCase, CommitteeResolution, CommitteeVote } from './review/comm
 
 export * from './review/committee/committee-policy';
 export * from './review/committee/committee-minutes';
+export * from './review/committee/committee.service';
+export * from './review/committee/committee.read';
 export * from './documents/document-type';
 export { Staff, Product, Applicant, Application, ActivityHistory, DecisionRecord, ReviewAction };
 export { BookingRequest, LoanAccount, InstallmentRow, DisbursementRecord, IdempotencyRecord };

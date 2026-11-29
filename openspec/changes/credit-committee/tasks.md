@@ -12,16 +12,16 @@
 - [x] 2.3 Seed: Jose Santos and Maria Villareal (approvers, members), Rina as member; demo no-grade case in `PENDING_APPROVAL` (design 13); sign-in lists the new approvers
 
 ## 3. API
-- [ ] 3.1 `POST /applications/:id/committee` route (design 1)
-- [ ] 3.2 `POST /applications/:id/committee/votes` with resolution in the same transaction (design 4, 5, 6); map unique violation to 409 and non-member to 403
-- [ ] 3.3 `ApplicationService.get` returns `committee`; `GET /committee` agenda for approvers (design 8); register in the review module
+- [x] 3.1 `POST /applications/:id/committee` route (design 1)
+- [x] 3.2 `POST /applications/:id/committee/votes` with resolution in the same transaction (design 4, 5, 6); map unique violation to 409 and non-member to 403
+- [x] 3.3 `ApplicationService.get` returns `committee`; `GET /committee` agenda for approvers (design 8); register in the review module
 
 ## 4. API tests (`apps/api/test/credit-committee.spec.ts`)
-- [ ] 4.1 Route: "Bureau outage case routed", "Within authority is not routed", "Above authority routed" (lower Rina's limit in the test), "Only approvers route", "Routing needs a note", "Only pending approval cases are routed"
-- [ ] 4.2 Vote: "Member votes", "One vote per member", "Conditions and decline need text", "Non-members cannot vote", "Votes cannot be edited" (vote and resolution tables), "Recommending officer cannot vote", "No vote outside committee"
-- [ ] 4.3 Resolution: "Quorum reached" (status, approved terms, grade E, minutes), "Quorum out of reach", "Approved by committee can be booked" (prepare + confirm, grade E rate), activity history rows for route, votes and resolution; referral-review "Committee outcome in the review trail"; status filter accepts `PENDING_COMMITTEE`
-- [ ] 4.4 Read: `committee` on the case; "Agenda for approvers"; "Agenda refused to other roles"
-- [ ] 4.5 `approval-authority`: Scenario "No grade" (existing review tests keep passing)
+- [x] 4.1 Route: "Bureau outage case routed", "Within authority is not routed", "Above authority routed" (lower Rina's limit in the test), "Only approvers route", "Routing needs a note", "Only pending approval cases are routed"
+- [x] 4.2 Vote: "Member votes", "One vote per member", "Conditions and decline need text", "Non-members cannot vote", "Votes cannot be edited" (vote and resolution tables), "Recommending officer cannot vote", "No vote outside committee"
+- [x] 4.3 Resolution: "Quorum reached" (status, approved terms, grade E, minutes), "Quorum out of reach", "Approved by committee can be booked" (prepare + confirm, grade E rate), activity history rows for route, votes and resolution; referral-review "Committee outcome in the review trail"; status filter accepts `PENDING_COMMITTEE`
+- [x] 4.4 Read: `committee` on the case; "Agenda for approvers"; "Agenda refused to other roles"
+- [x] 4.5 `approval-authority`: Scenario "No grade" (existing review tests keep passing)
 
 ## 5. Backoffice
 - [ ] 5.1 Status maps: `queues.ts`, `stages.ts`, `status.ts` (design 9); `lib/api.ts` `getCommitteeAgenda()`; server actions `routeToCommittee`, `castVote`
