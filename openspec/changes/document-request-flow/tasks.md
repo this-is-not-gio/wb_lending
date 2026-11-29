@@ -6,7 +6,7 @@
 
 ## 2. Backend rules
 
-- [ ] 2.0 Make documents optional: drop the missing-document check in create and submit-draft, make `documentIds` optional in the DTO; keep unknown/used/other-user checks. Verify: update `application-documents`, `application-drafts`, `loan-application` api tests ("No documents", "Only some documents", "Submit without documents", "Documents are optional").
+- [x] 2.0 Make documents optional: drop the missing-document check in create and submit-draft, make `documentIds` optional in the DTO; keep unknown/used/other-user checks. Verify: update `application-documents`, `application-drafts`, `loan-application` api tests ("No documents", "Only some documents", "Submit without documents", "Documents are optional").
 
 - [ ] 2.1 Send request service + route (items optional, message optional, at least one of them, REFERRED only, loan officer only, 409 when one is open) using `transition()`. Verify: api tests for every "Send an information request" scenario.
 - [ ] 2.2 Complete service + route (INFO_REQUESTED only, no note, closes request, returns to REFERRED). Verify: tests for "Mark the borrower as complied" scenarios.

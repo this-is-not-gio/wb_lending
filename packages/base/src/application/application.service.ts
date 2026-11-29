@@ -83,7 +83,9 @@ export class ApplicationService {
       throw new UnprocessableProblem(`Application is outside product ${product.code} limits.`, errors);
     }
 
-    await this.checkDocuments(product, dto.documentIds, actor, draftId);
+    // Documents are optional: omitted or empty is fine, and a missing document never rejects the application.
+    const documentIds = dto.documentIds ?? [];
+    await this.checkDocuments(documentIds, actor, draftId);
 
     const id = await this.ds.transaction(async (m) => {
       if (draftId) {
@@ -104,15 +106,17 @@ export class ApplicationService {
           ...(opts?.at ? { createdAt: opts.at } : {}),
         }),
       );
-      // The affected-row check guards a race: a document attached by another submission since the check above.
-      const attached = await m
-        .createQueryBuilder()
-        .update(DocumentFile)
-        .set({ applicationId: saved.id, draftId: null })
-        .where('id IN (:...ids) AND application_id IS NULL', { ids: dto.documentIds })
-        .execute();
-      if (attached.affected !== dto.documentIds.length) {
-        throw new UnprocessableProblem('One or more documents are already attached to another application.');
+      if (documentIds.length) {
+        // The affected-row check guards a race: a document attached by another submission since the check above.
+        const attached = await m
+          .createQueryBuilder()
+          .update(DocumentFile)
+          .set({ applicationId: saved.id, draftId: null })
+          .where('id IN (:...ids) AND application_id IS NULL', { ids: documentIds })
+          .execute();
+        if (attached.affected !== documentIds.length) {
+          throw new UnprocessableProblem('One or more documents are already attached to another application.');
+        }
       }
       await recordHistory(m, saved.id, null, ApplicationStatus.SUBMITTED, actor, 'Application submitted', opts);
       return saved.id;
@@ -128,8 +132,9 @@ export class ApplicationService {
     return { ...application, decision };
   }
 
-  /** Every document must exist, be unattached and be the actor's; together they must cover the product's required types. */
-  private async checkDocuments(product: Product, documentIds: string[], actor: AuthUser, draftId?: string): Promise<void> {
+  /** Every document given must exist, be unattached and be the actor's. Coverage of the product's listed types is not checked: documents are optional. */
+  private async checkDocuments(documentIds: string[], actor: AuthUser, draftId?: string): Promise<void> {
+    if (!documentIds.length) return;
     const docs = await this.ds.getRepository(DocumentFile).findBy({ id: In(documentIds) });
     const byId = new Map(docs.map((d) => [d.id, d]));
     const errors: string[] = [];
@@ -138,10 +143,6 @@ export class ApplicationService {
       if (!d) errors.push(`Document ${docId} was not found.`);
       else if (d.applicationId || (d.draftId && d.draftId !== draftId)) errors.push(`Document ${docId} is already attached to an application.`);
       else if (d.uploadedById !== actor.id) errors.push(`Document ${docId} was uploaded by another user.`);
-    }
-    const covered = new Set(docs.map((d) => d.type));
-    for (const req of product.requiredDocuments ?? []) {
-      if (!covered.has(req.type)) errors.push(`Missing required document: ${req.label}`);
     }
     if (errors.length) throw new UnprocessableProblem('The application documents are not acceptable.', errors);
   }

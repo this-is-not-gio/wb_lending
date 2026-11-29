@@ -80,17 +80,18 @@ describe('application-documents', () => {
   });
 
   describe('Attach required documents on submission', () => {
-    it('Missing payslip', async () => {
+    it('Only some documents', async () => {
       const id = (await uploadDocument(ctx, officer, DocumentType.GOVERNMENT_ID)).id;
-      const res = await post({ ...validApplication(), documentIds: [id] }).expect(422);
-      expect(res.body.errors.join(' ')).toContain('Payslip (latest month)');
-      expect(await applicationCount(ctx.ds)).toBe(0);
+      const res = await post({ ...validApplication(), documentIds: [id] }).expect(201);
+      const view = (await ctx.http().get(`/applications/${res.body.id}`).set(auth(officer)).expect(200)).body;
+      expect(view.documents.map((d: { type: string }) => d.type)).toEqual(['GOVERNMENT_ID']);
     });
 
-    it('Missing documentIds', async () => {
-      const res = await post(validApplication()).expect(400);
-      expect(res.body.errors.join(' ')).toContain('documentIds');
-      expect(await applicationCount(ctx.ds)).toBe(0);
+    it.each([['omitted', undefined], ['empty', []]])('No documents (%s)', async (_label, documentIds) => {
+      const res = await post(documentIds === undefined ? validApplication() : { ...validApplication(), documentIds }).expect(201);
+      const view = (await ctx.http().get(`/applications/${res.body.id}`).set(auth(officer)).expect(200)).body;
+      expect(view.documents).toEqual([]);
+      expect(await applicationCount(ctx.ds)).toBe(1);
     });
 
     it('Unknown document', async () => {

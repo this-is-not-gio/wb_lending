@@ -106,6 +106,16 @@ describe('loan-application', () => {
     await rejected({ ...await valid(), [field]: value }, 422);
   });
 
+  it('Documents are optional (required document missing)', async () => {
+    // Only the Government ID: the payslip the product lists is missing, and the application is still stored.
+    const [idDoc] = await uploadRequiredDocs(ctx, officer);
+    const res = await post({ ...validApplication(), documentIds: [idDoc] }).expect(201);
+    expect(res.body).toMatchObject({ status: 'APPROVED' });
+    expect(await applicationCount(ctx.ds)).toBe(1);
+    const view = (await get(`/applications/${res.body.id}`).expect(200)).body;
+    expect(view.documents).toHaveLength(1);
+  });
+
   it('Data survives refresh (re-fetch and app restart)', async () => {
     const created = (await post(await valid()).expect(201)).body;
     const again = (await get(`/applications/${created.id}`).expect(200)).body.application;
