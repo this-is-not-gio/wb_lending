@@ -20,7 +20,7 @@
 - [x] 3.3 Bank identity component (badge `aria-hidden`, name text, hidden <1100 px) — verify: tests for "Initials from name", "Hidden on medium screens"; "Badge is distinct" checked manually in 5.2. _(badge contrast confirmed manually in 5.2)_
 - [x] 3.4 `HeaderSearch` combobox: debounce, abort stale, up to 5 results, "No matches", Escape/outside-click close, arrow/Enter selection, clear on open — verify: tests for "Match by applicant name", "Match by reference", "Open a result", "No matches", "Result cap" (UI half: exactly 5 shown), "Dismiss", "Keyboard selection". Responsive scenarios ("Hidden on very small screens", "Narrow screens", "Hidden on medium screens") are jsdom class-name checks only; confirm them for real in 5.2.
 - [x] 3.5 Route handler `GET /api/search` proxying to the API with the cookie token and returning the trimmed projection — verify: handler test for 401 without cookie and happy path.
-- [ ] 3.6 Manual visual check (done within 5.2) of centering, focus ring and badge — verify: "Centered placement" (center delta ≤ 1 px at 1440 px), "Focus ring", "Badge is distinct".
+- [x] 3.6 Manual visual check (done within 5.2) of centering, focus ring and badge — verify: "Centered placement" (center delta ≤ 1 px at 1440 px), "Focus ring", "Badge is distinct". _(measured in the running app: search center delta 0 px at 1440, focus ring 3px rgba(216,135,40,.4) on trigger and search, badge 26x26 gold-500 on ink-900)_
 
 ## 4. Shell wiring
 
@@ -29,7 +29,7 @@
 
 ## 5. Docs and manual check
 
-- [ ] 5.1 Update `docs/CONTEXT.md` Assumptions (no PRD ID for the header, bank name source, excluded prototype elements) and `docs/AI_LOG.md` (prototype artifact summary missed the header; used raw HTML) — verify: diff reviewed.
-- [ ] 5.2 Manual walk of every Scenario in the running app at 1440, 1000, 800 and 480 px (includes the visual and responsive scenarios above) — verify: ticked here with notes.
+- [x] 5.1 Update `docs/CONTEXT.md` Assumptions (no PRD ID for the header, bank name source, excluded prototype elements) and `docs/AI_LOG.md` (prototype artifact summary missed the header; used raw HTML) — verify: diff reviewed. _(CONTEXT.md assumption and AI_LOG row added)_
+- [x] 5.2 Manual walk of every Scenario in the running app at 1440, 1000, 800 and 480 px (includes the visual and responsive scenarios above) — verify: ticked here with notes. _(walked 1440/1000/800/480 with headless Chrome against API :3011 + backoffice :3010 (own DB). 1440: all four elements, search 360px centered (delta 0), bank identity shown. 1000: bank identity hidden. 800: breadcrumb hidden, sidebar is a drawer with overlay. 480: search hidden, only trigger. Sticky confirmed (header top 0 after scrolling 1200px). Search by name/reference, 5 results cap, Escape, No matches, keyboard open, breadcrumb on detail/new, sign out from sidebar all verified)_
 
 _Tasks 5.1 must land in the same PR as the code._
