@@ -1,15 +1,15 @@
 ## 0. Preconditions
-- [ ] 0.1 Confirm `case-view` and `application-documents` are merged into main; merge main into this branch. Stop and report if either is missing
+- [x] 0.1 Confirm `case-view` and `application-documents` are merged into main; merge main into this branch. Stop and report if either is missing
 
 ## 1. Contracts and checklist
-- [ ] 1.1 `packages/base/src/booking/booking-checklist.ts`: pure `bookingChecklist(input)` per design decision 1, with unit tests (Vitest/Jest, whichever `packages/base` uses) for every item passing/failing, missing document labels, and the checker item only when a request is `PENDING`
+- [x] 1.1 `packages/base/src/booking/booking-checklist.ts`: pure `bookingChecklist(input)` per design decision 1, with unit tests (Vitest/Jest, whichever `packages/base` uses) for every item passing/failing, missing document labels, and the checker item only when a request is `PENDING`
 - [ ] 1.2 Response types for `bookingChecklist` and the workspace (design decision 4) in the backoffice `lib/types.ts`
 
 ## 2. API
-- [ ] 2.1 `BookingService.prepare`: build the checklist inside the transaction and throw 422 listing failed items when not ready (design decision 2)
-- [ ] 2.2 `ApplicationService.get(id, viewer)` returns `bookingChecklist`; controller passes the current user (design decision 3)
-- [ ] 2.2a Update every caller of `ApplicationService.get` (case controller, review module, booking service if any) and the existing tests that call it for the new `viewer` argument
-- [ ] 2.3 `BookingService.workspace()` and `GET /booking/workspace` (LOAN_OPS, LOAN_OPS_SUPERVISOR) with counts and reconciliation (design decision 4); register the controller in `booking.module.ts`
+- [x] 2.1 `BookingService.prepare`: build the checklist inside the transaction and throw 422 listing failed items when not ready (design decision 2)
+- [x] 2.2 `ApplicationService.get(id, viewer)` returns `bookingChecklist`; controller passes the current user (design decision 3)
+- [x] 2.2a Update every caller of `ApplicationService.get` (case controller, review module, booking service if any) and the existing tests that call it for the new `viewer` argument
+- [x] 2.3 `BookingService.workspace()` and `GET /booking/workspace` (LOAN_OPS, LOAN_OPS_SUPERVISOR) with counts and reconciliation (design decision 4); register the controller in `booking.module.ts`
 
 ## 3. API tests
 - [ ] 3.1 `apps/api/test/booking.spec.ts`: Scenario "Checklist incomplete" (approved case without a payslip, created by inserting the case through the API then detaching the payslip row in the test; assert 422 names the item, status stays `APPROVED`, no booking request). Existing prepare scenarios keep passing
