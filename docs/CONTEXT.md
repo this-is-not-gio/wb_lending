@@ -37,27 +37,27 @@ Working app & UX 15 · Engineering correctness & tests 15 · Technical design 7 
 - [ ] Persisted; consistent after refresh.
 
 **Automated decision**
-- [ ] Deterministic knockout rules first (age, sanctions flag, DTI cap).
-- [ ] Simple scorecard on simulated bureau data → bands: auto-approve / refer / auto-decline.
-- [ ] Readable reason codes on every decline & referral.
-- [ ] Immutable decision record: inputs snapshot, rule-set + scorecard version, outcome → reproducible.
+- [x] Deterministic knockout rules first (age, sanctions flag, existing default); DTI cap is a referral trigger (rule set v4).
+- [x] Simple scorecard on simulated bureau data → bands: auto-approve / refer / auto-decline.
+- [x] Readable reason codes on every decline & referral.
+- [x] Immutable decision record: inputs snapshot, rule-set + scorecard version, outcome → reproducible.
 
 **Referral review**
-- [ ] Case view: applicant data, rule results, score, reason codes, referral trigger.
-- [ ] Officer recommends approve / decline / counter-offer.
-- [ ] Approver acts within configured authority limit; above limit → blocked/escalated.
-- [ ] Recommendation differing from automated outcome requires recorded reason.
+- [x] Case view: applicant data, rule results, score, reason codes, referral trigger.
+- [x] Officer recommends approve / decline / counter-offer.
+- [x] Approver acts within configured authority limit; above limit → blocked/escalated.
+- [x] Recommendation differing from automated outcome requires recorded reason.
 
 **Booking**
-- [ ] Loan ops books approved loan into simulated core → loan account + repayment schedule (+ disbursement record).
-- [ ] Exact money (integer centavos); schedule total == principal + interest; rounding rule documented.
-- [ ] Idempotent booking/disbursement (no duplicate accounts/disbursements); concurrency limits documented.
-- [ ] Case status, decision record, loan account, schedule, disbursement all agree; activity history (who/what/when) for every state change.
+- [x] Loan ops books approved loan into simulated core → loan account + repayment schedule (+ disbursement record).
+- [x] Exact money (integer centavos); schedule total == principal + interest; rounding rule documented.
+- [x] Idempotent booking/disbursement (no duplicate accounts/disbursements); concurrency limits documented.
+- [x] Case status, decision record, loan account, schedule, disbursement all agree; activity history (who/what/when) for every state change.
 
 **Failure + tests**
-- [ ] ≥1 failure case (e.g., bureau outage → manual review, not decline; failed booking retried safely).
-- [ ] Each simulated service behind its own interface with failure injection (outage/timeout).
-- [ ] Automated tests: happy path, approve/refer/decline, out-of-limit, unauthorized, authority breach, duplicate booking/safe retry.
+- [x] ≥1 failure case (e.g., bureau outage → manual review, not decline; failed booking retried safely). Bureau outage/timeout → refer and failed-booking safe retry are both done.
+- [x] Each simulated service behind its own interface with failure injection (outage/timeout).
+- [x] Automated tests: happy path, approve/refer/decline, out-of-limit, unauthorized, authority breach, duplicate booking/safe retry.
 
 ## Reference data from PRD
 - F1: Maria Santos, ₱150,000, rules pass, score 742 (A) → auto-approve → loan ops (Marco Bautista) books w/ maker-checker.
@@ -104,6 +104,29 @@ Grades: A ≥740, B ≥700, C ≥600, D ≥560, else E. PD = max(0.6, round((900
 - Interest: flat-rate or amortized (decide + document); centavo rounding remainder applied to last installment.
 - Maker-checker on booking: **decided** — Marco Bautista (loan ops) prepares, Ella Reyes (ops supervisor) checks; same person can never do both (per prototype).
 - All four staff roles can view all applications; actions are role-restricted.
+- **F1 score = 746, not 742** (accepted 2026-11-28). The PRD's PL-Score 3.2 table cannot produce 742; F1 inputs (6 yrs, FULL file, DTI <25%, stable inflow) give 746 / A, same outcome.
+- **DTI uses the grade-C installment** (computed before the grade is known), in whole basis points rounded down; thresholds are strict (exactly 40.00% does not refer).
+- **Rounding rule:** total interest and processing fee are rounded half-up to the centavo; each installment's principal and interest are floored and the remainders go on the last installment, so the schedule total equals principal + interest exactly.
+- **Income edge cases:** verified income ≤ 0 → DTI null, `REF_DTI` fires (DTI factor −35); declared income ≤ 0 → `REF_INCOME_MISMATCH` fires. A malformed date of birth throws (no silent decline).
+- **Bureau outage** produces no score, lists other fired referral triggers alongside BUREAU_UNAVAILABLE; non-knockout cases refer with BUREAU_UNAVAILABLE.
 - Local DB: Docker is not installed on the dev machine, so `pnpm db:local` runs embedded Postgres 16 (same port/URLs); `docker-compose.yml` stays for machines with Docker.
 - Applicant list endpoint returns only id + name; full applicant facts are internal to decisioning.
+- **Decision date is the UTC calendar date.** Before 08:00 Manila time it is the previous day; this only matters for the age knockout on an applicant's birthday.
+- **Core-banking and disbursement simulator switches are open to every signed-in staff member** (design D8), the same deliberate demo choice as the bureau switch; a real system would restrict them to an admin role or drop them.
+- **Bureau switch is open to every signed-in staff member** (`GET/PUT /simulators/credit-bureau`), a deliberate demo choice so an outage can be shown from any role; a real system would restrict it to an admin role or drop it.
+- **Seeded applicant facts are aligned to the decision-engine fixtures**, so the seeded demo scores (746, 612, 668, 684, 705) are reproducible and unit tests and e2e share one source of truth.
+- The decision runs in a second transaction after the application is saved; if it fails the case stays `SUBMITTED` (still 201) and the officer retries via `POST /applications/:id/decision`. One decision record per application (DB unique); `application.status` has a CHECK constraint that each later change extends.
+- **Review reason is required on every referred-case recommendation.** A referred case's automated outcome is REFER, so any recommendation differs from it; `RR_OTHER` also needs a note.
+- **Counter-offer is at most the requested amount** and inside product limits; a higher amount would be a new application.
+- **Authority breach is only reachable by lowering the limit.** Seeded data cannot breach (product max ₱500,000 < Rina's ₱1,000,000; grades D/E never refer), so e2e tests lower Rina's limit or grades. The grade D/E block in `canApprove` is kept but unreachable. A breach is blocked and hinted ("Route to credit committee."); there is no committee workflow.
+- **An ungraded referral cannot be approved.** A `BUREAU_UNAVAILABLE` referral has no grade, so approval is refused with `NO_GRADE`; decline and return still work.
+- **Approving a recommendation to decline is refused (422).** There are no terms to approve; the approver declines or returns.
+- **Maker-checker on review:** the actor of the latest recommendation can never approve or decline that case, whatever their role. A return is not checked (it only hands the case back).
+- **Backoffice payment preview duplicates the pricing rule** (integer BigInt maths, pinned to the API value 525,333 by a unit test and the F2 e2e); the API's `price()` stays the authority.
+- **Offer acceptance is assumed once a loan is approved.** There is no borrower app, so the borrower's acceptance and e-sign are not modelled; booking starts from `APPROVED`.
+- **First due date = booking (preparation) date + 1 month**, date-only in Asia/Manila (month-end clamps, Jan 31 -> Feb 28/29). It is frozen in the booking request.
+- **Net disbursement = principal - 2% processing fee**, in integer centavos; the schedule and total repayable are on the full principal.
+- **Simulated core banking and disbursement keep state in memory.** After an API restart a retry may create a new simulated account number (the stored loan account is still reused). Both share one timeout, `CORE_TIMEOUT_MS`.
+- **Booking concurrency limits:** one open booking request per case (DB partial unique index); one confirm in flight per case (a second gets 409 `/problems/booking-in-progress`); a crashed attempt whose marker was never cleared is retryable after 30 s, a failed attempt at once; after any failed confirm, even a core outage with no account opened, the booking can only be retried, not rejected or re-prepared (accepted for the demo; a reversal is out of scope); idempotency keys are per endpoint and per case, and an `IN_PROGRESS` key older than 30 s may be taken over.
+- **Booking reject keeps an audit row:** a rejected request stays (status `REJECTED`, with the checker and note); preparing again creates a new one.
 - Staff header (change `staff-header`): no PRD requirement ID exists for the header or search; it follows the approved prototype's header. Bank name comes from `BANK_NAME` (default "Kalinaw Bank", synthetic, single-tenant). Prototype elements deliberately not built: PROD badge, account/role switcher, "Run simulation" button, notifications bell, role-title chip. User name, role label and Sign out live in the sidebar footer. Search is `GET /applications?q=&limit=` (name or reference substring, literal `%`/`_`), proxied by the Next route `/api/search` so the browser never holds the API token.

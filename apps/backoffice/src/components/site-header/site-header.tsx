@@ -1,4 +1,4 @@
-import { SidebarTrigger } from '@/components/shadcn/sidebar';
+import { SidebarTrigger } from '@/components/ui/sidebar';
 import { BankIdentity } from './bank-identity';
 import { Breadcrumbs } from './breadcrumbs';
 import { HeaderSearch } from './header-search';
@@ -13,7 +13,7 @@ export function SiteHeader() {
       <div className="flex min-w-0 items-center gap-3">
         <SidebarTrigger
           aria-label="Toggle navigation"
-          className="size-[34px] rounded-[10px] border border-hairline text-ink-800 hover:bg-slate-050 focus-visible:ring-[3px] focus-visible:ring-focus"
+          className="size-[34px] rounded-[10px] border border-hairline text-foreground hover:bg-background focus-visible:ring-[3px] focus-visible:ring-ring/40"
         />
         <Breadcrumbs />
       </div>

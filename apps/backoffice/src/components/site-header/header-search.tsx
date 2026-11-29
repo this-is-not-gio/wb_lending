@@ -2,7 +2,7 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { Search } from 'lucide-react';
-import { Input } from '@/components/shadcn/input';
+import { Input } from '@/components/ui/input';
 
 export interface SearchHit {
   id: string;
@@ -91,7 +91,7 @@ export function HeaderSearch() {
 
   return (
     <div ref={rootRef} className="relative hidden search:block">
-      <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-700" />
+      <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         type="search"
         role="combobox"
@@ -106,7 +106,7 @@ export function HeaderSearch() {
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={onKeyDown}
         onFocus={() => hits && setOpen(true)}
-        className="h-9 rounded-xl border border-hairline bg-slate-050 pl-9 text-sm shadow-none focus-visible:border-gold-500 focus-visible:ring-[3px] focus-visible:ring-focus"
+        className="h-9 rounded-xl border border-hairline bg-background pl-9 text-sm shadow-none focus-visible:border-gold-500 focus-visible:ring-[3px] focus-visible:ring-ring/40"
       />
       <div
         id={listId}
@@ -115,7 +115,7 @@ export function HeaderSearch() {
         hidden={!showPanel}
         className="absolute top-full right-0 left-0 z-40 mt-1.5 overflow-hidden rounded-xl border border-hairline bg-white shadow-lg"
       >
-        {showPanel && hits.length === 0 && <p className="px-3 py-3 text-sm text-ink-700">No matches</p>}
+        {showPanel && hits.length === 0 && <p className="px-3 py-3 text-sm text-muted-foreground">No matches</p>}
         {showPanel &&
           hits.map((hit, i) => (
             <div
@@ -126,13 +126,13 @@ export function HeaderSearch() {
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => choose(hit)}
               onMouseEnter={() => setActive(i)}
-              className={`flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm ${i === active ? 'bg-slate-050' : ''}`}
+              className={`flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm ${i === active ? 'bg-background' : ''}`}
             >
               <span className="min-w-0">
                 <span className="block truncate font-semibold text-ink-900">{hit.applicantName}</span>
-                <span className="block truncate text-xs text-ink-700">{hit.productName}</span>
+                <span className="block truncate text-xs text-muted-foreground">{hit.productName}</span>
               </span>
-              <span className="shrink-0 text-xs font-medium text-ink-700">{hit.reference}</span>
+              <span className="shrink-0 text-xs font-medium text-muted-foreground">{hit.reference}</span>
             </div>
           ))}
       </div>

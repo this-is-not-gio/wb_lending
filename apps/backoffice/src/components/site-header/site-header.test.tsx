@@ -17,7 +17,7 @@ vi.mock('next/link', () => ({
   ),
 }));
 
-import { SidebarProvider, Sidebar } from '@/components/shadcn/sidebar';
+import { SidebarProvider, Sidebar } from '@/components/ui/sidebar';
 import { SiteHeader } from './site-header';
 import { BankIdentity } from './bank-identity';
 import { BreadcrumbTail, BreadcrumbTailProvider } from './breadcrumbs';

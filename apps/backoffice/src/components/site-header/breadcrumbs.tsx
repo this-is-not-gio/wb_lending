@@ -9,7 +9,7 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from '@/components/shadcn/breadcrumb';
+} from '@/components/ui/breadcrumb';
 import { resolveBreadcrumb } from '@/lib/routes';
 
 const TailContext = React.createContext<{ tail?: string; setTail: (t?: string) => void }>({ setTail: () => {} });
@@ -38,19 +38,19 @@ export function Breadcrumbs() {
   if (!crumb) return null;
   return (
     <Breadcrumb className="hidden min-w-0 nav:block">
-      <BreadcrumbList className="flex-nowrap gap-2 text-sm text-ink-700 sm:gap-2">
+      <BreadcrumbList className="flex-nowrap gap-2 text-sm text-muted-foreground sm:gap-2">
         <BreadcrumbItem>{crumb.group}</BreadcrumbItem>
         {crumb.items.map((item) => (
           <React.Fragment key={item.label}>
-            <BreadcrumbSeparator className="text-slate-300 [&>svg]:hidden">/</BreadcrumbSeparator>
+            <BreadcrumbSeparator className="text-crumb-sep [&>svg]:hidden">/</BreadcrumbSeparator>
             <BreadcrumbItem className="min-w-0">
               {item.current ? (
-                <BreadcrumbPage className="truncate font-bold text-ink-900">{item.label}</BreadcrumbPage>
+                <BreadcrumbPage className="truncate font-bold text-foreground">{item.label}</BreadcrumbPage>
               ) : (
                 <BreadcrumbLink asChild>
                   <Link
                     href={item.href!}
-                    className="rounded-sm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-focus"
+                    className="rounded-sm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
                   >
                     {item.label}
                   </Link>

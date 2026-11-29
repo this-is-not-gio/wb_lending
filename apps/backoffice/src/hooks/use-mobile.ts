@@ -1,6 +1,5 @@
 import * as React from "react"
 
-// Matches the prototype header breakpoint so drawer, trigger and breadcrumb agree (design.md risk).
 const MOBILE_BREAKPOINT = 860
 
 export function useIsMobile() {

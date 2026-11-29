@@ -1,12 +1,19 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource } from 'typeorm';
-import { AuthUser, UnprocessableProblem, formatCentavos } from '@wb-lending/core';
+import { DataSource, In } from 'typeorm';
+import { AuthUser, Grade, UnprocessableProblem } from '@wb-lending/core';
 import { Applicant } from '../catalog/applicant.entity';
 import { Product } from '../catalog/product.entity';
+import { price } from '../booking/schedule/pricing';
+import { DecisionRecord } from '../decisioning/decision-record.entity';
+import { ReviewAction } from '../review/review-action.entity';
+import { Staff } from '../staff/staff.entity';
+import { BookingRequest, DisbursementRecord, InstallmentRow, LoanAccount } from '../booking/booking.entities';
+import { DecisioningService } from '../decisioning/decisioning.service';
 import { Application, ApplicationStatus } from './application.entity';
 import { ActivityHistory } from './activity-history.entity';
 import { CreateApplicationDto, ListApplicationsQuery } from './application.dto';
+import { productLimitErrors } from './product-limits';
 import { recordHistory } from './transition';
 
 
@@ -25,9 +32,14 @@ export interface ApplicationView {
 
 @Injectable()
 export class ApplicationService {
-  constructor(@InjectDataSource() private readonly ds: DataSource) {}
+  private readonly logger = new Logger(ApplicationService.name);
 
-  async create(dto: CreateApplicationDto, actor: AuthUser): Promise<ApplicationView> {
+  constructor(
+    @InjectDataSource() private readonly ds: DataSource,
+    private readonly decisioning: DecisioningService,
+  ) {}
+
+  async create(dto: CreateApplicationDto, actor: AuthUser): Promise<ApplicationView & { decision: DecisionRecord | null }> {
     const [applicant, product] = await Promise.all([
       this.ds.getRepository(Applicant).findOneBy({ id: dto.applicantId }),
       this.ds.getRepository(Product).findOneBy({ id: dto.productId }),
@@ -37,16 +49,7 @@ export class ApplicationService {
     if (!product) missing.push('productId does not match a known product');
     if (!applicant || !product) throw new UnprocessableProblem('Unknown applicant or product.', missing);
 
-    const errors: string[] = [];
-    if (dto.amount < product.minAmountCentavos || dto.amount > product.maxAmountCentavos) {
-      errors.push(
-        `amount must be between ${product.minAmountCentavos} and ${product.maxAmountCentavos} centavos ` +
-          `(${formatCentavos(product.minAmountCentavos)} to ${formatCentavos(product.maxAmountCentavos)})`,
-      );
-    }
-    if (dto.tenorMonths < product.minTenorMonths || dto.tenorMonths > product.maxTenorMonths) {
-      errors.push(`tenorMonths must be between ${product.minTenorMonths} and ${product.maxTenorMonths}`);
-    }
+    const errors = productLimitErrors(product, dto.amount, dto.tenorMonths);
     if (errors.length) {
       throw new UnprocessableProblem(`Application is outside product ${product.code} limits.`, errors);
     }
@@ -66,7 +69,15 @@ export class ApplicationService {
       await recordHistory(m, saved.id, null, ApplicationStatus.SUBMITTED, actor, 'Application submitted');
       return saved.id;
     });
-    return (await this.get(id)).application;
+    // The application is now saved as SUBMITTED. The decision runs in its own transaction (design D1);
+    // if it fails the case stays SUBMITTED and the officer retries via POST /applications/:id/decision.
+    try {
+      await this.decisioning.decide(id);
+    } catch (e) {
+      this.logger.error(`Automated decision failed for application ${id}: ${(e as Error).message}`);
+    }
+    const { application, decision } = await this.get(id);
+    return { ...application, decision };
   }
 
   async list(query: ListApplicationsQuery = {}): Promise<ApplicationView[]> {
@@ -97,10 +108,66 @@ export class ApplicationService {
       where: { applicationId: id },
       order: { id: 'ASC' },
     });
+    const decision = await this.ds.getRepository(DecisionRecord).findOneBy({ applicationId: id });
+    const actions = await this.ds.getRepository(ReviewAction).find({ where: { applicationId: id }, order: { id: 'ASC' } });
+    const actors = actions.length
+      ? await this.ds.getRepository(Staff).findBy({ id: In([...new Set(actions.map((a) => a.actorId))]) })
+      : [];
+    const names = new Map(actors.map((a) => [a.id, a.name]));
+    const booking = await this.ds.getRepository(BookingRequest).findOne({ where: { applicationId: id }, order: { createdAt: 'DESC' } });
+    const loanAccount = await this.ds.getRepository(LoanAccount).findOneBy({ applicationId: id });
+    const schedule = loanAccount
+      ? await this.ds.getRepository(InstallmentRow).find({ where: { loanAccountId: loanAccount.id }, order: { number: 'ASC' } })
+      : [];
+    const disbursement = loanAccount ? await this.ds.getRepository(DisbursementRecord).findOneBy({ loanAccountId: loanAccount.id }) : null;
     return {
       application: toView(app),
+      approvedTerms: approvedTerms(app, decision),
+      reviewActions: actions.map((a) => ({ ...a, actorName: names.get(a.actorId) ?? null })),
       applicant: app.applicant!,
       product: app.product!,
+      decision,
+      bookingRequest: booking && {
+        id: booking.id,
+        status: booking.status,
+        preparedBy: booking.preparedBy,
+        checkedBy: booking.checkedBy,
+        amount: booking.amountCentavos,
+        tenorMonths: booking.tenorMonths,
+        grade: booking.grade,
+        monthlyRateBps: booking.monthlyRateBps,
+        totalInterestCentavos: booking.totalInterestCentavos,
+        processingFeeCentavos: booking.processingFeeCentavos,
+        totalRepayableCentavos: booking.totalRepayableCentavos,
+        firstDueDate: booking.firstDueDate,
+        lastError: booking.lastError,
+        rejectNote: booking.rejectNote,
+        createdAt: booking.createdAt,
+      },
+      loanAccount: loanAccount && {
+        id: loanAccount.id,
+        accountNumber: loanAccount.accountNumber,
+        principalCentavos: loanAccount.principalCentavos,
+        tenorMonths: loanAccount.tenorMonths,
+        grade: loanAccount.grade,
+        monthlyRateBps: loanAccount.monthlyRateBps,
+        totalInterestCentavos: loanAccount.totalInterestCentavos,
+        processingFeeCentavos: loanAccount.processingFeeCentavos,
+        totalRepayableCentavos: loanAccount.totalRepayableCentavos,
+        firstDueDate: loanAccount.firstDueDate,
+      },
+      schedule: schedule.map((i) => ({
+        number: i.number,
+        dueDate: i.dueDate,
+        principalCentavos: i.principalCentavos,
+        interestCentavos: i.interestCentavos,
+        totalCentavos: i.totalCentavos,
+      })),
+      disbursement: disbursement && {
+        reference: disbursement.reference,
+        amountCentavos: disbursement.amountCentavos,
+        createdAt: disbursement.createdAt,
+      },
       history: history.map((h) => ({
         actorId: h.actorId,
         actorName: h.actorName,
@@ -112,6 +179,26 @@ export class ApplicationService {
       })),
     };
   }
+}
+
+export interface ApprovedTerms {
+  amount: number;
+  tenorMonths: number;
+  grade: Grade;
+  monthlyPaymentCentavos: number;
+}
+
+/**
+ * Terms booking uses (design D4): the reviewed terms after approval, or the requested terms and decision grade
+ * for a case the engine auto-approved. The monthly payment is derived by price(), never stored.
+ */
+export function approvedTerms(app: Application, decision: DecisionRecord | null): ApprovedTerms | null {
+  if (app.status !== ApplicationStatus.APPROVED) return null;
+  const grade = (app.approvedGrade ?? decision?.grade) as Grade | null | undefined;
+  if (!grade) return null;
+  const amount = app.approvedAmountCentavos ?? app.amountCentavos;
+  const tenorMonths = app.approvedTenorMonths ?? app.tenorMonths;
+  return { amount, tenorMonths, grade, monthlyPaymentCentavos: price(amount, tenorMonths, grade).installmentCentavos };
 }
 
 function toView(a: Application): ApplicationView {

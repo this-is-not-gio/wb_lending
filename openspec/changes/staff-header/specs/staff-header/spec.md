@@ -160,11 +160,11 @@ The header SHALL show the bank identity at its right edge: a square initials bad
 - **THEN** the bank identity is not shown
 
 ### Requirement: Sign-out remains available
-Removing user details from the header SHALL NOT remove the ability to sign out. The signed-in user's name, role label and a Sign out control SHALL be reachable from the sidebar footer.
+Removing user details from the header SHALL NOT remove the ability to sign out. The signed-in user's name, role label and a control that ends the session SHALL be reachable from the sidebar footer (the ui-foundation sidebar's log-out button).
 
 #### Scenario: Sign out from the sidebar
 - **GIVEN** a signed-in user with the sidebar open
-- **WHEN** they activate Sign out in the sidebar footer
+- **WHEN** they activate the log-out control in the sidebar footer
 - **THEN** the session ends and they return to the sign-in page
 
 ### Requirement: Visual consistency and accessibility

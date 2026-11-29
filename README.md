@@ -47,5 +47,30 @@ Each worktree needs its own `.env` with its own database names, for example `wb_
 
 Sign in through `POST /auth/demo-login {"userId": "<id>"}` or the console's role picker. Every other endpoint needs `Authorization: Bearer <token>`.
 
+## Automated decision and the bureau switch
+Every submitted application is decided in the same request: `APPROVED`, `REFERRED` or `DECLINED`, with an immutable decision record (`GET /applications/:id` → `decision`). If the decision step fails, the case stays `SUBMITTED` and the officer retries with `POST /applications/:id/decision` (safe to repeat).
+
+The credit bureau is simulated. Its failure mode is `NORMAL`, `OUTAGE` or `TIMEOUT`; with an outage or timeout, any case without a knockout is **referred** (`BUREAU_UNAVAILABLE`), never declined.
+- Start-up mode: `BUREAU_MODE` (default `NORMAL`). Wait before giving up: `BUREAU_TIMEOUT_MS` (default `2000`).
+- Live switch: `GET/PUT /simulators/credit-bureau` with `{"mode": "OUTAGE"}`. Any signed-in staff member can use it (demo tool); a change lasts until the API restarts.
+- Re-run `pnpm --filter @wb-lending/api seed` on any database seeded before this change: it adds the "Decision engine" actor that decisions need (without it every decision fails and cases stay `SUBMITTED`).
+- `pnpm --filter @wb-lending/api seed` also creates six demo cases (Maria Santos approved, Joel Reyes referred, and four more) when no applications exist.
+
+## Referral review (F2)
+A `REFERRED` case goes to manual review. Every call needs a staff token; roles, authority and maker-checker are enforced by the API.
+- `POST /applications/:id/recommendation` (loan officer): `{"action":"APPROVE"|"DECLINE"|"COUNTER_OFFER","reasonCode":"RR_…","note":"…","amount":12000000,"tenorMonths":36}`. A reason code is always required (`RR_OTHER` also needs a note). A counter-offer must be inside product limits and at most the requested amount. The case becomes `PENDING_APPROVAL`.
+- `POST /applications/:id/approval` (approver): `{"action":"APPROVE"|"DECLINE"|"RETURN","note":"…"}` (`RETURN` needs a note and sends the case back to `REFERRED`). Approving is refused with 403 `/problems/authority-breach` (`ABOVE_AUTHORITY`, `GRADE_NOT_ALLOWED`, `NO_GRADE`; hint "Route to credit committee.") or 403 `/problems/maker-checker` if the approver made the recommendation.
+- `GET /applications/:id` adds `reviewActions` and, once approved, `approvedTerms` (amount, tenor, grade, `monthlyPaymentCentavos`).
+- Demo: Paolo Tan counter-offers Joel Reyes (612 C) at ₱120,000 over 36 months, then Rina Aquino approves it (within her ₱1,000,000 authority).
+
 ## Money
 Every amount is integer centavos in the database, domain and API. `decimal.js` is used only for intermediate rate maths, rounded half-up. When an amount is split across installments, the remainder goes to the last one.
+
+## Booking and the core banking / disbursement switches
+
+Booking is maker-checker: loan ops (Marco Bautista) prepares, the ops supervisor (Ella Reyes) confirms or rejects. Both calls need an `Idempotency-Key` header; a repeat returns the original response. If core banking or disbursement fails, confirm returns 503, the case stays `PENDING_CHECKER` with the last error, and the supervisor retries with a new key. Completed steps (account, payout) are not repeated.
+
+Core banking and disbursement are simulated; each has its own failure mode `NORMAL`, `OUTAGE` or `TIMEOUT`.
+- Start-up modes: `CORE_BANKING_MODE`, `DISBURSEMENT_MODE` (default `NORMAL`). Wait before giving up: `CORE_TIMEOUT_MS` (default `2000`, used for both services).
+- Live switches: `GET/PUT /simulators/core-banking` and `GET/PUT /simulators/disbursement` with `{"mode": "OUTAGE"}`. Any signed-in staff member can use them (demo tool); a change lasts until the API restarts. The case page also shows both switches while a booking is open.
+- The simulators keep their state in memory, so after an API restart a retry may get a new simulated account number.

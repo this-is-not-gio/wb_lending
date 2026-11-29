@@ -1,8 +1,13 @@
 import Link from 'next/link';
-import { getApplication } from '@/lib/api';
+import { getApplication, getMe, getSimulatorModes } from '@/lib/api';
 import { formatCentavos } from '@/lib/money';
-import { Badge, Card, Facts } from '@/components/ui';
+import { Card, Facts } from '@/components/legacy';
 import { BreadcrumbTail } from '@/components/site-header/breadcrumbs';
+import { StatusBadge } from '@/components/status-badge';
+import { Mono, PageHeader } from '@/components/typography';
+import { DecisionPanel } from './decision-panel';
+import { ReviewPanel } from './review-panel';
+import { BookingPanel } from './booking-panel';
 
 const money = (v: unknown) => (typeof v === 'number' && Number.isSafeInteger(v) ? formatCentavos(v) : '—');
 const text = (v: unknown) => {
@@ -15,7 +20,11 @@ const text = (v: unknown) => {
 
 export default async function CaseDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { application: a, applicant, product, history } = await getApplication(id);
+  const [{ application: a, applicant, product, history, decision, reviewActions, approvedTerms, bookingRequest, loanAccount, schedule, disbursement }, me, simulators] = await Promise.all([
+    getApplication(id),
+    getMe(),
+    getSimulatorModes(),
+  ]);
   const timeline = [...history].sort((x, y) => x.createdAt.localeCompare(y.createdAt));
   const ap = applicant as Record<string, unknown>;
 
@@ -23,11 +32,16 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
     <div className="space-y-6">
       <BreadcrumbTail reference={a.reference} />
       <div>
-        <Link href="/cases" className="text-sm text-slate-500 hover:underline">← All cases</Link>
-        <div className="mt-2 flex items-center gap-3">
-          <h1 className="text-xl font-semibold">{a.reference}</h1>
-          <Badge status={a.status} />
-        </div>
+        <Link href="/cases" className="text-sm text-muted-foreground hover:underline">← All cases</Link>
+        <PageHeader
+          className="mt-2 mb-0"
+          title={
+            <span className="flex items-center gap-3">
+              <Mono>{a.reference}</Mono>
+              <StatusBadge status={a.status} />
+            </span>
+          }
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -39,9 +53,29 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
               ['Product', `${a.product.name} (${a.product.code})`],
               ['Purpose', a.purpose],
               ['Created', new Date(a.createdAt).toLocaleString('en-PH')],
-              ['Status', a.status],
+              ['Status', <StatusBadge key="status" status={a.status} />],
             ]} />
           </Card>
+          <DecisionPanel decision={decision} />
+          <ReviewPanel
+            applicationId={a.id}
+            role={me.role}
+            status={a.status}
+            grade={decision?.grade ?? null}
+            requested={{ amount: a.amount, tenorMonths: a.tenorMonths }}
+            actions={reviewActions}
+            approvedTerms={approvedTerms}
+          />
+          <BookingPanel
+            applicationId={a.id}
+            role={me.role}
+            status={a.status}
+            bookingRequest={bookingRequest}
+            loanAccount={loanAccount}
+            schedule={schedule}
+            disbursement={disbursement}
+            simulators={simulators}
+          />
           <Card title="Applicant">
             <Facts items={[
               ['Full name', applicant.fullName],
@@ -72,7 +106,7 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
             <ol className="relative space-y-5 border-l border-slate-200 pl-5">
               {timeline.map((h, i) => (
                 <li key={i} className="relative">
-                  <span className="absolute -left-[25px] top-1 h-2.5 w-2.5 rounded-full bg-accent-600" />
+                  <span className="absolute -left-[25px] top-1 h-2.5 w-2.5 rounded-full bg-primary" />
                   <p className="text-sm font-medium">{h.action.replace(/_/g, ' ')}</p>
                   <p className="text-xs text-slate-600">
                     {h.actorName} · {h.actorRole.replace(/_/g, ' ')}

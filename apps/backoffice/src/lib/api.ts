@@ -2,7 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { API_URL, SESSION_COOKIE } from './config';
-import type { Applicant, ApplicationDetail, ApplicationView, ProblemDetails, Product, User } from './types';
+import type { Applicant, ApplicationDetail, ApplicationView, ProblemDetails, Product, SimulatorMode, User } from './types';
 
 export class ApiError extends Error {
   constructor(public problem: ProblemDetails) {
@@ -66,4 +66,12 @@ export async function getApplication(id: string): Promise<ApplicationDetail> {
     if (e instanceof ApiError && (e.problem.status === 404 || e.problem.status === 400)) notFound();
     throw e;
   }
+}
+
+export async function getSimulatorModes(): Promise<{ coreBanking: SimulatorMode; disbursement: SimulatorMode }> {
+  const [core, payout] = await Promise.all([
+    apiFetch<{ mode: SimulatorMode }>('/simulators/core-banking'),
+    apiFetch<{ mode: SimulatorMode }>('/simulators/disbursement'),
+  ]);
+  return { coreBanking: core.mode, disbursement: payout.mode };
 }

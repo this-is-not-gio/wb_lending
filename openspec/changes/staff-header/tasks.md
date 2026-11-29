@@ -8,7 +8,7 @@
 
 ## 2. Frontend foundations (apps/backoffice)
 
-- [x] 2.1 Add shadcn `sidebar`, `breadcrumb`, `input` (+ `sheet`, `tooltip`, `separator` they depend on); set mobile breakpoint to 860 px — verify: `pnpm --filter @wb-lending/backoffice build`. _(sidebar/breadcrumb/input via shadcn CLI into components/shadcn (aliased to avoid clash with components/ui.tsx); build passes)_
+- [x] 2.1 Add shadcn `breadcrumb` (sidebar, input, sheet etc. come from `ui-foundation` on `main`; paths are `components/ui/*`) — originally: `sidebar`, `breadcrumb`, `input` (+ `sheet`, `tooltip`, `separator` they depend on); set mobile breakpoint to 860 px — verify: `pnpm --filter @wb-lending/backoffice build`. _(sidebar/breadcrumb/input via shadcn CLI into components/shadcn (aliased to avoid clash with components/ui.tsx); build passes)_
 - [x] 2.2 Add header tokens to `globals.css` `@theme` (ink, gold, slate-050/300, border alphas, focus ring) and custom breakpoints 1100/860/520 — verify: build succeeds, tokens render in the badge. _(tokens added; badge rendering confirmed in 5.2)_
 - [x] 2.3 `BANK_NAME` in `lib/config.ts` and pure `bankInitials()` — verify: Vitest for "Initials from name", "One-word name".
 - [x] 2.4 `lib/routes.ts` registry and `resolveBreadcrumb(pathname, tail?)` — verify: Vitest for "List screen", "Detail screen", "Unknown route".
@@ -24,7 +24,7 @@
 
 ## 4. Shell wiring
 
-- [x] 4.1 `AppSidebar` minimal shell with `SidebarFooter` (initials avatar, name, role label, Sign out) — verify: test for "Sign out from the sidebar".
+- [x] 4.1 (superseded by `ui-foundation`'s AppSidebar, which already has the user row and log-out) `AppSidebar` minimal shell with `SidebarFooter` (initials avatar, name, role label, Sign out) — verify: test for "Sign out from the sidebar".
 - [x] 4.2 Rewrite `app/cases/layout.tsx` to `SidebarProvider` > `AppSidebar` + `SidebarInset` > `SiteHeader` + `main`; sign-in page stays header-free — verify: tests for "No header before sign-in", "Collapse and expand on desktop", "Drawer on a narrow screen", "Keyboard operation".
 
 ## 5. Docs and manual check

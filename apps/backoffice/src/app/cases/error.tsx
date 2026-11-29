@@ -1,5 +1,6 @@
 'use client';
-import { ProblemAlert, Button } from '@/components/ui';
+import { ProblemAlert } from '@/components/legacy';
+import { Button } from '@/components/ui/button';
 
 export default function CasesError({ error, reset }: { error: Error; reset: () => void }) {
   return (
