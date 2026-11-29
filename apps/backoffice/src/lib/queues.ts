@@ -86,5 +86,7 @@ export function queueDescription(role: Role): string {
       return 'Approved cases ready for booking. Prepare the loan account and repayment schedule, then pass it on for confirmation.';
     case 'LOAN_OPS_SUPERVISOR':
       return 'Prepared bookings waiting on you. Confirm each one to book the loan and release the funds.';
+    case 'COLLECTIONS':
+      return 'Collections works delinquent loans from the Collections page, not application queues.';
   }
 }

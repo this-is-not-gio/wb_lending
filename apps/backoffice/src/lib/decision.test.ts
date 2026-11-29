@@ -40,7 +40,7 @@ describe('rule formatting', () => {
 
 describe('console config', () => {
   it('Sign-in list shows only people', () => {
-    expect(DEMO_STAFF.map((s) => s.name)).toEqual(['Paolo Tan', 'Rina Aquino', 'Marco Bautista', 'Ella Reyes']);
+    expect(DEMO_STAFF.map((s) => s.name)).toEqual(['Paolo Tan', 'Rina Aquino', 'Marco Bautista', 'Ella Reyes', 'Jun Ramos']);
     expect(DEMO_STAFF.some((s) => s.id === '00000000-0000-4000-8000-000000000000')).toBe(false);
     expect(DEMO_STAFF.every((s) => s.role !== ('SYSTEM' as string))).toBe(true);
   });

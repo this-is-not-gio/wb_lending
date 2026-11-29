@@ -17,7 +17,9 @@ import { ApplicantEmployer1764800000000 } from './migrations/1764800000000-Appli
 import { ApplicationDrafts1764900000000 } from './migrations/1764900000000-ApplicationDrafts';
 import { ApplicationDraft } from './application/draft.entity';
 import { InformationRequest1765000000000 } from './migrations/1765000000000-InformationRequest';
+import { CollectionsQueue1765100000000 } from './migrations/1765100000000-CollectionsQueue';
 import { InformationRequest } from './information-request/information-request.entity';
+import { CollectionActivity } from './collections/collection-activity.entity';
 
 export { DocumentFile, ApplicationDraft, InformationRequest };
 export * from './information-request/information-request.entity';
@@ -47,9 +49,17 @@ export * from './application/application.dto';
 export * from './auth/auth';
 export * from './modules';
 export * from './seed/seed';
+export * from './seed/collections-seed';
+export { CollectionActivity };
+export * from './collections/dpd';
+export * from './collections/strategy';
+export * from './collections/business-clock';
+export * from './collections/collections.service';
 
 /** Later changes append their entities and migrations here. */
 export const ENTITIES = [Staff, Product, Applicant, Application, ActivityHistory, DecisionRecord, ReviewAction,
-  BookingRequest, LoanAccount, InstallmentRow, DisbursementRecord, IdempotencyRecord, DocumentFile, ApplicationDraft, InformationRequest];
+  BookingRequest, LoanAccount, InstallmentRow, DisbursementRecord, IdempotencyRecord, DocumentFile, ApplicationDraft, InformationRequest,
+  CollectionActivity];
 export const MIGRATIONS = [Foundation1764300000000, Decisioning1764400000000, ReviewApproval1764500000000, Booking1764600000000,
-  ApplicationDocuments1764700000000, ApplicantEmployer1764800000000, ApplicationDrafts1764900000000, InformationRequest1765000000000];
+  ApplicationDocuments1764700000000, ApplicantEmployer1764800000000, ApplicationDrafts1764900000000, InformationRequest1765000000000,
+  CollectionsQueue1765100000000];
