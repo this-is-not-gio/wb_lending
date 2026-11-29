@@ -102,9 +102,9 @@ function ApproverButtons({ applicationId }: { applicationId: string }) {
     <div className="space-y-3">
       {error && <ProblemAlert detail={error} />}
       <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="outline" disabled={pending} onClick={() => setReturning(true)}>Return to officer</Button>
-        <Button type="button" variant="outline" disabled={pending} onClick={() => run('DECLINE')}>Decline</Button>
         <Button type="button" disabled={pending} onClick={() => run('APPROVE')}>Approve</Button>
+        <Button type="button" variant="outline" disabled={pending} onClick={() => setReturning(true)}>Return to officer</Button>
+        <Button type="button" variant="destructive" disabled={pending} onClick={() => run('DECLINE')}>Decline</Button>
       </div>
       {/* The API requires a note to return a case, so Return asks for it here rather than on the card. */}
       <Dialog open={returning} onOpenChange={setReturning}>
