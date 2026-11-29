@@ -1,0 +1,35 @@
+# Tasks
+
+## 1. Backend search (packages/base, apps/api)
+
+- [ ] 1.1 Extend `ListApplicationsQuery` with `q` (trimmed string, 1–100) and `limit` (int 1–50) — verify: e2e "Overlong query" returns 400 problem details.
+- [ ] 1.2 Application service filter: `ILIKE` on applicant full name or reference with `%`, `_`, `\` escaped, newest first, honor `limit` — verify: e2e for "Filter by q", "Wildcards are literal", "Result cap".
+- [ ] 1.3 Confirm global JWT guard covers the filtered list — verify: e2e "Unauthenticated search".
+
+## 2. Frontend foundations (apps/backoffice)
+
+- [ ] 2.1 Add shadcn `sidebar`, `breadcrumb`, `input` (+ `sheet`, `tooltip`, `separator` they depend on); set mobile breakpoint to 860 px — verify: `pnpm --filter @wb-lending/backoffice build`.
+- [ ] 2.2 Add header tokens to `globals.css` `@theme` (ink, gold, slate-050/300, border alphas, focus ring) and custom breakpoints 1100/860/520 — verify: build succeeds, tokens render in the badge.
+- [ ] 2.3 `BANK_NAME` in `lib/config.ts` and pure `bankInitials()` — verify: Vitest for "Initials from name", "One-word name".
+- [ ] 2.4 `lib/routes.ts` registry and `resolveBreadcrumb(pathname, tail?)` — verify: Vitest for "List screen", "Detail screen", "Unknown route".
+
+## 3. Header components (apps/backoffice)
+
+- [ ] 3.1 `SiteHeader` 3-column grid with sticky, border, padding and gap per `design.md` — verify: component test for "Included elements" and "Excluded prototype elements"; "Header present and sticky" checked manually in 5.2.
+- [ ] 3.2 `Breadcrumbs` client component + `BreadcrumbTail` for detail pages (`aria-current`, link to parent, hidden <860 px) — verify: tests for "List screen", "Detail screen", "Narrow screens".
+- [ ] 3.3 Bank identity component (badge `aria-hidden`, name text, hidden <1100 px) — verify: tests for "Initials from name", "Hidden on medium screens"; "Badge is distinct" checked manually in 5.2.
+- [ ] 3.4 `HeaderSearch` combobox: debounce, abort stale, up to 5 results, "No matches", Escape/outside-click close, arrow/Enter selection, clear on open — verify: tests for "Match by applicant name", "Match by reference", "Open a result", "No matches", "Result cap" (UI half: exactly 5 shown), "Dismiss", "Keyboard selection". Responsive scenarios ("Hidden on very small screens", "Narrow screens", "Hidden on medium screens") are jsdom class-name checks only; confirm them for real in 5.2.
+- [ ] 3.5 Route handler `GET /api/search` proxying to the API with the cookie token and returning the trimmed projection — verify: handler test for 401 without cookie and happy path.
+- [ ] 3.6 Manual visual check (done within 5.2) of centering, focus ring and badge — verify: "Centered placement" (center delta ≤ 1 px at 1440 px), "Focus ring", "Badge is distinct".
+
+## 4. Shell wiring
+
+- [ ] 4.1 `AppSidebar` minimal shell with `SidebarFooter` (initials avatar, name, role label, Sign out) — verify: test for "Sign out from the sidebar".
+- [ ] 4.2 Rewrite `app/cases/layout.tsx` to `SidebarProvider` > `AppSidebar` + `SidebarInset` > `SiteHeader` + `main`; sign-in page stays header-free — verify: tests for "No header before sign-in", "Collapse and expand on desktop", "Drawer on a narrow screen", "Keyboard operation".
+
+## 5. Docs and manual check
+
+- [ ] 5.1 Update `docs/CONTEXT.md` Assumptions (no PRD ID for the header, bank name source, excluded prototype elements) and `docs/AI_LOG.md` (prototype artifact summary missed the header; used raw HTML) — verify: diff reviewed.
+- [ ] 5.2 Manual walk of every Scenario in the running app at 1440, 1000, 800 and 480 px (includes the visual and responsive scenarios above) — verify: ticked here with notes.
+
+_Tasks 5.1 must land in the same PR as the code._
