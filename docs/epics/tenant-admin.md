@@ -137,3 +137,11 @@ Sandbox and live provider modes, credentials vault, cost tracking, result cachin
 - Every provider is Simulated. Sandbox and live are shown but can't be enabled (IH-008).
 - The call log stores no payloads, so there is nothing to mask.
 - The tenant card is read-only configuration (single tenant, PLT-002 is Phase 2).
+
+## Planning outcome (30 Nov 2026)
+OpenSpec changes written and verified: `integrations-console` (T1), `screening-simulator` (T1b), `tenant-settings` (T2). Build order: T1 (after booking-workspace), then T1b, then T2. Changes to the scope above that the planning made:
+- **T1 adds a backend rule the epic did not list:** `RolesGuard` treats `TENANT_ADMIN` as deny-by-default (a route must name the role or carry `@AnySignedIn()`, only `GET /auth/me` does). Without it Leo could read every case through routes that have no role list. This also needed `staff-access` deltas (five seeded people, "tenant administrator cannot read cases").
+- **T1:** unknown mode on core banking and disbursement changes from 422 to 400, so all switches answer alike. `GET` on the switches is admin-only too. Leo's seed id is `00000000-0000-4000-8000-000000000009` (`WB-1009`). The audit row is written before the in-memory mode changes. `integration_call` is written at the service call site (not in the simulators), so swapped test providers are still logged. If collections merges first, its `/simulators/clock` gets the same guard (T1 task group 7).
+- **T1b:** an AML outage refers (`AML_UNAVAILABLE`) and never approves; a low score or another knockout still declines. Rule-set version is not bumped. Known limitation: no "re-run screening" for referred cases.
+- **T2:** module flags are enforced by a route-prefix table in a global `ModuleGuard` (404 `/problems/module-disabled`, case-insensitive), not by decorators on the collections and intake controllers, so T2 does not depend on those merges. Enabled modules come from `GET /auth/me`. The 404 takes precedence over the 403 rules of those routes while a module is off.
+- Cut line is unchanged: T2 first, then T1b.
