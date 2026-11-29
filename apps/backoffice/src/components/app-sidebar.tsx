@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { FilePlus2, FolderOpen, LogOut } from 'lucide-react';
+import { AlarmClock, FilePlus2, FolderOpen, LogOut } from 'lucide-react';
 import { signOut } from '@/app/actions';
 import { Logo } from '@/components/brand/logo';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -23,7 +23,7 @@ import { initials } from '@/lib/initials';
 import { isActive, navItems, type NavItem } from '@/lib/nav';
 import type { Role } from '@/lib/types';
 
-const ICONS: Record<NavItem['icon'], typeof FolderOpen> = { cases: FolderOpen, new: FilePlus2 };
+const ICONS: Record<NavItem['icon'], typeof FolderOpen> = { cases: FolderOpen, new: FilePlus2, collections: AlarmClock };
 
 export function AppSidebar({ name, role }: { name: string; role: Role }) {
   const pathname = usePathname();

@@ -3,7 +3,7 @@ import type { Role } from './types';
 export interface NavItem {
   label: string;
   href: string;
-  icon: 'cases' | 'new';
+  icon: 'cases' | 'new' | 'collections';
 }
 
 /**
@@ -11,9 +11,15 @@ export interface NavItem {
  * Hiding "New application" is cosmetic: the API enforces who may create applications.
  */
 export function navItems(role: Role): NavItem[] {
+  if (role === 'COLLECTIONS') return [{ label: 'Collections', href: '/collections', icon: 'collections' }];
   const items: NavItem[] = [{ label: 'Work queues', href: '/cases', icon: 'cases' }];
   if (role === 'LOAN_OFFICER') items.push({ label: 'New application', href: '/cases/new', icon: 'new' });
   return items;
+}
+
+/** Where a role lands after sign-in. */
+export function homeFor(role: Role): string {
+  return role === 'COLLECTIONS' ? '/collections' : '/cases';
 }
 
 /** `/cases` stays active on case detail pages, but not on `/cases/new` (its own item). */

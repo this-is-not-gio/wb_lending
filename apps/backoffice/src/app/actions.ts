@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { ApiError, apiFetch, apiUpload, demoLogin } from '@/lib/api';
 import { SESSION_COOKIE } from '@/lib/config';
 import { findStaffByCredentials } from '@/lib/credentials';
+import { homeFor } from '@/lib/nav';
 import type { ApplicationView, ProblemDetails, UploadedDocument } from '@/lib/types';
 
 export async function signIn(userId: string): Promise<ProblemDetails | void> {
@@ -16,7 +17,7 @@ export async function signIn(userId: string): Promise<ProblemDetails | void> {
     path: '/',
     maxAge: 60 * 60 * 8,
   });
-  redirect('/cases');
+  redirect(homeFor(result.user.role));
 }
 
 /** Form sign-in: check the simulated credentials, then reuse the demo-login flow with the matched staff id. */

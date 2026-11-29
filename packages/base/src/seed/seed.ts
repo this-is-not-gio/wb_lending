@@ -20,6 +20,7 @@ export const SEED = {
     rina: '00000000-0000-4000-8000-000000000002',
     marco: '00000000-0000-4000-8000-000000000003',
     ella: '00000000-0000-4000-8000-000000000004',
+    jun: '00000000-0000-4000-8000-000000000005',
   },
   /** Non-login actor that owns automated status changes. A system actor, not a person: it is a `staff` row (needed for history foreign keys) with role SYSTEM, which can never sign in. */
   engine: SYSTEM_ACTOR.id,
@@ -41,6 +42,7 @@ export const STAFF: Staff[] = [
   { id: SEED.staff.rina, name: 'Rina Aquino', role: Role.APPROVER, approvalLimitCentavos: peso(1_000_000), allowedGrades: ['A', 'B', 'C'] },
   { id: SEED.staff.marco, name: 'Marco Bautista', role: Role.LOAN_OPS, approvalLimitCentavos: null, allowedGrades: [] },
   { id: SEED.staff.ella, name: 'Ella Reyes', role: Role.LOAN_OPS_SUPERVISOR, approvalLimitCentavos: null, allowedGrades: [] },
+  { id: SEED.staff.jun, name: 'Jun Ramos', role: Role.COLLECTIONS, approvalLimitCentavos: null, allowedGrades: [] },
 ];
 
 const ENGINE: Staff = { id: SYSTEM_ACTOR.id, name: SYSTEM_ACTOR.name, role: Role.SYSTEM, approvalLimitCentavos: null, allowedGrades: [] };

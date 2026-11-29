@@ -1,4 +1,4 @@
-export type Role = 'LOAN_OFFICER' | 'APPROVER' | 'LOAN_OPS' | 'LOAN_OPS_SUPERVISOR';
+export type Role = 'LOAN_OFFICER' | 'APPROVER' | 'LOAN_OPS' | 'LOAN_OPS_SUPERVISOR' | 'COLLECTIONS';
 
 export interface User { id: string; name: string; role: Role }
 
@@ -248,4 +248,26 @@ export interface ProblemDetails {
   errors?: string[];
   reason?: string;
   hint?: string;
+}
+
+/** Collections (LND-CLX-001/004). Money in integer centavos. */
+export type Bucket = '1-30' | '31-60' | '61-90' | '90+';
+
+export interface CollectionsQueueRow {
+  loanAccountId: string;
+  accountNumber: string;
+  borrowerName: string;
+  dpd: number;
+  bucket: Bucket;
+  overdueCentavos: number;
+  outstandingPrincipalCentavos: number;
+  nextAction: string;
+  latestActivity: { occurredAt: string; channel: string; summary: string; automated: boolean } | null;
+}
+
+export interface CollectionsSummary {
+  businessDate: string;
+  buckets: { bucket: Bucket; count: number; overdueCentavos: number }[];
+  totalCount: number;
+  totalOverdueCentavos: number;
 }

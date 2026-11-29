@@ -64,7 +64,8 @@ Working app & UX 15 · Engineering correctness & tests 15 · Technical design 7 
 - F2: Joel Reyes, ₱200,000, thin bureau file → refer; score 612 (C); officer Paolo Tan recommends counter-offer ₱120,000 / 36 mo w/ reason code; approver Rina Aquino approves within ₱1,000,000 authority; loan ops books.
 - Pipeline: data gathering → hard policy rules (always first, not overridable) → score → per-product bands (thresholds, max auto-approve amount) → outcome.
 - Referral triggers (LND-DEC-006): grey-zone score, amount above auto-approve limit, policy exception, fraud/identity flag, thin file/no bureau hit, income mismatch, related party, missing data.
-- Out of scope for MVP: borrower app, real e-sign flow, collections, multi-tenancy, OCR, ML model, mobile.
+- Out of scope for MVP: borrower app, real e-sign flow, multi-tenancy, OCR, ML model, mobile.
+- **Collections (flow F7) added to scope 2026-11-29:** see `docs/epics/collections.md` (LND-CLX-001…005, 007, 008; agency CLX-006 is Phase 2).
 
 ## From the prototype (reference only — build our own)
 **Seeded staff:** Paolo Tan (loan officer), Rina Aquino (approver, authority ₱1,000,000, grades A–C only), Marco Bautista (loan ops, booking maker), Ella Reyes (ops supervisor, booking checker). Others (branch, risk, compliance, admin, collections) are out of MVP scope.
@@ -99,6 +100,9 @@ Grades: A ≥740, B ≥700, C ≥600, D ≥560, else E. PD = max(0.6, round((900
 **Seeded applications:** F1 Maria Santos PL ₱150,000 / 24 mo, score 742 A, approved. F2 Joel Reyes ₱200,000, thin file, score 612 C, refer; AI rec ₱100,000/36; officer counter-offer ₱120,000/36. Also: sanctions-knockout decline, DTI-above-cap refer (668 C), grey-zone refer (684 C), above-auto-limit refer (705 B, ₱400k).
 
 ## Assumptions (to record in design notes)
+- **Collections DPD (C1):** days past due is computed in-app from the installment schedule plus `installment.paid_centavos`, as of a business date in Asia/Manila. This stands in for core banking's 02:00 delinquency feed (LND-CLX-001). Buckets are 1–30/31–60/61–90/90+, and the strategy table is fixed in code (LND-CLX-002).
+- **Business clock:** `GET/PUT /simulators/clock` is open to every signed-in staff member, like the other switches. It is a demo time control, not an external-service port, so the failure-switch rule (ADR-0001 R6) does not apply. The override lives in memory and resets when the API restarts.
+- **Collections seed:** the four F7 delinquent loans (LN-90001..4) get due dates relative to the day the seed runs. DPD then drifts by one day per real day, so reseed or set the clock before a demo. Automated SMS reminders are seeded records; nothing is sent (LND-CLX-003).
 - Scorecard = deterministic points table (cold-start, LND-AIS-004), not ML. "AI score" in PRD → simulated.
 - Borrower accept/e-sign is a simulated event (button/endpoint) since there's no borrower app.
 - Interest: flat-rate or amortized (decide + document); centavo rounding remainder applied to last installment.

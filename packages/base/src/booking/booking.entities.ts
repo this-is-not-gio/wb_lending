@@ -124,6 +124,10 @@ export class InstallmentRow {
 
   @Column({ name: 'total_centavos', type: 'bigint', transformer: bigintCentavos })
   totalCentavos: number;
+
+  /** Amount paid against this installment (collections C1); fully paid when it equals the total. */
+  @Column({ name: 'paid_centavos', type: 'bigint', transformer: bigintCentavos, default: 0 })
+  paidCentavos: number;
 }
 
 @Entity('disbursement')

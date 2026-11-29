@@ -1,5 +1,5 @@
 import {
-  Applicant, ApplicationService, BureauSimulator, DecisioningService, seed, seedDemoCases,
+  Applicant, ApplicationService, BureauSimulator, DecisioningService, manilaDate, SEED, seed, seedCollections, seedDemoCases,
 } from '@wb-lending/base';
 import { makeDataSource } from '../data-source';
 
@@ -13,7 +13,8 @@ import { makeDataSource } from '../data-source';
     'NORMAL',
   );
   await seedDemoCases(ds, new ApplicationService(ds, new DecisioningService(ds, bureau)));
-  console.log('Seeded staff, products, applicants and demo cases');
+  await seedCollections(ds, manilaDate(new Date()), SEED.staff.marco);
+  console.log('Seeded staff, products, applicants, demo cases and delinquent loans');
   await ds.destroy();
 })().catch((e) => {
   console.error(e.message);
