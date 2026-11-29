@@ -1,0 +1,91 @@
+# case-view Specification
+
+## Purpose
+
+TBD - created by archiving change case-view. Update Purpose after archive.
+
+## Requirements
+
+### Requirement: Case header
+The case page SHALL show the applicant's full name as its title, with a sub-line giving the product name, the amount over the tenor, the created time, the application reference and the product config version. The status badge and a Decision record action SHALL be shown beside the title.
+
+#### Scenario: Header content
+- **WHEN** a user opens Maria Santos's case
+- **THEN** the title is "Maria Santos" and the sub-line shows "Personal loan", "₱150,000.00 over 24 months", the created time, her application reference and "Config v6"
+
+#### Scenario: No decision yet
+- **GIVEN** a case still `SUBMITTED` with no decision record
+- **WHEN** the case page renders
+- **THEN** the Decision record action is disabled and the Decision summary card says "No decision yet"
+
+### Requirement: Stage tracker
+The case page SHALL show the lifecycle stages Submitted, Decision, Review, Approval, Booking, Pending checker and Disbursed, marking each as done, current, skipped or not reached from the case's status and history. A declined case SHALL show the stages it reached followed by a Declined marker.
+
+#### Scenario: Referred case
+- **WHEN** a `REFERRED` case renders
+- **THEN** Submitted and Decision are done and Review is current
+
+#### Scenario: Auto-approved case awaiting booking
+- **WHEN** an auto-approved case in `APPROVED` renders
+- **THEN** Review and Approval are shown as skipped and Booking is current
+
+#### Scenario: Referred then approved case
+- **WHEN** a case that was referred, recommended and approved is `APPROVED`
+- **THEN** Review and Approval are done and Booking is current
+
+#### Scenario: Declined case
+- **WHEN** an auto-declined case renders
+- **THEN** Submitted and Decision are done, followed by a Declined marker, and no later stages are shown
+
+### Requirement: Decision evidence cards
+The case page SHALL show, from the stored decision record: an outcome banner; a Decision summary with score, grade, the score position against the decline/refer/approve bands, probability of default, debt-to-income, scorecard and rule-set versions, the reasons and the triggers; a Policy rule results list; a Credit bureau card; a Relationship card; and a Checks table.
+
+#### Scenario: Referred case evidence
+- **WHEN** Joel Reyes's referred case renders
+- **THEN** the banner says "Referred to human review" with his reasons, the summary shows score 612 and grade C in the refer band, the bureau card shows a thin file, the summary lists his triggers, and the Checks table marks the bureau file as Thin
+
+#### Scenario: Knockout decline is not scored
+- **WHEN** the sanctions-hit case renders
+- **THEN** the banner says "Auto-declined", the summary says "Not scored" because a knockout ended the pipeline, and the Checks table marks sanctions screening as Match
+
+#### Scenario: Bureau outage
+- **GIVEN** a case decided while the bureau was unavailable
+- **WHEN** the case page renders
+- **THEN** the summary says "Not scored" because the bureau was unavailable, and the bureau card and Checks table show "Unavailable"
+
+#### Scenario: Rule results
+- **WHEN** a decided case renders
+- **THEN** each rule shows a passed, failed-knockout or failed-referral icon with its label, value and threshold
+
+### Requirement: Next action
+The case page SHALL show a Next action card containing the actions the signed-in role can take on the case at its current status, using the existing review and booking actions. When the role has no action, the card SHALL say so and name who acts next.
+
+#### Scenario: Officer on a referred case
+- **WHEN** a loan officer opens a `REFERRED` case
+- **THEN** the Next action card contains the recommendation form
+
+#### Scenario: Approver on a referred case
+- **WHEN** an approver opens a `REFERRED` case
+- **THEN** the Next action card says there is no action for their role and that a loan officer acts next
+
+#### Scenario: Loan ops on an approved case
+- **WHEN** loan operations opens an `APPROVED` case
+- **THEN** the Next action card contains the prepare booking action
+
+### Requirement: Decision record sheet
+Selecting Decision record SHALL open a side sheet listing every stored field of the immutable decision record: id, outcome, score, grade, probability of default, debt-to-income, rule-set, scorecard and product config versions, each rule result, reason codes, triggers, the time recorded and the full input snapshot.
+
+#### Scenario: Open the record
+- **WHEN** a user selects Decision record on Joel Reyes's case
+- **THEN** a sheet opens showing his decision id, outcome REFER, score 612, grade C, the versions and his input snapshot
+
+### Requirement: Activity history and documents
+The case page SHALL list activity history newest first, each entry showing the actor, the action, the role, the status change and the time. A Documents card SHALL state that no documents are captured in the MVP.
+
+#### Scenario: History order
+- **WHEN** a case with several history entries renders
+- **THEN** the most recent entry is listed first
+
+#### Scenario: Documents empty state
+- **WHEN** any case renders
+- **THEN** the Documents card says no documents are captured in the MVP and shows a "Phase 2" label
