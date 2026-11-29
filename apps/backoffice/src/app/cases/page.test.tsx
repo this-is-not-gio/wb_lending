@@ -8,6 +8,8 @@ let role: Role = 'LOAN_OFFICER';
 let apps: ApplicationSummary[] = [];
 vi.mock('@/lib/api', () => ({
   getMe: async () => ({ id: 'u', name: 'Test', role }),
+  listDrafts: async () => [],
+
   listApplications: async () => apps,
 }));
 

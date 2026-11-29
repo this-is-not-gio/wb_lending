@@ -29,3 +29,9 @@ export function formatCentavos(centavos: number): string {
   const frac = (abs % 100).toString().padStart(2, '0');
   return `${negative ? '-' : ''}₱${whole}.${frac}`;
 }
+
+/** 8500000 -> "85000.00" (for prefilling a peso input; no thousands separators). */
+export function centavosToPesos(centavos: number): string {
+  if (!Number.isSafeInteger(centavos) || centavos < 0) throw new Error('Centavos must be a non-negative safe integer');
+  return `${Math.floor(centavos / 100)}.${(centavos % 100).toString().padStart(2, '0')}`;
+}

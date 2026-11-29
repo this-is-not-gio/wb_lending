@@ -18,7 +18,7 @@ import { BreadcrumbTail } from '@/components/site-header/breadcrumbs';
 
 export default async function CaseDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [{ application: a, applicant, product, history, decision, reviewActions, approvedTerms, bookingRequest, loanAccount, schedule, disbursement }, me, simulators] = await Promise.all([
+  const [{ application: a, documents, applicant, product, history, decision, reviewActions, approvedTerms, bookingRequest, loanAccount, schedule, disbursement }, me, simulators] = await Promise.all([
     getApplication(id),
     getMe(),
     getSimulatorModes(),
@@ -57,7 +57,7 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
             simulators={simulators}
             creditMemo={buildCreditMemo({ application: a, applicant, decision })}
           />
-          <DocumentsCard />
+          <DocumentsCard documents={documents} />
           <ActivityCard history={history} />
         </div>
       </div>

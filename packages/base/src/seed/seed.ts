@@ -1,6 +1,8 @@
 import { DataSource } from 'typeorm';
 import { AuthUser, Role } from '@wb-lending/core';
 import { Staff } from '../staff/staff.entity';
+import { DocumentType } from '../documents/document-type';
+import { DocumentFile } from '../documents/document.entity';
 import { Product } from '../catalog/product.entity';
 import { Applicant, BureauFile } from '../catalog/applicant.entity';
 import { Application } from '../application/application.entity';
@@ -54,6 +56,10 @@ export const PRODUCTS: Product[] = [
     maxTenorMonths: 36,
     autoApproveLimitCentavos: peso(300_000),
     configVersion: 'v6',
+    requiredDocuments: [
+      { type: DocumentType.GOVERNMENT_ID, label: 'Government ID' },
+      { type: DocumentType.PAYSLIP, label: 'Payslip (latest month)' },
+    ],
   },
 ];
 
@@ -61,11 +67,12 @@ export const PRODUCTS: Product[] = [
  * Synthetic people only. Each applicant's facts come from its decision-engine fixture (design D9),
  * so the engine unit tests and the seeded demo scores share one source of truth.
  */
-function applicantFrom(id: string, fullName: string, input: DecisionInput, bureauFile: BureauFile): Applicant {
+function applicantFrom(id: string, fullName: string, employer: string, input: DecisionInput, bureauFile: BureauFile): Applicant {
   const f = input.applicant;
   return {
     id,
     fullName,
+    employer,
     dateOfBirth: f.dateOfBirth,
     declaredMonthlyIncomeCentavos: f.declaredMonthlyIncomeCentavos,
     verifiedMonthlyIncomeCentavos: f.verifiedMonthlyIncomeCentavos,
@@ -85,15 +92,15 @@ function applicantFrom(id: string, fullName: string, input: DecisionInput, burea
  * Ana breached, Ramon way past; Maria is on track in APPROVED; Carlos is declined, so no SLA).
  */
 const DEMO = [
-  { id: SEED.applicant.maria, name: 'Maria Santos', fixture: F1_MARIA, bureau: 'FULL' as const, purpose: 'Home renovation', hoursAgo: 2 },
-  { id: SEED.applicant.joel, name: 'Joel Reyes', fixture: F2_JOEL, bureau: 'THIN' as const, purpose: 'Small business inventory', hoursAgo: 3 },
-  { id: SEED.applicant.sanctions, name: 'Carlos Mendoza', fixture: F6_SANCTIONS, bureau: 'FULL' as const, purpose: 'Personal expenses', hoursAgo: 0 },
-  { id: SEED.applicant.highDti, name: 'Ana Villanueva', fixture: HIGH_DTI, bureau: 'FULL' as const, purpose: 'Debt consolidation', hoursAgo: 9 },
-  { id: SEED.applicant.greyZone, name: 'Ramon Cruz', fixture: GREY_ZONE, bureau: 'FULL' as const, purpose: 'Medical expenses', hoursAgo: 20 },
-  { id: SEED.applicant.aboveLimit, name: 'Liza Fernandez', fixture: ABOVE_LIMIT, bureau: 'FULL' as const, purpose: 'Home extension', hoursAgo: 7 },
+  { id: SEED.applicant.maria, name: 'Maria Santos', employer: 'Lumen Health Systems', fixture: F1_MARIA, bureau: 'FULL' as const, purpose: 'Home renovation' , hoursAgo: 2 },
+  { id: SEED.applicant.joel, name: 'Joel Reyes', employer: 'Brightline BPO Services', fixture: F2_JOEL, bureau: 'THIN' as const, purpose: 'Small business inventory' , hoursAgo: 3 },
+  { id: SEED.applicant.sanctions, name: 'Carlos Mendoza', employer: 'Undisclosed trading company', fixture: F6_SANCTIONS, bureau: 'FULL' as const, purpose: 'Personal expenses' , hoursAgo: 0 },
+  { id: SEED.applicant.highDti, name: 'Ana Villanueva', employer: 'Sierra Telecom', fixture: HIGH_DTI, bureau: 'FULL' as const, purpose: 'Debt consolidation' , hoursAgo: 9 },
+  { id: SEED.applicant.greyZone, name: 'Ramon Cruz', employer: 'Gomez Hardware (owner)', fixture: GREY_ZONE, bureau: 'FULL' as const, purpose: 'Medical expenses' , hoursAgo: 20 },
+  { id: SEED.applicant.aboveLimit, name: 'Liza Fernandez', employer: 'Self-employed (architecture studio)', fixture: ABOVE_LIMIT, bureau: 'FULL' as const, purpose: 'Home extension' , hoursAgo: 7 },
 ];
 
-export const APPLICANTS: Applicant[] = DEMO.map((d) => applicantFrom(d.id, d.name, d.fixture, d.bureau));
+export const APPLICANTS: Applicant[] = DEMO.map((d) => applicantFrom(d.id, d.name, d.employer, d.fixture, d.bureau));
 
 /** Idempotent: upserts by fixed id, so running it twice leaves the same rows. */
 export async function seed(ds: DataSource): Promise<void> {
@@ -113,6 +120,23 @@ export async function seedDemoCases(ds: DataSource, applications: ApplicationSer
   const paolo: AuthUser = { id: SEED.staff.paolo, name: 'Paolo Tan', role: Role.LOAN_OFFICER };
   const now = Date.now();
   for (const d of DEMO) {
+    // Synthetic placeholder files (a minimal PDF header), one per required document type.
+    const documentIds: string[] = [];
+    for (const req of PRODUCTS[0].requiredDocuments) {
+      const content = Buffer.from(`%PDF-1.4\n% synthetic ${req.type} for ${d.name}\n%%EOF\n`);
+      const doc = await ds.getRepository(DocumentFile).save(
+        ds.getRepository(DocumentFile).create({
+          type: req.type,
+          fileName: `${req.type.toLowerCase()}-${d.name.toLowerCase().replace(/\s+/g, '-')}.pdf`,
+          contentType: 'application/pdf',
+          sizeBytes: content.length,
+          content,
+          uploadedById: paolo.id,
+          applicationId: null,
+        }),
+      );
+      documentIds.push(doc.id);
+    }
     // Backdated at insert time: activity_history is append-only, so it is never updated afterwards.
     const at = d.hoursAgo ? new Date(now - d.hoursAgo * 3_600_000) : undefined;
     await applications.create(
@@ -122,6 +146,7 @@ export async function seedDemoCases(ds: DataSource, applications: ApplicationSer
         amount: d.fixture.application.amountCentavos,
         tenorMonths: d.fixture.application.tenorMonths,
         purpose: d.purpose,
+        documentIds,
       },
       paolo,
       at ? { at } : undefined,

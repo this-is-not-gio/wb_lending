@@ -1,5 +1,5 @@
 import { ApplicationService, CREDIT_BUREAU, DecisionRecord, decide, seedDemoCases } from '@wb-lending/base';
-import { createTestApp, resetCases, SEED, TestCtx, tokenFor, validApplication } from './helpers';
+import { applicationBody, createTestApp, resetCases, SEED, TestCtx, tokenFor } from './helpers';
 
 const TIMEOUT_MS = 300;
 
@@ -9,12 +9,13 @@ describe('automated-decisioning', () => {
   const auth = (t: string) => ({ Authorization: `Bearer ${t}` });
   const pesos = (n: number) => n * 100;
 
-  const create = (applicantId: string, amountPesos: number, tenorMonths: number) =>
-    ctx
-      .http()
-      .post('/applications')
-      .set(auth(officer))
-      .send({ ...validApplication(), applicantId, amount: pesos(amountPesos), tenorMonths });
+  /** Uploads the required documents, then POSTs; keeps the `.expect(status)` chaining the call sites use. */
+  const create = (applicantId: string, amountPesos: number, tenorMonths: number) => ({
+    expect: async (status: number) => {
+      const body = await applicationBody(ctx, officer, { applicantId, amount: pesos(amountPesos), tenorMonths });
+      return ctx.http().post('/applications').set(auth(officer)).send(body).expect(status);
+    },
+  });
   const view = async (id: string, token = officer) =>
     (await ctx.http().get(`/applications/${id}`).set(auth(token)).expect(200)).body;
   const setMode = (mode: string) => ctx.http().put('/simulators/credit-bureau').set(auth(officer)).send({ mode });
@@ -93,7 +94,7 @@ describe('automated-decisioning', () => {
           .http()
           .post('/applications')
           .set(auth(token))
-          .send(validApplication())
+          .send(await applicationBody(failing, token))
           .expect(201);
         expect(res.body.status).toBe('SUBMITTED');
         expect(res.body.decision).toBeNull();

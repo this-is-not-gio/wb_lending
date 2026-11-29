@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { FolderOpen } from 'lucide-react';
-import { getMe, listApplications } from '@/lib/api';
+import { getMe, listApplications, listDrafts } from '@/lib/api';
+import { DraftsList } from './drafts-list';
 import { kpis, parseTab, queueDescription, queueTabs } from '@/lib/queues';
 import { KpiCard } from '@/components/queue/kpi-card';
 import { QueueRow } from '@/components/queue/queue-row';
@@ -16,6 +17,8 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
   const tab = parseTab(tabParam);
   // One unfiltered call, so the tab counts and KPI cards always agree.
   const [me, apps] = await Promise.all([getMe(), listApplications()]);
+  // Drafts are private to the officer who saved them; only a loan officer has any.
+  const drafts = me.role === 'LOAN_OFFICER' ? await listDrafts() : [];
   const lists = queueTabs(apps, me.role);
   const k = kpis(apps);
   const rows = lists[tab];
@@ -34,6 +37,8 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
           ) : undefined
         }
       />
+
+      <DraftsList drafts={drafts} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard label="Breached SLA" value={k.breached} hint="Overdue in their current stage" tone="danger" />

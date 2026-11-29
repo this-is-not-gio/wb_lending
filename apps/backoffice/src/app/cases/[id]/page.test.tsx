@@ -46,15 +46,15 @@ function decision(over: Partial<DecisionRecord> & { applicant?: object; bureau?:
   } as DecisionRecord;
 }
 
-function detail(over: { name: string; status: string; amount: number; tenor: number; decision: DecisionRecord | null; history: HistoryEntry[] }): ApplicationDetail {
+function detail(over: { name: string; status: string; amount: number; tenor: number; decision: DecisionRecord | null; history: HistoryEntry[]; documents?: ApplicationDetail['documents'] }): ApplicationDetail {
   return {
     application: {
       id: 'app1', reference: 'LN-0001', status: over.status, amount: over.amount, tenorMonths: over.tenor, purpose: 'x', createdById: 'u', createdAt: T(1),
       applicant: { id: 'p', fullName: over.name }, product: { id: 'pr', code: 'PL', name: 'Personal loan' },
     },
     applicant: { id: 'p', fullName: over.name, dateOfBirth: '1990-01-01' },
-    product: { id: 'pr', code: 'PL', name: 'Personal loan', minAmountCentavos: 2000000, maxAmountCentavos: 50000000, minTenorMonths: 6, maxTenorMonths: 36, autoApproveLimitCentavos: 30000000, configVersion: 'v6' },
-    decision: over.decision, approvedTerms: null, reviewActions: [], bookingRequest: null, loanAccount: null, schedule: [], disbursement: null, history: over.history,
+    product: { id: 'pr', code: 'PL', name: 'Personal loan', minAmountCentavos: 2000000, maxAmountCentavos: 50000000, minTenorMonths: 6, maxTenorMonths: 36, autoApproveLimitCentavos: 30000000, configVersion: 'v6', requiredDocuments: [] },
+    decision: over.decision, approvedTerms: null, reviewActions: [], bookingRequest: null, loanAccount: null, schedule: [], disbursement: null, history: over.history, documents: over.documents ?? [],
   };
 }
 
@@ -228,12 +228,7 @@ describe('case page: loan request', () => {
   });
 });
 
-describe('case page: documents and activity', () => {
-  it('documents empty state with Phase 2', async () => {
-    const html = await render(maria());
-    expect(html).toContain('No documents yet. Document capture is not part of the MVP.');
-    expect(html).toContain('Phase 2');
-  });
+describe('case page: activity', () => {
   it('lists activity newest first', async () => {
     const html = await render(maria());
     const newest = html.indexOf('Actor 2');
@@ -254,5 +249,29 @@ describe('case page: next action by role', () => {
     const html = await render(joel(), 'APPROVER');
     expect(html).toContain('No action for your role at this stage.');
     expect(html).toMatch(/A loan officer acts next/);
+  });
+});
+
+describe('case page: documents card', () => {
+  const doc = (id: string, type: string, label: string, fileName: string, sizeBytes: number) => ({
+    id, type, label, fileName, sizeBytes, contentType: 'application/pdf', uploadedBy: { id: 'u', name: 'Paolo Tan' }, uploadedAt: T(1),
+  });
+
+  it('Documents listed: each document shows its label, file, size and a download link', async () => {
+    const d = maria();
+    d.documents = [doc('d1', 'GOVERNMENT_ID', 'Government ID', 'id.pdf', 2048), doc('d2', 'PAYSLIP', 'Latest payslip', 'payslip.pdf', 3 * 1024 * 1024)];
+    const html = await render(d);
+    expect(html.match(/data-testid="case-document"/g)).toHaveLength(2);
+    expect(html).toContain('Government ID');
+    expect(html).toContain('id.pdf');
+    expect(html).toContain('2 KB');
+    expect(html).toContain('href="/api/documents/d1"');
+    expect(html).toContain('href="/api/documents/d2"');
+  });
+
+  it('Documents empty state: a case without documents says none were captured and has no Phase 2 label', async () => {
+    const html = await render(maria());
+    expect(html).toContain('No documents were captured for this case.');
+    expect(html).not.toContain('Phase 2');
   });
 });

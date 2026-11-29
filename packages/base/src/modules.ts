@@ -3,3 +3,4 @@ export { ApplicationModule } from './application/application.module';
 export { DecisioningModule } from './decisioning/decisioning.module';
 export { ReviewModule } from './review/review.module';
 export { BookingModule } from './booking/booking.module';
+export { DocumentsModule } from './documents/documents.module';

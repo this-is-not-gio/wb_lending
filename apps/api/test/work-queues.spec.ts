@@ -1,5 +1,5 @@
 import { ApplicationService, seedDemoCases } from '@wb-lending/base';
-import { applicationCount, createTestApp, resetCases, SEED, TestCtx, tokenFor, validApplication } from './helpers';
+import { applicationBody, applicationCount, createTestApp, resetCases, SEED, TestCtx, tokenFor, validApplication } from './helpers';
 
 interface Row {
   id: string;
@@ -29,7 +29,7 @@ describe('work-queues: queue fields in GET /applications', () => {
         .http()
         .post('/applications')
         .set(auth(paolo))
-        .send({ ...validApplication(), applicantId, amount: pesos(amountPesos), tenorMonths })
+        .send(await applicationBody(ctx, paolo, { applicantId, amount: pesos(amountPesos), tenorMonths }))
         .expect(201)
     ).body;
 
@@ -144,11 +144,11 @@ describe('work-queues: backdated demo seed', () => {
       .http()
       .post('/applications')
       .set(auth(paolo))
-      .send({ ...validApplication(), at: '2020-01-01T00:00:00.000Z' });
+      .send({ ...(await applicationBody(ctx, paolo)), at: '2020-01-01T00:00:00.000Z' });
     expect(res.status).toBe(400);
     expect(await applicationCount(ctx.ds)).toBe(0);
 
-    const ok = (await ctx.http().post('/applications').set(auth(paolo)).send(validApplication()).expect(201)).body;
+    const ok = (await ctx.http().post('/applications').set(auth(paolo)).send(await applicationBody(ctx, paolo)).expect(201)).body;
     const [{ created_at }] = await ctx.ds.query('SELECT created_at FROM activity_history WHERE application_id = $1 ORDER BY id LIMIT 1', [ok.id]);
     expect(Date.now() - created_at.getTime()).toBeLessThan(60_000);
   });

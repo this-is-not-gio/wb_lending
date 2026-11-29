@@ -15,6 +15,10 @@ export class Applicant {
   @Column({ name: 'date_of_birth', type: 'date' })
   dateOfBirth: string;
 
+  /** Declared employer (synthetic). Optional: walk-ins and the self-employed may have none. */
+  @Column({ type: 'varchar', length: 200, nullable: true })
+  employer: string | null;
+
   @Column({ name: 'declared_monthly_income_centavos', type: 'bigint', transformer: bigintCentavos })
   declaredMonthlyIncomeCentavos: number;
 

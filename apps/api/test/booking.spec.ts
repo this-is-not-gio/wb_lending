@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 import {
   addMonths, CORE_BANKING, CoreBankingSimulator, DisbursementSimulator, IdempotencyService, manilaToday, STALE_IN_PROGRESS_SECONDS,
 } from '@wb-lending/base';
-import { createTestApp, resetCases, SEED, TestCtx, tokenFor, validApplication } from './helpers';
+import { createApplicationWithDocs, createTestApp, resetCases, SEED, TestCtx, tokenFor } from './helpers';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -22,16 +22,11 @@ describe('loan-booking and core-banking-simulator', () => {
 
   /** F1: Maria, auto-approved. */
   const maria = async () =>
-    (await ctx.http().post('/applications').set(auth(paolo)).send(validApplication()).expect(201)).body.id as string;
+    (await createApplicationWithDocs(ctx, paolo)).body.id as string;
   /** F2: Joel, referred, counter-offer ₱120,000 / 36 approved by Rina. */
   const joel = async () => {
     const id = (
-      await ctx
-        .http()
-        .post('/applications')
-        .set(auth(paolo))
-        .send({ ...validApplication(), applicantId: SEED.applicant.joel, amount: pesos(200_000), tenorMonths: 36 })
-        .expect(201)
+      await createApplicationWithDocs(ctx, paolo, { applicantId: SEED.applicant.joel, amount: pesos(200_000), tenorMonths: 36 })
     ).body.id as string;
     await ctx
       .http()
@@ -132,7 +127,7 @@ describe('loan-booking and core-banking-simulator', () => {
 
     it('Prepare on wrong status', async () => {
       const referred = (
-        await ctx.http().post('/applications').set(auth(paolo)).send({ ...validApplication(), applicantId: SEED.applicant.joel, amount: pesos(200_000), tenorMonths: 36 })
+        await createApplicationWithDocs(ctx, paolo, { applicantId: SEED.applicant.joel, amount: pesos(200_000), tenorMonths: 36 })
       ).body.id;
       const res = await prepare(referred).expect(409);
       expect(res.body).toMatchObject({ status: 409 });
