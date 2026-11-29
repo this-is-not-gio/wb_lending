@@ -1,0 +1,56 @@
+export interface RouteEntry {
+  pattern: string; // exact path, or with a [id] segment
+  group: string;
+  label: string;
+  /** Parent page shown before the detail tail (detail screens only). */
+  parent?: { label: string; href: string };
+  /** True when the last crumb is a per-record value supplied by the page. */
+  detail?: boolean;
+}
+
+/** Single route registry: adding a screen means adding one entry. */
+export const ROUTES: RouteEntry[] = [
+  { pattern: '/cases', group: 'Applications', label: 'All applications' },
+  { pattern: '/cases/new', group: 'Applications', label: 'New application' },
+  {
+    pattern: '/cases/[id]',
+    group: 'Applications',
+    label: 'Application',
+    parent: { label: 'All applications', href: '/cases' },
+    detail: true,
+  },
+];
+
+export interface Crumb {
+  label: string;
+  href?: string;
+  current?: boolean;
+}
+
+export interface Breadcrumb {
+  group: string;
+  items: Crumb[];
+}
+
+function matches(pattern: string, pathname: string): boolean {
+  const p = pattern.split('/');
+  const a = pathname.replace(/\/+$/, '').split('/');
+  return p.length === a.length && p.every((seg, i) => (seg.startsWith('[') ? a[i] !== '' : seg === a[i]));
+}
+
+/** Static routes win over dynamic ones ("/cases/new" before "/cases/[id]"). Unknown → null. */
+export function resolveBreadcrumb(pathname: string, tail?: string): Breadcrumb | null {
+  const sorted = [...ROUTES].sort((x, y) => Number(x.pattern.includes('[')) - Number(y.pattern.includes('[')));
+  const route = sorted.find((r) => matches(r.pattern, pathname));
+  if (!route) return null;
+  if (route.detail && route.parent) {
+    return {
+      group: route.group,
+      items: [
+        { label: route.parent.label, href: route.parent.href },
+        { label: tail ?? route.label, current: true },
+      ],
+    };
+  }
+  return { group: route.group, items: [{ label: route.label, current: true }] };
+}

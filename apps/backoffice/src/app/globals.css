@@ -1,13 +1,62 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:is(.dark *));
+
 @theme {
   --color-accent-50: #eff6ff;
   --color-accent-100: #dbeafe;
   --color-accent-600: #1d4ed8;
   --color-accent-700: #1e40af;
+
+  /* Staff header tokens (staff-header design.md decisions 3, 8, 10) */
+  --color-ink-900: #1f1f2b;
+  --color-ink-800: #2d2d3d;
+  --color-ink-700: #4a4a5e;
+  --color-gold-500: #d88728;
+  --color-gold-700: #9a5a10;
+  --color-slate-050: #f6f7f9;
+  --color-slate-300: #c3c8d2;
+  --color-hairline: rgb(45 45 61 / 0.12);
+  --color-focus: rgb(216 135 40 / 0.4);
+  --breakpoint-search: 520px;
+  --breakpoint-nav: 860px;
+  --breakpoint-bank: 1100px;
 }
 
 body {
   background: #f8fafc;
   color: #0f172a;
+}
+
+:root {
+  --sidebar: hsl(0 0% 98%);
+  --sidebar-foreground: hsl(240 5.3% 26.1%);
+  --sidebar-primary: hsl(240 5.9% 10%);
+  --sidebar-primary-foreground: hsl(0 0% 98%);
+  --sidebar-accent: hsl(240 4.8% 95.9%);
+  --sidebar-accent-foreground: hsl(240 5.9% 10%);
+  --sidebar-border: hsl(220 13% 91%);
+  --sidebar-ring: hsl(217.2 91.2% 59.8%);
+}
+
+.dark {
+  --sidebar: hsl(240 5.9% 10%);
+  --sidebar-foreground: hsl(240 4.8% 95.9%);
+  --sidebar-primary: hsl(224.3 76.3% 48%);
+  --sidebar-primary-foreground: hsl(0 0% 100%);
+  --sidebar-accent: hsl(240 3.7% 15.9%);
+  --sidebar-accent-foreground: hsl(240 4.8% 95.9%);
+  --sidebar-border: hsl(240 3.7% 15.9%);
+  --sidebar-ring: hsl(217.2 91.2% 59.8%);
+}
+
+@theme inline {
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
 }

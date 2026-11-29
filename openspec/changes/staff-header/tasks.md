@@ -8,10 +8,10 @@
 
 ## 2. Frontend foundations (apps/backoffice)
 
-- [ ] 2.1 Add shadcn `sidebar`, `breadcrumb`, `input` (+ `sheet`, `tooltip`, `separator` they depend on); set mobile breakpoint to 860 px — verify: `pnpm --filter @wb-lending/backoffice build`.
-- [ ] 2.2 Add header tokens to `globals.css` `@theme` (ink, gold, slate-050/300, border alphas, focus ring) and custom breakpoints 1100/860/520 — verify: build succeeds, tokens render in the badge.
-- [ ] 2.3 `BANK_NAME` in `lib/config.ts` and pure `bankInitials()` — verify: Vitest for "Initials from name", "One-word name".
-- [ ] 2.4 `lib/routes.ts` registry and `resolveBreadcrumb(pathname, tail?)` — verify: Vitest for "List screen", "Detail screen", "Unknown route".
+- [x] 2.1 Add shadcn `sidebar`, `breadcrumb`, `input` (+ `sheet`, `tooltip`, `separator` they depend on); set mobile breakpoint to 860 px — verify: `pnpm --filter @wb-lending/backoffice build`. _(sidebar/breadcrumb/input via shadcn CLI into components/shadcn (aliased to avoid clash with components/ui.tsx); build passes)_
+- [x] 2.2 Add header tokens to `globals.css` `@theme` (ink, gold, slate-050/300, border alphas, focus ring) and custom breakpoints 1100/860/520 — verify: build succeeds, tokens render in the badge. _(tokens added; badge rendering confirmed in 5.2)_
+- [x] 2.3 `BANK_NAME` in `lib/config.ts` and pure `bankInitials()` — verify: Vitest for "Initials from name", "One-word name".
+- [x] 2.4 `lib/routes.ts` registry and `resolveBreadcrumb(pathname, tail?)` — verify: Vitest for "List screen", "Detail screen", "Unknown route".
 
 ## 3. Header components (apps/backoffice)
 
