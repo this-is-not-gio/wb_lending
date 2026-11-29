@@ -44,7 +44,7 @@ export function AppSidebar({ name, role }: { name: string; role: Role }) {
                     <SidebarMenuButton
                       asChild
                       isActive={active}
-                      className="data-[active=true]:shadow-[inset_3px_0_0_var(--sidebar-primary)]"
+                      className="text-white/55 hover:bg-white/10 hover:text-white data-[active=true]:bg-white data-[active=true]:font-semibold data-[active=true]:text-[#2d2d3d] data-[active=true]:shadow-sm data-[active=true]:hover:bg-white data-[active=true]:hover:text-[#2d2d3d]"
                     >
                       <Link href={item.href} aria-current={active ? 'page' : undefined}>
                         <Icon />
