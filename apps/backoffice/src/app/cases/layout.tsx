@@ -10,9 +10,9 @@ export default async function CasesLayout({ children }: { children: React.ReactN
     <SidebarProvider>
       <AppSidebar name={me.name} role={me.role} />
       <BreadcrumbTailProvider>
-        <SidebarInset>
+        <SidebarInset className="h-svh min-h-0 overflow-hidden">
           <SiteHeader />
-          <main className="mx-auto w-full max-w-6xl px-4 py-8">{children}</main>
+          <main className="min-h-0 w-full flex-1 overflow-y-auto px-4 py-8">{children}</main>
         </SidebarInset>
       </BreadcrumbTailProvider>
     </SidebarProvider>

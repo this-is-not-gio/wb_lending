@@ -35,4 +35,9 @@ export class DocumentFile {
   @Index()
   @Column({ name: 'application_id', type: 'uuid', nullable: true })
   applicationId: string | null;
+
+  /** Set while the document belongs to a saved draft; cleared when the application is created. */
+  @Index()
+  @Column({ name: 'draft_id', type: 'uuid', nullable: true })
+  draftId: string | null;
 }

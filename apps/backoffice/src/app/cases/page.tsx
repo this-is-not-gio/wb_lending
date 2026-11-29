@@ -1,8 +1,9 @@
 import Link from 'next/link';
-import { getMe, listApplications } from '@/lib/api';
+import { getMe, listApplications, listDrafts } from '@/lib/api';
 import { STATUSES } from '@/lib/config';
 import { formatCentavos } from '@/lib/money';
 import { Select } from '@/components/legacy';
+import { DraftsList } from './drafts-list';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Mono, PageHeader } from '@/components/typography';
@@ -11,10 +12,12 @@ import { statusMeta } from '@/lib/status';
 export default async function CasesPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const { status } = await searchParams;
   const [me, apps] = await Promise.all([getMe(), listApplications(status || undefined)]);
+  // Drafts are private to the officer who saved them; only a loan officer has any.
+  const drafts = me.role === 'LOAN_OFFICER' ? await listDrafts() : [];
   const sorted = [...apps].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-6xl space-y-6">
       <PageHeader
         className="mb-0"
         title="Cases"
@@ -36,6 +39,8 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
           </>
         }
       />
+
+      <DraftsList drafts={drafts} />
 
       <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
         <table className="min-w-full text-sm">

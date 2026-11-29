@@ -9,9 +9,13 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
 const uploadDocument = vi.fn();
 const createApplication = vi.fn();
+const createApplicant = vi.fn();
+const saveDraft = vi.fn();
 vi.mock('../../actions', () => ({
   uploadDocument: (fd: FormData) => uploadDocument(fd),
-  createApplication: (p: unknown) => createApplication(p),
+  createApplicant: (p: unknown) => createApplicant(p),
+  createApplication: (...a: unknown[]) => createApplication(...a),
+  saveDraft: (...a: unknown[]) => saveDraft(...a),
 }));
 
 import { NewApplicationForm } from './form';
@@ -35,15 +39,32 @@ const PL: Product = {
 const ID_ONLY: Product = { ...PL, id: 'p-id', code: 'ID', name: 'ID-only loan', requiredDocuments: [PL.requiredDocuments[0]] };
 const PAYSLIP_ONLY: Product = { ...PL, id: 'p-ps', code: 'PS', name: 'Payslip-only loan', requiredDocuments: [PL.requiredDocuments[1]] };
 
-const applicants = [{ id: 'a1', fullName: 'Maria Santos' }];
+const applicants = [
+  { id: 'a1', fullName: 'Maria Santos', dateOfBirth: '1992-03-10', employer: 'Lumen Health Systems', declaredMonthlyIncomeCentavos: 8000000, monthlyObligationsCentavos: 500000, yearsAsCustomer: 6 },
+];
 
 afterEach(() => {
   cleanup();
   push.mockReset();
   uploadDocument.mockReset();
   createApplication.mockReset();
+  createApplicant.mockReset();
+  saveDraft.mockReset();
 });
 
+const OPTION_NAMES: Record<string, string> = {
+  a1: 'Maria Santos', '': 'New customer', 'p-pl': 'Personal loan (PL)', 'p-id': 'ID-only loan (ID)', 'p-ps': 'Payslip-only loan (PS)', 'x1': 'No Amounts',
+};
+/** Choose an option in a shadcn Select: open the trigger, click the option. */
+async function pick(user: ReturnType<typeof userEvent.setup>, label: string, value: string) {
+  await user.click(screen.getByRole('combobox', { name: label }));
+  await user.click(await screen.findByRole('option', { name: OPTION_NAMES[value] }));
+}
+const agree = async (user: ReturnType<typeof userEvent.setup>) => {
+  for (const n of ['Credit bureau check', 'Data processing (Data Privacy Act)', 'Terms and conditions v3.2']) {
+    await user.click(screen.getByRole('checkbox', { name: n }));
+  }
+};
 const submit = () => screen.getByRole('button', { name: /^Submit application$|^Submitting…$/ }) as HTMLButtonElement;
 const pdf = (name: string) => new File(['%PDF-1.4'], name, { type: 'application/pdf' });
 const okUpload = (type: string, id: string, fileName: string) =>
@@ -56,23 +77,53 @@ function setup(products: Product[] = [PL]) {
 }
 
 describe('new application page', () => {
-  it('lays out Customer and Loan request, then Required documents and Submit, with no consent card', () => {
+  it('lays out Customer, Loan request and Required documents on the left, Consent and Submit on the right', () => {
     setup();
-    for (const t of ['Customer', 'Loan request', 'Required documents', 'Submit']) {
+    for (const t of ['Customer', 'Loan request', 'Required documents', 'Consent', 'Submit']) {
       expect(screen.getByText(t, { selector: '[data-slot="card-title"]' })).toBeTruthy();
     }
-    expect(screen.queryByText(/consent/i)).toBeNull();
   });
 
-  it('no product selected: hint shown and Submit disabled', () => {
+  it('shows the prototype consent card and blocks submitting until all three are ticked', async () => {
+    createApplication.mockResolvedValue({ ok: true, id: 'app-1' });
+    uploadDocument.mockImplementation(async (fd: FormData) => {
+      const type = fd.get('type') as string;
+      return okUpload(type, `doc-${type}`, (fd.get('file') as File).name);
+    });
+    const user = setup();
+    expect(screen.getByText('Captured on the customer’s behalf; signed consent form uploaded.')).toBeTruthy();
+    await pick(user, 'Existing customer (from core)', 'a1');
+    await pick(user, 'Product', 'p-pl');
+    await user.type(screen.getByLabelText('Amount (₱)'), '150000');
+    await user.type(screen.getByLabelText('Tenor (months)'), '24');
+    await user.type(screen.getByLabelText('Purpose'), 'Home renovation');
+    await user.upload(screen.getByLabelText('Government ID file'), pdf('id.pdf'));
+    await user.upload(screen.getByLabelText('Payslip (latest month) file'), pdf('payslip.pdf'));
+    await waitFor(() => expect(submit().disabled).toBe(false));
+
+    await user.click(screen.getByRole('checkbox', { name: 'Credit bureau check' }));
+    await user.click(submit());
+    expect(await screen.findByText('All three consents are required before submitting.')).toBeTruthy();
+    expect(createApplication).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Data processing (Data Privacy Act)' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Terms and conditions v3.2' }));
+    expect(screen.queryByText('All three consents are required before submitting.')).toBeNull();
+    await user.click(submit());
+    await waitFor(() => expect(createApplication).toHaveBeenCalledTimes(1));
+  });
+
+  it('no product selected: empty state asks to pick a product first and Submit is disabled', () => {
     setup();
-    expect(screen.getByText('Choose a product to see the documents it needs.')).toBeTruthy();
+    const empty = screen.getByTestId('documents-empty');
+    expect(empty.textContent).toMatch(/Pick a loan product first.*documents it needs/);
+    expect(empty.querySelector('svg')).toBeTruthy();
     expect(submit().disabled).toBe(true);
   });
 
   it('selecting PL lists both documents with an upload action', async () => {
     const user = setup();
-    await user.selectOptions(screen.getByLabelText('Product'), 'p-pl');
+    await pick(user, 'Product', 'p-pl');
     expect(screen.getByText('Government ID')).toBeTruthy();
     expect(screen.getByText('Payslip (latest month)')).toBeTruthy();
     expect(screen.getAllByRole('button', { name: 'Upload' })).toHaveLength(2);
@@ -85,8 +136,8 @@ describe('new application page', () => {
     });
     createApplication.mockResolvedValue({ ok: true, id: 'app-1' });
     const user = setup();
-    await user.selectOptions(screen.getByLabelText('Applicant'), 'a1');
-    await user.selectOptions(screen.getByLabelText('Product'), 'p-pl');
+    await pick(user, 'Existing customer (from core)', 'a1');
+    await pick(user, 'Product', 'p-pl');
     await user.type(screen.getByLabelText('Amount (₱)'), '150000');
     await user.type(screen.getByLabelText('Tenor (months)'), '24');
     await user.type(screen.getByLabelText('Purpose'), 'Home renovation');
@@ -95,6 +146,7 @@ describe('new application page', () => {
     await waitFor(() => expect(screen.getByText(/id\.pdf/)).toBeTruthy());
     expect(submit().disabled).toBe(true);
     await user.upload(screen.getByLabelText('Payslip (latest month) file'), pdf('payslip.pdf'));
+    await agree(user);
     await waitFor(() => expect(submit().disabled).toBe(false));
 
     await user.click(submit());
@@ -116,7 +168,7 @@ describe('new application page', () => {
       problem: { status: 422, title: 'Unprocessable Content', detail: 'Only PDF, JPG or PNG files are accepted.' },
     });
     const user = setup();
-    await user.selectOptions(screen.getByLabelText('Product'), 'p-pl');
+    await pick(user, 'Product', 'p-pl');
     await user.upload(screen.getByLabelText('Payslip (latest month) file'), pdf('payslip.pdf'));
     const row = await screen.findByTestId('doc-row-PAYSLIP');
     await waitFor(() => expect(row.textContent).toContain('Only PDF, JPG or PNG files are accepted.'));
@@ -126,7 +178,7 @@ describe('new application page', () => {
 
   it('a 12 MB file is refused in the browser without calling the action', async () => {
     const user = setup();
-    await user.selectOptions(screen.getByLabelText('Product'), 'p-pl');
+    await pick(user, 'Product', 'p-pl');
     const big = pdf('big.pdf');
     Object.defineProperty(big, 'size', { value: 12 * 1024 * 1024 });
     await user.upload(screen.getByLabelText('Payslip (latest month) file'), big);
@@ -141,18 +193,230 @@ describe('new application page', () => {
       return okUpload(type, `doc-${type}`, (fd.get('file') as File).name);
     });
     const user = setup([PL, ID_ONLY, PAYSLIP_ONLY]);
-    await user.selectOptions(screen.getByLabelText('Product'), 'p-pl');
+    await pick(user, 'Product', 'p-pl');
     await user.upload(screen.getByLabelText('Government ID file'), pdf('id.pdf'));
     await user.upload(screen.getByLabelText('Payslip (latest month) file'), pdf('payslip.pdf'));
+    await agree(user);
     await waitFor(() => expect(submit().disabled).toBe(false));
 
-    await user.selectOptions(screen.getByLabelText('Product'), 'p-ps');
+    await pick(user, 'Product', 'p-ps');
     expect(screen.queryByText('Government ID')).toBeNull();
     expect(screen.getByTestId('doc-row-PAYSLIP').textContent).toContain('payslip.pdf');
 
     // Back to a product that needs the ID again: the dropped upload is gone.
-    await user.selectOptions(screen.getByLabelText('Product'), 'p-id');
+    await pick(user, 'Product', 'p-id');
     expect(screen.getByTestId('doc-row-GOVERNMENT_ID').textContent).toContain('Not uploaded');
     expect(submit().disabled).toBe(true);
+  });
+
+  describe('customer card', () => {
+    it('does not crash when core sends no usable amounts for a customer', async () => {
+      const user = userEvent.setup();
+      const bad = [{ id: 'x1', fullName: 'No Amounts', dateOfBirth: '1990-01-01', employer: null, yearsAsCustomer: 1 }] as unknown as typeof applicants;
+      render(<NewApplicationForm applicants={bad} products={[PL]} />);
+      await pick(user, 'Existing customer (from core)', 'x1');
+      expect((screen.getByLabelText('Full name') as HTMLInputElement).value).toBe('No Amounts');
+      expect((screen.getByLabelText('Declared monthly income (₱)') as HTMLInputElement).value).toBe('');
+    });
+
+    const uploadBoth = async (user: ReturnType<typeof userEvent.setup>) => {
+      uploadDocument.mockImplementation(async (fd: FormData) => {
+        const type = fd.get('type') as string;
+        return okUpload(type, `doc-${type}`, (fd.get('file') as File).name);
+      });
+      await user.upload(screen.getByLabelText('Government ID file'), pdf('id.pdf'));
+      await user.upload(screen.getByLabelText('Payslip (latest month) file'), pdf('payslip.pdf'));
+      await agree(user);
+      await waitFor(() => expect(submit().disabled).toBe(false));
+    };
+    const fillLoan = async (user: ReturnType<typeof userEvent.setup>) => {
+      await pick(user, 'Product', 'p-pl');
+      await user.type(screen.getByLabelText('Amount (₱)'), '150000');
+      await user.type(screen.getByLabelText('Tenor (months)'), '24');
+      await user.type(screen.getByLabelText('Purpose'), 'Home renovation');
+    };
+    const fillNewCustomer = async (user: ReturnType<typeof userEvent.setup>, obligations = '0') => {
+      await user.type(screen.getByLabelText('Full name'), ' Liza Navarro ');
+      await user.type(screen.getByLabelText('Date of birth'), '1992-04-18');
+      await user.type(screen.getByLabelText('Employer'), ' Meridian Logistics Inc. ');
+      await user.type(screen.getByLabelText('Declared monthly income (₱)'), '85000');
+      await user.type(screen.getByLabelText('Monthly obligations (₱)'), obligations);
+    };
+    const input = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
+
+    it('defaults to New customer with editable, empty details', () => {
+      setup();
+      expect(screen.getByRole('combobox', { name: 'Existing customer (from core)' }).textContent).toContain('New customer');
+            for (const l of ['Full name', 'Date of birth', 'Declared monthly income (₱)', 'Monthly obligations (₱)']) {
+        expect(input(l).value).toBe('');
+        expect(input(l).readOnly).toBe(false);
+      }
+    });
+
+    it('selecting an existing customer prefills their details read-only, and New customer clears them', async () => {
+      const user = setup();
+      await pick(user, 'Existing customer (from core)', 'a1');
+      expect(input('Full name').value).toBe('Maria Santos');
+      expect(input('Date of birth').value).toBe('1992-03-10');
+      expect(input('Employer').value).toBe('Lumen Health Systems');
+      expect(input('Declared monthly income (₱)').value).toBe('80000.00');
+      expect(input('Monthly obligations (₱)').value).toBe('5000.00');
+      expect(input('Full name').readOnly).toBe(true);
+      expect(input('Employer').readOnly).toBe(true);
+      expect(screen.getByTestId('core-line').textContent).toContain('Customer for 6 years');
+
+      await pick(user, 'Existing customer (from core)', '');
+      expect(input('Full name').value).toBe('');
+      expect(input('Employer').value).toBe('');
+      expect(input('Employer').readOnly).toBe(false);
+      expect(input('Full name').readOnly).toBe(false);
+      expect(screen.queryByTestId('core-line')).toBeNull();
+    });
+
+    it('an existing customer is not registered again', async () => {
+      createApplication.mockResolvedValue({ ok: true, id: 'app-1' });
+      const user = setup();
+      await pick(user, 'Existing customer (from core)', 'a1');
+      await fillLoan(user);
+      await uploadBoth(user);
+      await user.click(submit());
+      await waitFor(() => expect(createApplication).toHaveBeenCalledTimes(1));
+      expect(createApplicant).not.toHaveBeenCalled();
+      expect(createApplication.mock.calls[0][0].applicantId).toBe('a1');
+    });
+
+    it('a new customer must fill in their details before anything is sent', async () => {
+      const user = setup();
+      await fillLoan(user);
+      await uploadBoth(user);
+      await user.click(submit());
+      expect(await screen.findByText('Enter the customer’s full name')).toBeTruthy();
+      expect(screen.getByText('Enter a valid date of birth in the past')).toBeTruthy();
+      expect(screen.getByText('Enter the monthly income in pesos (up to 2 decimals)')).toBeTruthy();
+      expect(createApplicant).not.toHaveBeenCalled();
+      expect(createApplication).not.toHaveBeenCalled();
+    });
+
+    it('a new customer is registered in centavos, then the application is created for them', async () => {
+      createApplicant.mockResolvedValue({ ok: true, id: 'new-1' });
+      createApplication.mockResolvedValue({ ok: true, id: 'app-2' });
+      const user = setup();
+      await fillNewCustomer(user, '9000.50');
+      await fillLoan(user);
+      await uploadBoth(user);
+      await user.click(submit());
+      await waitFor(() => expect(createApplication).toHaveBeenCalledTimes(1));
+      expect(createApplicant).toHaveBeenCalledWith({
+        fullName: 'Liza Navarro',
+        dateOfBirth: '1992-04-18',
+        employer: 'Meridian Logistics Inc.',
+        declaredMonthlyIncome: 8500000,
+        monthlyObligations: 900050,
+      });
+      expect(createApplication.mock.calls[0][0].applicantId).toBe('new-1');
+      await waitFor(() => expect(push).toHaveBeenCalledWith('/cases/app-2'));
+    });
+
+    it('has Submit, Save for later and Cancel in the Submit card, in that order', () => {
+      setup();
+      const card = screen.getByText('Submit', { selector: '[data-slot="card-title"]' }).closest('[data-slot="card"]') as HTMLElement;
+      const names = Array.from(card.querySelectorAll('button')).map((b) => b.textContent);
+      expect(names).toEqual(['Submit application', 'Save for later', 'Cancel']);
+    });
+
+    it('Save for later registers a new customer, saves what is filled in and goes to the cases list', async () => {
+      createApplicant.mockResolvedValue({ ok: true, id: 'new-1' });
+      saveDraft.mockResolvedValue({ ok: true, id: 'draft-1' });
+      const user = setup();
+      await fillNewCustomer(user);
+      await pick(user, 'Product', 'p-pl');
+      await user.type(screen.getByLabelText('Amount (₱)'), '150000');
+      await user.click(screen.getByRole('button', { name: 'Save for later' }));
+      await waitFor(() => expect(saveDraft).toHaveBeenCalledTimes(1));
+      expect(createApplicant).toHaveBeenCalledTimes(1);
+      expect(saveDraft.mock.calls[0][0]).toEqual({ applicantId: 'new-1', productId: 'p-pl', amount: 15000000, documentIds: [] });
+      expect(saveDraft.mock.calls[0][1]).toBeUndefined();
+      expect(createApplication).not.toHaveBeenCalled();
+      await waitFor(() => expect(push).toHaveBeenCalledWith('/cases'));
+    });
+
+    it('Save for later with an existing customer needs nothing else', async () => {
+      saveDraft.mockResolvedValue({ ok: true, id: 'draft-1' });
+      const user = setup();
+      await pick(user, 'Existing customer (from core)', 'a1');
+      await user.click(screen.getByRole('button', { name: 'Save for later' }));
+      await waitFor(() => expect(saveDraft).toHaveBeenCalledWith({ applicantId: 'a1', documentIds: [] }, undefined));
+      expect(createApplicant).not.toHaveBeenCalled();
+    });
+
+    it('Save for later without a customer shows the customer errors and saves nothing', async () => {
+      const user = setup();
+      await user.click(screen.getByRole('button', { name: 'Save for later' }));
+      expect(await screen.findByText('Enter the customer’s full name')).toBeTruthy();
+      expect(createApplicant).not.toHaveBeenCalled();
+      expect(saveDraft).not.toHaveBeenCalled();
+      expect(push).not.toHaveBeenCalled();
+    });
+
+    it('a draft reopens with its fields and documents, and Submit sends it from the draft', async () => {
+      createApplication.mockResolvedValue({ ok: true, id: 'app-9' });
+      const draft = {
+        id: 'draft-7',
+        applicant: { id: 'a1', fullName: 'Maria Santos' },
+        product: { id: 'p-pl', code: 'PL', name: 'Personal loan' },
+        amount: 15000000,
+        tenorMonths: 24,
+        purpose: 'Home renovation',
+        createdAt: '2026-11-29T00:00:00Z',
+        updatedAt: '2026-11-29T00:00:00Z',
+        documents: [
+          { id: 'doc-GOVERNMENT_ID', type: 'GOVERNMENT_ID', label: 'Government ID', fileName: 'id.pdf', sizeBytes: 2048, contentType: 'application/pdf' },
+          { id: 'doc-PAYSLIP', type: 'PAYSLIP', label: 'Payslip (latest month)', fileName: 'payslip.pdf', sizeBytes: 2048, contentType: 'application/pdf' },
+        ],
+      };
+      const user = userEvent.setup();
+      render(<NewApplicationForm applicants={applicants} products={[PL]} draft={draft} />);
+      expect(screen.getByRole('combobox', { name: 'Existing customer (from core)' }).textContent).toContain('Maria Santos');
+      expect(screen.getByRole('combobox', { name: 'Product' }).textContent).toContain('Personal loan');
+      expect(input('Amount (₱)').value).toBe('150000.00');
+      expect(input('Tenor (months)').value).toBe('24');
+      expect(input('Purpose').value).toBe('Home renovation');
+      expect(screen.getAllByText(/id\.pdf/).length).toBeGreaterThan(0);
+      await agree(user);
+      await waitFor(() => expect(submit().disabled).toBe(false));
+      await user.click(submit());
+      await waitFor(() => expect(createApplication).toHaveBeenCalledTimes(1));
+      expect(createApplication.mock.calls[0][1]).toBe('draft-7');
+      expect(createApplication.mock.calls[0][0]).toMatchObject({ applicantId: 'a1', productId: 'p-pl', amount: 15000000, tenorMonths: 24, documentIds: ['doc-GOVERNMENT_ID', 'doc-PAYSLIP'] });
+      await waitFor(() => expect(push).toHaveBeenCalledWith('/cases/app-9'));
+    });
+
+    it('a failed submit does not register the same customer twice on retry', async () => {
+      createApplicant.mockResolvedValue({ ok: true, id: 'new-1' });
+      createApplication
+        .mockResolvedValueOnce({ ok: false, problem: { status: 422, title: 'Unprocessable Content', detail: 'Amount is above the limit' } })
+        .mockResolvedValueOnce({ ok: true, id: 'app-3' });
+      const user = setup();
+      await fillNewCustomer(user);
+      await fillLoan(user);
+      await uploadBoth(user);
+      await user.click(submit());
+      await screen.findByText(/Amount is above the limit/);
+      await user.click(submit());
+      await waitFor(() => expect(createApplication).toHaveBeenCalledTimes(2));
+      expect(createApplicant).toHaveBeenCalledTimes(1);
+      expect(createApplication.mock.calls[1][0].applicantId).toBe('new-1');
+    });
+
+    it('shows the API problem when registering the customer fails, and creates no application', async () => {
+      createApplicant.mockResolvedValue({ ok: false, problem: { status: 403, title: 'Forbidden', detail: 'Role not allowed' } });
+      const user = setup();
+      await fillNewCustomer(user);
+      await fillLoan(user);
+      await uploadBoth(user);
+      await user.click(submit());
+      expect(await screen.findByText(/Role not allowed/)).toBeTruthy();
+      expect(createApplication).not.toHaveBeenCalled();
+    });
   });
 });

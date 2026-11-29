@@ -67,11 +67,12 @@ export const PRODUCTS: Product[] = [
  * Synthetic people only. Each applicant's facts come from its decision-engine fixture (design D9),
  * so the engine unit tests and the seeded demo scores share one source of truth.
  */
-function applicantFrom(id: string, fullName: string, input: DecisionInput, bureauFile: BureauFile): Applicant {
+function applicantFrom(id: string, fullName: string, employer: string, input: DecisionInput, bureauFile: BureauFile): Applicant {
   const f = input.applicant;
   return {
     id,
     fullName,
+    employer,
     dateOfBirth: f.dateOfBirth,
     declaredMonthlyIncomeCentavos: f.declaredMonthlyIncomeCentavos,
     verifiedMonthlyIncomeCentavos: f.verifiedMonthlyIncomeCentavos,
@@ -87,15 +88,15 @@ function applicantFrom(id: string, fullName: string, input: DecisionInput, burea
 
 /** Demo cases in display order: applicant id, input fixture (amount, tenor, facts), bureau file. */
 const DEMO = [
-  { id: SEED.applicant.maria, name: 'Maria Santos', fixture: F1_MARIA, bureau: 'FULL' as const, purpose: 'Home renovation' },
-  { id: SEED.applicant.joel, name: 'Joel Reyes', fixture: F2_JOEL, bureau: 'THIN' as const, purpose: 'Small business inventory' },
-  { id: SEED.applicant.sanctions, name: 'Carlos Mendoza', fixture: F6_SANCTIONS, bureau: 'FULL' as const, purpose: 'Personal expenses' },
-  { id: SEED.applicant.highDti, name: 'Ana Villanueva', fixture: HIGH_DTI, bureau: 'FULL' as const, purpose: 'Debt consolidation' },
-  { id: SEED.applicant.greyZone, name: 'Ramon Cruz', fixture: GREY_ZONE, bureau: 'FULL' as const, purpose: 'Medical expenses' },
-  { id: SEED.applicant.aboveLimit, name: 'Liza Fernandez', fixture: ABOVE_LIMIT, bureau: 'FULL' as const, purpose: 'Home extension' },
+  { id: SEED.applicant.maria, name: 'Maria Santos', employer: 'Lumen Health Systems', fixture: F1_MARIA, bureau: 'FULL' as const, purpose: 'Home renovation' },
+  { id: SEED.applicant.joel, name: 'Joel Reyes', employer: 'Brightline BPO Services', fixture: F2_JOEL, bureau: 'THIN' as const, purpose: 'Small business inventory' },
+  { id: SEED.applicant.sanctions, name: 'Carlos Mendoza', employer: 'Undisclosed trading company', fixture: F6_SANCTIONS, bureau: 'FULL' as const, purpose: 'Personal expenses' },
+  { id: SEED.applicant.highDti, name: 'Ana Villanueva', employer: 'Sierra Telecom', fixture: HIGH_DTI, bureau: 'FULL' as const, purpose: 'Debt consolidation' },
+  { id: SEED.applicant.greyZone, name: 'Ramon Cruz', employer: 'Gomez Hardware (owner)', fixture: GREY_ZONE, bureau: 'FULL' as const, purpose: 'Medical expenses' },
+  { id: SEED.applicant.aboveLimit, name: 'Liza Fernandez', employer: 'Self-employed (architecture studio)', fixture: ABOVE_LIMIT, bureau: 'FULL' as const, purpose: 'Home extension' },
 ];
 
-export const APPLICANTS: Applicant[] = DEMO.map((d) => applicantFrom(d.id, d.name, d.fixture, d.bureau));
+export const APPLICANTS: Applicant[] = DEMO.map((d) => applicantFrom(d.id, d.name, d.employer, d.fixture, d.bureau));
 
 /** Idempotent: upserts by fixed id, so running it twice leaves the same rows. */
 export async function seed(ds: DataSource): Promise<void> {

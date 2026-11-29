@@ -35,7 +35,10 @@ describe('loan-application', () => {
     const names = res.body.map((a: { fullName: string }) => a.fullName);
     expect(names).toEqual(expect.arrayContaining(['Maria Santos', 'Joel Reyes']));
     expect(res.body).toHaveLength(6);
-    expect(Object.keys(res.body[0]).sort()).toEqual(['fullName', 'id']);
+    // Prefill fields only; never sanctions, default, bureau or verified income.
+    expect(Object.keys(res.body[0]).sort()).toEqual(
+      ['dateOfBirth', 'declaredMonthlyIncomeCentavos', 'employer', 'fullName', 'id', 'monthlyObligationsCentavos', 'yearsAsCustomer'],
+    );
   });
 
   it('Valid application is created', async () => {

@@ -29,10 +29,37 @@ export interface UploadedDocument {
   contentType: string;
 }
 
+/** A saved, partly filled application (GET /applications/drafts). */
+export interface DraftSummary {
+  id: string;
+  applicant: { id: string; fullName: string };
+  product: { id: string; code: string; name: string } | null;
+  amount: number | null;
+  tenorMonths: number | null;
+  purpose: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DraftDetail extends DraftSummary {
+  documents: Array<UploadedDocument & { label: string }>;
+}
+
 export interface DocumentView extends UploadedDocument {
   label: string;
   uploadedBy: { id: string; name: string | null };
   uploadedAt: string;
+}
+
+/** A customer in the picker: only what prefills the customer card. */
+export interface ApplicantOption {
+  id: string;
+  fullName: string;
+  dateOfBirth: string;
+  employer: string | null;
+  declaredMonthlyIncomeCentavos: number;
+  monthlyObligationsCentavos: number;
+  yearsAsCustomer: number;
 }
 
 export interface Applicant {

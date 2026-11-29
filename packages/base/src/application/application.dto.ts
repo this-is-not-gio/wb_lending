@@ -59,3 +59,41 @@ export class ListApplicationsQuery {
   @Max(50)
   limit?: number;
 }
+
+/** A partly filled application. Only the customer is required; the rest is checked in full at submission. */
+export class SaveDraftDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  applicantId: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  productId?: string;
+
+  @ApiPropertyOptional({ description: 'Loan amount in integer centavos', example: 15000000 })
+  @IsOptional()
+  @IsInt()
+  @IsPositive()
+  amount?: number;
+
+  @ApiPropertyOptional({ example: 24 })
+  @IsOptional()
+  @IsInt()
+  @IsPositive()
+  tenorMonths?: number;
+
+  @ApiPropertyOptional({ example: 'Home renovation' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  purpose?: string;
+
+  @ApiPropertyOptional({ type: [String], description: 'Uploaded documents to keep with the draft' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ArrayUnique()
+  @IsUUID('4', { each: true })
+  documentIds?: string[];
+}

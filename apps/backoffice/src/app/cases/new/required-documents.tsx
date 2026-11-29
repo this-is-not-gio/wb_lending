@@ -1,5 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
+import { FileText } from 'lucide-react';
 import { uploadDocument } from '../../actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -116,12 +117,20 @@ export function RequiredDocuments({
 }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Required documents</CardTitle>
+      <CardHeader className="gap-0 border-b">
+        <CardTitle className="text-sm font-semibold">Required documents</CardTitle>
       </CardHeader>
       <CardContent>
         {required === null ? (
-          <p className="text-sm text-muted-foreground">Choose a product to see the documents it needs.</p>
+          <div className="flex flex-col items-center gap-3 py-6 text-center" data-testid="documents-empty">
+            <span aria-hidden className="grid size-[42px] place-items-center rounded-[12px] border border-hairline bg-secondary text-foreground">
+              <FileText className="size-5" strokeWidth={1.8} />
+            </span>
+            <div className="space-y-1">
+              <h3 className="text-sm font-semibold">Pick a loan product first</h3>
+              <p className="max-w-xs text-xs text-muted-foreground">The documents it needs will show up here.</p>
+            </div>
+          </div>
         ) : required.length === 0 ? (
           <p className="text-sm text-muted-foreground">This product needs no documents.</p>
         ) : (

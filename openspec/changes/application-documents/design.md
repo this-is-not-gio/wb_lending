@@ -12,8 +12,8 @@
 
 **Non-Goals:**
 - OCR, income extraction, mismatch checks, virus scanning, e-sign.
-- Consent capture (not on the page; the prototype's consent card is replaced).
-- New applicant fields (age, employer, income, obligations), indicative repayment, Save draft.
+- Consent capture in the backend (the page's Consent card is a browser-side confirmation; it is not sent or stored).
+- Indicative repayment. (Applicant registration, the employer field and Save draft were added later by `application-drafts`.)
 - Cleaning up uploaded documents that are never attached (noted as a risk).
 - Configuring required documents in an admin screen (they are product data; the paused C1 product-config change can expose them later).
 
@@ -29,7 +29,7 @@
 9. **Backoffice upload path:** a server action `uploadDocument(formData)` in `app/actions.ts` forwards the `FormData` to `POST /documents` through a new `apiUpload` helper in `lib/api.ts` that does not set `Content-Type` (so fetch writes the multipart boundary). `next.config.ts` sets `experimental.serverActions.bodySizeLimit = '11mb'`. Download links point at a route handler `app/api/documents/[id]/route.ts` that forwards the session token and streams the response (the browser has no bearer token).
 10. **Page layout (`cases/new`):** `lg:grid-cols-[minmax(0,1fr)_380px]`, shadcn `Card`s.
     - Left: **Customer** card (applicant select), **Loan request** card (product select with its range hint, amount and tenor side by side, purpose).
-    - Right: **Required documents** card. No product chosen: muted text "Choose a product to see the documents it needs." Otherwise one row per `product.requiredDocuments`: label; state "Not uploaded" / "Uploading…" / file name + size with Replace and Remove; a hidden `<input type="file" accept="application/pdf,image/jpeg,image/png">` behind an Upload button. Client check before sending: type in the accept list and size ≤ 10 MB, with an inline error; backend errors (problem detail) show on the row. Changing product clears uploads whose type the new product does not need.
+    - Layout as built: Customer, Loan request, then **Required documents** card on the left; Consent then Submit on the right. Required documents card: No product chosen: muted text "Choose a product to see the documents it needs." Otherwise one row per `product.requiredDocuments`: label; state "Not uploaded" / "Uploading…" / file name + size with Replace and Remove; a hidden `<input type="file" accept="application/pdf,image/jpeg,image/png">` behind an Upload button. Client check before sending: type in the accept list and size ≤ 10 MB, with an inline error; backend errors (problem detail) show on the row. Changing product clears uploads whose type the new product does not need.
     - Then **Submit** card: "Submitting runs the checks and the automated decision. Most cases decide in under a minute.", Submit application (primary, disabled until the form is valid and every required document is uploaded) and Cancel.
     - The zod schema gains `documentIds` (built from uploaded rows); `toCreatePayload` passes them.
 11. **Case page Documents card:** after `case-view` merges, `components/case/documents-card.tsx` renders the list (label, file name, size in KB/MB, uploaded time, "Download" link to the route handler) and "No documents were captured for this case." when empty, removing the "Phase 2" label.

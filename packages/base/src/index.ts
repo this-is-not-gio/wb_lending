@@ -13,8 +13,11 @@ import { BookingRequest, DisbursementRecord, IdempotencyRecord, InstallmentRow, 
 
 import { ApplicationDocuments1764700000000 } from './migrations/1764700000000-ApplicationDocuments';
 import { DocumentFile } from './documents/document.entity';
+import { ApplicantEmployer1764800000000 } from './migrations/1764800000000-ApplicantEmployer';
+import { ApplicationDrafts1764900000000 } from './migrations/1764900000000-ApplicationDrafts';
+import { ApplicationDraft } from './application/draft.entity';
 
-export { DocumentFile };
+export { DocumentFile, ApplicationDraft };
 export * from './documents/document-type';
 export { Staff, Product, Applicant, Application, ActivityHistory, DecisionRecord, ReviewAction };
 export { BookingRequest, LoanAccount, InstallmentRow, DisbursementRecord, IdempotencyRecord };
@@ -40,6 +43,6 @@ export * from './seed/seed';
 
 /** Later changes append their entities and migrations here. */
 export const ENTITIES = [Staff, Product, Applicant, Application, ActivityHistory, DecisionRecord, ReviewAction,
-  BookingRequest, LoanAccount, InstallmentRow, DisbursementRecord, IdempotencyRecord, DocumentFile];
+  BookingRequest, LoanAccount, InstallmentRow, DisbursementRecord, IdempotencyRecord, DocumentFile, ApplicationDraft];
 export const MIGRATIONS = [Foundation1764300000000, Decisioning1764400000000, ReviewApproval1764500000000, Booking1764600000000,
-  ApplicationDocuments1764700000000];
+  ApplicationDocuments1764700000000, ApplicantEmployer1764800000000, ApplicationDrafts1764900000000];

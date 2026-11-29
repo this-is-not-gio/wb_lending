@@ -6,7 +6,13 @@ import type { Product } from './types';
 export function buildApplicationSchema(products: Pick<Product, 'id' | 'minAmountCentavos' | 'maxAmountCentavos' | 'minTenorMonths' | 'maxTenorMonths'>[] = []) {
   return z
     .object({
-      applicantId: z.string().min(1, 'Select an applicant'),
+      /** '' means a new customer: the details below are registered first. */
+      applicantId: z.string(),
+      fullName: z.string().trim().max(200),
+      dateOfBirth: z.string().trim(),
+      employer: z.string().trim().max(200, 'Employer is too long'),
+      incomePesos: z.string().trim(),
+      obligationsPesos: z.string().trim(),
       productId: z.string().min(1, 'Select a product'),
       amountPesos: z
         .string()
@@ -22,6 +28,18 @@ export function buildApplicationSchema(products: Pick<Product, 'id' | 'minAmount
       documentIds: z.array(z.string().min(1)).min(1, 'Upload the required documents').max(10),
     })
     .superRefine((v, ctx) => {
+      if (!v.applicantId) {
+        if (!v.fullName) ctx.addIssue({ code: 'custom', path: ['fullName'], message: 'Enter the customer’s full name' });
+        if (!isValidDateOfBirth(v.dateOfBirth)) {
+          ctx.addIssue({ code: 'custom', path: ['dateOfBirth'], message: 'Enter a valid date of birth in the past' });
+        }
+        if (!isValidPesoString(v.incomePesos)) {
+          ctx.addIssue({ code: 'custom', path: ['incomePesos'], message: 'Enter the monthly income in pesos (up to 2 decimals)' });
+        }
+        if (!isValidPesoString(v.obligationsPesos)) {
+          ctx.addIssue({ code: 'custom', path: ['obligationsPesos'], message: 'Enter monthly obligations in pesos (0 if none)' });
+        }
+      }
       const p = products.find((x) => x.id === v.productId);
       if (!p) return;
       if (isValidPesoString(v.amountPesos)) {
@@ -39,6 +57,12 @@ export function buildApplicationSchema(products: Pick<Product, 'id' | 'minAmount
     });
 }
 
+export function isValidDateOfBirth(input: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input)) return false;
+  const d = new Date(`${input}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === input && d.getTime() < Date.now() && input >= '1900-01-01';
+}
+
 export type ApplicationFormValues = z.infer<ReturnType<typeof buildApplicationSchema>>;
 
 export function toCreatePayload(v: ApplicationFormValues) {
@@ -49,5 +73,16 @@ export function toCreatePayload(v: ApplicationFormValues) {
     tenorMonths: Number(v.tenorMonths),
     purpose: v.purpose.trim(),
     documentIds: v.documentIds,
+  };
+}
+
+/** Body for POST /applicants (a walk-in customer who is not in core yet). */
+export function toApplicantPayload(v: ApplicationFormValues) {
+  return {
+    fullName: v.fullName.trim(),
+    dateOfBirth: v.dateOfBirth,
+    ...(v.employer.trim() ? { employer: v.employer.trim() } : {}),
+    declaredMonthlyIncome: pesosToCentavos(v.incomePesos),
+    monthlyObligations: pesosToCentavos(v.obligationsPesos),
   };
 }

@@ -2,7 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { API_URL, SESSION_COOKIE } from './config';
-import type { Applicant, ApplicationDetail, ApplicationView, ProblemDetails, Product, SimulatorMode, User } from './types';
+import type { ApplicantOption, ApplicationDetail, ApplicationView, DraftDetail, DraftSummary, ProblemDetails, Product, SimulatorMode, User } from './types';
 
 export class ApiError extends Error {
   constructor(public problem: ProblemDetails) {
@@ -75,9 +75,21 @@ export async function demoLogin(userId: string): Promise<{ accessToken: string; 
 
 export const getMe = () => apiFetch<User>('/auth/me');
 export const listProducts = () => apiFetch<Product[]>('/products');
-export const listApplicants = () => apiFetch<Applicant[]>('/applicants');
+export const listApplicants = () => apiFetch<ApplicantOption[]>('/applicants');
 export const listApplications = (status?: string) =>
   apiFetch<ApplicationView[]>(`/applications${status ? `?status=${encodeURIComponent(status)}` : ''}`);
+
+export const listDrafts = () => apiFetch<DraftSummary[]>('/applications/drafts');
+
+/** The officer's own draft, or notFound() (another officer's draft is a 404 too). */
+export async function getDraft(id: string): Promise<DraftDetail> {
+  try {
+    return await apiFetch<DraftDetail>(`/applications/drafts/${encodeURIComponent(id)}`);
+  } catch (e) {
+    if (e instanceof ApiError && (e.problem.status === 404 || e.problem.status === 400)) notFound();
+    throw e;
+  }
+}
 
 export async function getApplication(id: string): Promise<ApplicationDetail> {
   try {

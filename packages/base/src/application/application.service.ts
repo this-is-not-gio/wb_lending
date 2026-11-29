@@ -14,7 +14,8 @@ import { BookingRequest, DisbursementRecord, InstallmentRow, LoanAccount } from 
 import { DecisioningService } from '../decisioning/decisioning.service';
 import { Application, ApplicationStatus } from './application.entity';
 import { ActivityHistory } from './activity-history.entity';
-import { CreateApplicationDto, ListApplicationsQuery } from './application.dto';
+import { CreateApplicationDto, ListApplicationsQuery, SaveDraftDto } from './application.dto';
+import { ApplicationDraft } from './draft.entity';
 import { productLimitErrors } from './product-limits';
 import { recordHistory } from './transition';
 
@@ -41,7 +42,9 @@ export class ApplicationService {
     private readonly decisioning: DecisioningService,
   ) {}
 
-  async create(dto: CreateApplicationDto, actor: AuthUser): Promise<ApplicationView & { decision: DecisionRecord | null }> {
+  /** Creates an application; with `draftId` it is the submission of that officer's draft (same checks, draft removed). */
+  async create(dto: CreateApplicationDto, actor: AuthUser, draftId?: string): Promise<ApplicationView & { decision: DecisionRecord | null }> {
+    if (draftId) await this.ownDraft(draftId, actor);
     const [applicant, product] = await Promise.all([
       this.ds.getRepository(Applicant).findOneBy({ id: dto.applicantId }),
       this.ds.getRepository(Product).findOneBy({ id: dto.productId }),
@@ -56,9 +59,14 @@ export class ApplicationService {
       throw new UnprocessableProblem(`Application is outside product ${product.code} limits.`, errors);
     }
 
-    await this.checkDocuments(product, dto.documentIds, actor);
+    await this.checkDocuments(product, dto.documentIds, actor, draftId);
 
     const id = await this.ds.transaction(async (m) => {
+      if (draftId) {
+        // Deleting inside the transaction makes a second concurrent submit of the same draft fail with 404.
+        const removed = await m.getRepository(ApplicationDraft).delete({ id: draftId, createdById: actor.id });
+        if (!removed.affected) throw new NotFoundException(`Draft ${draftId} was not found.`);
+      }
       const saved = await m.save(
         m.create(Application, {
           applicantId: applicant.id,
@@ -74,7 +82,7 @@ export class ApplicationService {
       const attached = await m
         .createQueryBuilder()
         .update(DocumentFile)
-        .set({ applicationId: saved.id })
+        .set({ applicationId: saved.id, draftId: null })
         .where('id IN (:...ids) AND application_id IS NULL', { ids: dto.documentIds })
         .execute();
       if (attached.affected !== dto.documentIds.length) {
@@ -95,14 +103,14 @@ export class ApplicationService {
   }
 
   /** Every document must exist, be unattached and be the actor's; together they must cover the product's required types. */
-  private async checkDocuments(product: Product, documentIds: string[], actor: AuthUser): Promise<void> {
+  private async checkDocuments(product: Product, documentIds: string[], actor: AuthUser, draftId?: string): Promise<void> {
     const docs = await this.ds.getRepository(DocumentFile).findBy({ id: In(documentIds) });
     const byId = new Map(docs.map((d) => [d.id, d]));
     const errors: string[] = [];
     for (const docId of documentIds) {
       const d = byId.get(docId);
       if (!d) errors.push(`Document ${docId} was not found.`);
-      else if (d.applicationId) errors.push(`Document ${docId} is already attached to an application.`);
+      else if (d.applicationId || (d.draftId && d.draftId !== draftId)) errors.push(`Document ${docId} is already attached to an application.`);
       else if (d.uploadedById !== actor.id) errors.push(`Document ${docId} was uploaded by another user.`);
     }
     const covered = new Set(docs.map((d) => d.type));
@@ -110,6 +118,108 @@ export class ApplicationService {
       if (!covered.has(req.type)) errors.push(`Missing required document: ${req.label}`);
     }
     if (errors.length) throw new UnprocessableProblem('The application documents are not acceptable.', errors);
+  }
+
+  /** A draft the actor created, or 404 (another officer's draft is never confirmed to exist). */
+  private async ownDraft(id: string, actor: AuthUser): Promise<ApplicationDraft> {
+    const draft = await this.ds.getRepository(ApplicationDraft).findOneBy({ id, createdById: actor.id });
+    if (!draft) throw new NotFoundException(`Draft ${id} was not found.`);
+    return draft;
+  }
+
+  /** Saves a new draft, or replaces the actor's draft `id`. Only completeness is lenient; everything given is checked. */
+  async saveDraft(dto: SaveDraftDto, actor: AuthUser, id?: string) {
+    const existing = id ? await this.ownDraft(id, actor) : null;
+    const [applicant, product] = await Promise.all([
+      this.ds.getRepository(Applicant).findOneBy({ id: dto.applicantId }),
+      dto.productId ? this.ds.getRepository(Product).findOneBy({ id: dto.productId }) : Promise.resolve(null),
+    ]);
+    const errors: string[] = [];
+    if (!applicant) errors.push('applicantId does not match a known applicant');
+    if (dto.productId && !product) errors.push('productId does not match a known product');
+    if (errors.length) throw new UnprocessableProblem('Unknown applicant or product.', errors);
+    if (product && dto.amount !== undefined && dto.tenorMonths !== undefined) {
+      const limits = productLimitErrors(product, dto.amount, dto.tenorMonths);
+      if (limits.length) throw new UnprocessableProblem(`Draft is outside product ${product.code} limits.`, limits);
+    }
+    const documentIds = dto.documentIds ?? [];
+    await this.checkDraftDocuments(documentIds, actor, existing?.id);
+
+    const savedId = await this.ds.transaction(async (m) => {
+      const saved = await m.save(
+        m.create(ApplicationDraft, {
+          ...(existing ? { id: existing.id } : {}),
+          applicantId: dto.applicantId,
+          productId: dto.productId ?? null,
+          amountCentavos: dto.amount ?? null,
+          tenorMonths: dto.tenorMonths ?? null,
+          purpose: dto.purpose?.trim() || null,
+          createdById: actor.id,
+        }),
+      );
+      // Release documents left out, then claim the ones kept (a document is on a draft or an application, never both).
+      const release = m.createQueryBuilder().update(DocumentFile).set({ draftId: null }).where('draft_id = :id', { id: saved.id });
+      if (documentIds.length) release.andWhere('id NOT IN (:...ids)', { ids: documentIds });
+      await release.execute();
+      if (documentIds.length) {
+        const claimed = await m
+          .createQueryBuilder()
+          .update(DocumentFile)
+          .set({ draftId: saved.id })
+          .where('id IN (:...ids) AND application_id IS NULL AND (draft_id IS NULL OR draft_id = :draft)', { ids: documentIds, draft: saved.id })
+          .execute();
+        if (claimed.affected !== documentIds.length) {
+          throw new UnprocessableProblem('One or more documents are already attached to another application or draft.');
+        }
+      }
+      return saved.id;
+    });
+    return this.getDraft(savedId, actor);
+  }
+
+  /** Each document must exist, be the actor's, and be free or already on this draft. Required coverage is checked at submit. */
+  private async checkDraftDocuments(documentIds: string[], actor: AuthUser, draftId?: string): Promise<void> {
+    if (!documentIds.length) return;
+    const docs = await this.ds.getRepository(DocumentFile).findBy({ id: In(documentIds) });
+    const byId = new Map(docs.map((d) => [d.id, d]));
+    const errors: string[] = [];
+    for (const docId of documentIds) {
+      const d = byId.get(docId);
+      if (!d) errors.push(`Document ${docId} was not found.`);
+      else if (d.applicationId || (d.draftId && d.draftId !== draftId)) errors.push(`Document ${docId} is already attached to an application.`);
+      else if (d.uploadedById !== actor.id) errors.push(`Document ${docId} was uploaded by another user.`);
+    }
+    if (errors.length) throw new UnprocessableProblem('The draft documents are not acceptable.', errors);
+  }
+
+  async listDrafts(actor: AuthUser) {
+    const drafts = await this.ds.getRepository(ApplicationDraft).find({
+      where: { createdById: actor.id },
+      relations: { applicant: true, product: true },
+      order: { updatedAt: 'DESC', id: 'DESC' },
+    });
+    return drafts.map(toDraftSummary);
+  }
+
+  async getDraft(id: string, actor: AuthUser) {
+    await this.ownDraft(id, actor);
+    const draft = await this.ds.getRepository(ApplicationDraft).findOneOrFail({
+      where: { id },
+      relations: { applicant: true, product: true },
+    });
+    const docs = await this.ds.getRepository(DocumentFile).find({ where: { draftId: id }, order: { uploadedAt: 'ASC', id: 'ASC' } });
+    const labels = new Map((draft.product?.requiredDocuments ?? []).map((r) => [r.type, r.label]));
+    return {
+      ...toDraftSummary(draft),
+      documents: docs.map((d) => ({
+        id: d.id,
+        type: d.type,
+        label: labels.get(d.type as DocumentType) ?? d.type,
+        fileName: d.fileName,
+        sizeBytes: d.sizeBytes,
+        contentType: d.contentType,
+      })),
+    };
   }
 
   async list(query: ListApplicationsQuery = {}): Promise<ApplicationView[]> {
@@ -261,5 +371,18 @@ function toView(a: Application): ApplicationView {
     createdAt: a.createdAt,
     applicant: { id: a.applicant!.id, fullName: a.applicant!.fullName },
     product: { id: a.product!.id, code: a.product!.code, name: a.product!.name },
+  };
+}
+
+function toDraftSummary(d: ApplicationDraft) {
+  return {
+    id: d.id,
+    applicant: { id: d.applicant!.id, fullName: d.applicant!.fullName },
+    product: d.product ? { id: d.product.id, code: d.product.code, name: d.product.name } : null,
+    amount: d.amountCentavos,
+    tenorMonths: d.tenorMonths,
+    purpose: d.purpose,
+    createdAt: d.createdAt,
+    updatedAt: d.updatedAt,
   };
 }
