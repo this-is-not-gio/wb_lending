@@ -11,9 +11,18 @@ export const ROLE_LABELS: Record<Role, string> = {
 };
 
 /** Seeded synthetic staff for the simulated demo login. */
-export const DEMO_STAFF: { id: string; name: string; role: Role; blurb: string }[] = [
+export interface DemoStaff {
+  id: string;
+  name: string;
+  role: Role;
+  blurb: string;
+  /** Display-only. The backend seed is the authority for the approver's limit and grades. */
+  limitLabel?: string;
+}
+
+export const DEMO_STAFF: DemoStaff[] = [
   { id: '00000000-0000-4000-8000-000000000001', name: 'Paolo Tan', role: 'LOAN_OFFICER', blurb: 'Creates and submits loan applications.' },
-  { id: '00000000-0000-4000-8000-000000000002', name: 'Rina Aquino', role: 'APPROVER', blurb: 'Credit authority ₱1,000,000, grades A–C.' },
+  { id: '00000000-0000-4000-8000-000000000002', name: 'Rina Aquino', role: 'APPROVER', blurb: 'Approves referred loans within a credit authority.', limitLabel: 'Limit ₱1,000,000 · grades A–C' },
   { id: '00000000-0000-4000-8000-000000000003', name: 'Marco Bautista', role: 'LOAN_OPS', blurb: 'Prepares bookings (maker).' },
   { id: '00000000-0000-4000-8000-000000000004', name: 'Ella Reyes', role: 'LOAN_OPS_SUPERVISOR', blurb: 'Verifies bookings (checker).' },
 ];
