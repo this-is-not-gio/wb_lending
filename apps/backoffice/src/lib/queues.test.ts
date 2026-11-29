@@ -55,7 +55,7 @@ describe('queueTabs', () => {
 
   it.each<[Role, string[]]>([
     ['LOAN_OFFICER', ['INFO_REQUESTED', 'REFERRED', 'SUBMITTED']],
-    ['APPROVER', ['PENDING_APPROVAL']],
+    ['APPROVER', ['PENDING_APPROVAL', 'PENDING_COMMITTEE']],
     ['LOAN_OPS', ['APPROVED']],
     ['LOAN_OPS_SUPERVISOR', ['PENDING_CHECKER']],
   ])('My queue for %s', (role, expected) => {
@@ -64,7 +64,7 @@ describe('queueTabs', () => {
 
   it('partitions into open, closed and all', () => {
     const t = queueTabs(ALL, 'LOAN_OFFICER');
-    expect(statuses(t.open)).toEqual(['APPROVED', 'INFO_REQUESTED', 'PENDING_APPROVAL', 'PENDING_CHECKER', 'REFERRED', 'SUBMITTED']);
+    expect(statuses(t.open)).toEqual(['APPROVED', 'INFO_REQUESTED', 'PENDING_APPROVAL', 'PENDING_CHECKER', 'PENDING_COMMITTEE', 'REFERRED', 'SUBMITTED']);
     expect(statuses(t.closed)).toEqual(['DECLINED', 'DISBURSED', 'WITHDRAWN']);
     expect(t.all).toHaveLength(ALL.length);
     expect(t.open.length + t.closed.length).toBe(t.all.length);
@@ -82,6 +82,16 @@ describe('queueTabs', () => {
     const t = queueTabs([row('SOMETHING_NEW'), row('toString')], 'LOAN_OFFICER');
     expect(t.closed).toHaveLength(2);
     expect(t.open).toHaveLength(0);
+  });
+});
+
+describe('credit committee queue', () => {
+  it('Committee case in the approver queue', () => {
+    const waiting = row('PENDING_COMMITTEE', 'ON_TRACK', { owner: 'Credit committee', slaMinutesLeft: 38 * 60 });
+    const lists = queueTabs([waiting, row('REFERRED')], 'APPROVER');
+    expect(lists.mine).toEqual([waiting]);
+    expect(queueTabs([waiting], 'LOAN_OFFICER').mine).toEqual([]);
+    expect(slaLabel(waiting.slaMinutesLeft, waiting.slaState)).toEqual({ text: '38h left', tone: 'ok' });
   });
 });
 

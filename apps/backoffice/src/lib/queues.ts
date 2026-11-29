@@ -11,6 +11,7 @@ export const QUEUE_ROLE: Record<string, Role> = {
   // Waiting on the borrower: no SLA, but it stays in the loan officer's queue.
   INFO_REQUESTED: 'LOAN_OFFICER',
   PENDING_APPROVAL: 'APPROVER',
+  PENDING_COMMITTEE: 'APPROVER',
   APPROVED: 'LOAN_OPS',
   PENDING_CHECKER: 'LOAN_OPS_SUPERVISOR',
 };
@@ -81,7 +82,7 @@ export function queueDescription(role: Role): string {
     case 'LOAN_OFFICER':
       return 'Cases referred to you for a recommendation. Review each one, then recommend approve, counter-offer or decline.';
     case 'APPROVER':
-      return 'Cases recommended for your decision. Review the recommendation, then approve, counter-offer or decline within your authority.';
+      return 'Cases recommended for your decision, and cases waiting for credit committee. Review the recommendation, then approve, counter-offer or decline within your authority.';
     case 'LOAN_OPS':
       return 'Approved cases ready for booking. Prepare the loan account and repayment schedule, then pass it on for confirmation.';
     case 'LOAN_OPS_SUPERVISOR':

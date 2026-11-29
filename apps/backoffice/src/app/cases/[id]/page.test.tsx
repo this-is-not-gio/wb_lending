@@ -57,7 +57,7 @@ function detail(over: { name: string; status: string; amount: number; tenor: num
     applicant: { id: 'p', fullName: over.name, dateOfBirth: '1990-01-01' },
     product: { id: 'pr', code: 'PL', name: 'Personal loan', minAmountCentavos: 2000000, maxAmountCentavos: 50000000, minTenorMonths: 6, maxTenorMonths: 36, autoApproveLimitCentavos: 30000000, configVersion: 'v6', requiredDocuments: [] },
     bookingChecklist: { items: [], readyToPrepare: true },
-    decision: over.decision, approvedTerms: null, reviewActions: [], bookingRequest: null, loanAccount: null, schedule: [], disbursement: null, history: over.history, documents: over.documents ?? [],
+    decision: over.decision, approvedTerms: null, committee: null, reviewActions: [], bookingRequest: null, loanAccount: null, schedule: [], disbursement: null, history: over.history, documents: over.documents ?? [],
     assignedOfficer: null, openInformationRequest: null,
   };
 }

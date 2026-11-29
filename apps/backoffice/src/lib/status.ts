@@ -14,6 +14,7 @@ const KNOWN: Record<string, StatusMeta> = {
   SUBMITTED: { label: 'Submitted', tone: 'neutral' },
   REFERRED: { label: 'Referred', tone: 'warning' },
   PENDING_APPROVAL: { label: 'Pending approval', tone: 'info' },
+  PENDING_COMMITTEE: { label: 'Credit committee', tone: 'warning' },
   APPROVED: { label: 'Approved', tone: 'success' },
   DECLINED: { label: 'Declined', tone: 'danger' },
   PENDING_CHECKER: { label: 'Pending checker', tone: 'info' },

@@ -1,5 +1,6 @@
 'use client';
 import { useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { takeApproverAction } from '@/app/actions';
 import { BookingActions } from '@/components/booking/booking-actions';
@@ -7,6 +8,7 @@ import { OfficerActions } from '@/components/case/officer-actions';
 import { ReviewCallout } from '@/components/case/recommendation-sent';
 import { CaseCard } from '@/components/case/case-card';
 import { CaseFooterActions, InformationRequestSent } from '@/components/case/info-request-actions';
+import { RouteToCommittee } from '@/components/case/route-to-committee';
 import { Label, ProblemAlert, Textarea } from '@/components/legacy';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogLabel, DialogTitle } from '@/components/ui/dialog';
@@ -42,6 +44,8 @@ interface Props {
   latestReview?: ReviewAction | null;
   /** The terms the application was approved on (APPROVED and later). */
   approvedTerms?: ApprovedTerms | null;
+  /** Votes so far on a case waiting for credit committee. */
+  committee?: { approvals: number; quorum: number } | null;
 }
 
 /**
@@ -50,7 +54,7 @@ interface Props {
  */
 export function NextActionCard({
   applicationId, role, status, grade, score = null, requested, bookingRequest, bookingChecklist = null, simulators, creditMemo = '',
-  openInformationRequest = null, assignedOfficer = null, officers = [], documentOptions = [], latestReview = null, approvedTerms = null,
+  openInformationRequest = null, assignedOfficer = null, officers = [], documentOptions = [], latestReview = null, approvedTerms = null, committee = null,
 }: Props) {
   // Every role sees the last review step: the recommendation waiting for approval, or the approver's return of the case.
   const showReview =
@@ -62,7 +66,8 @@ export function NextActionCard({
   // Withdraw and Reassign are for the loan officer while the case is with them (cosmetic: the API enforces role and status).
   const showFooter = role === 'LOAN_OFFICER' && (status === 'REFERRED' || status === 'INFO_REQUESTED');
   const showApproverButtons = role === 'APPROVER' && status === 'PENDING_APPROVAL';
-  const hasAction = canAct(role, status);
+  const showCommittee = status === 'PENDING_COMMITTEE' && committee !== null;
+  const hasAction = canAct(role, status) && !(status === 'PENDING_COMMITTEE' && role !== 'APPROVER');
 
   return (
     <CaseCard
@@ -79,10 +84,25 @@ export function NextActionCard({
         )}
         {showRequestSent && <InformationRequestSent applicationId={applicationId} request={openInformationRequest} />}
         {showOfficerForm && <OfficerActions applicationId={applicationId} grade={grade} score={score} requested={requested} creditMemo={creditMemo} documentOptions={documentOptions} />}
+        {showCommittee && <CommitteeSummary applicationId={applicationId} committee={committee} canOpen={role === 'APPROVER'} />}
         {showApproverButtons && <ApproverButtons applicationId={applicationId} requested={requested} grade={grade} score={score} review={latestReview} />}
         <BookingActions applicationId={applicationId} role={role} status={status} bookingRequest={bookingRequest} simulators={simulators} checklist={bookingChecklist} approvedTerms={approvedTerms} />
       </div>
     </CaseCard>
+  );
+}
+
+function CommitteeSummary({ applicationId, committee, canOpen }: { applicationId: string; committee: { approvals: number; quorum: number }; canOpen: boolean }) {
+  return (
+    <div className="space-y-2">
+      <h3 className="text-sm font-semibold">Credit committee: {committee.approvals} of {committee.quorum} approvals</h3>
+      <p className="text-sm text-muted-foreground">Committee members are voting on this case.</p>
+      {canOpen && (
+        <Button asChild variant="outline">
+          <Link href={`/committee?case=${applicationId}`}>Open committee</Link>
+        </Button>
+      )}
+    </div>
   );
 }
 
@@ -111,21 +131,28 @@ function ApproverButtons({ applicationId, requested, grade, score, review }: {
   const [returning, setReturning] = useState(false);
   const [approving, setApproving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [breach, setBreach] = useState(false);
 
   const run = (action: 'APPROVE' | 'DECLINE' | 'RETURN', withNote?: string) =>
     start(async () => {
       setError(null);
+      setBreach(false);
       const res = await takeApproverAction(applicationId, { action, note: withNote || undefined });
       if (res.ok) {
         setReturning(false);
         setApproving(false);
         router.refresh();
-      } else setError(refusalMessage(res.problem));
+      } else {
+        setError(refusalMessage(res.problem));
+        // An authority breach is the one refusal a committee can resolve.
+        setBreach(res.problem.type === '/problems/authority-breach');
+      }
     });
 
   return (
     <div className="space-y-3">
       {error && <ProblemAlert detail={error} />}
+      {breach && <RouteToCommittee applicationId={applicationId} />}
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" disabled={pending} onClick={() => setApproving(true)}>Approve</Button>
         <Button type="button" variant="outline" disabled={pending} onClick={() => setReturning(true)}>Return to officer</Button>
