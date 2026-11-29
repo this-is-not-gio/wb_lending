@@ -4,6 +4,7 @@ import { FileText } from 'lucide-react';
 import { uploadDocument } from '../../actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { formatSize } from '@/lib/format-size';
 import type { ProblemDetails, RequiredDocument, UploadedDocument } from '@/lib/types';
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
@@ -12,12 +13,6 @@ const ACCEPTED_TYPES = ACCEPT.split(',');
 
 /** Uploaded documents keyed by required-document type. */
 export type Uploads = Record<string, UploadedDocument | undefined>;
-
-export function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 /** UX hint only; the API decides from the file's bytes. */
 export function clientFileError(file: { type: string; size: number }): string | null {

@@ -1,5 +1,5 @@
 import { CaseCard } from '@/components/case/case-card';
-import { formatSize } from '@/app/cases/new/required-documents';
+import { formatSize } from '@/lib/format-size';
 import type { DocumentView } from '@/lib/types';
 
 const whenFormat: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' };
