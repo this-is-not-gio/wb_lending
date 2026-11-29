@@ -18,6 +18,8 @@ const KNOWN: Record<string, StatusMeta> = {
   DECLINED: { label: 'Declined', tone: 'danger' },
   PENDING_CHECKER: { label: 'Pending checker', tone: 'info' },
   DISBURSED: { label: 'Disbursed', tone: 'dark' },
+  INFO_REQUESTED: { label: 'Info requested', tone: 'info' },
+  WITHDRAWN: { label: 'Withdrawn', tone: 'neutral' },
 };
 
 /** An unknown status falls back to a neutral badge that shows the raw value. */

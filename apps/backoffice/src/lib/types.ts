@@ -269,9 +269,27 @@ export interface BookingWorkspace {
 
 export type SimulatorMode = 'NORMAL' | 'OUTAGE' | 'TIMEOUT';
 
+/** One thing the officer asked the borrower for. Every item is optional: there is no required flag. */
+export interface InformationRequestItem { label: string }
+
+/** The OPEN request on an INFO_REQUESTED case (GET /applications/:id). */
+export interface OpenInformationRequest {
+  id: string;
+  items: InformationRequestItem[];
+  message: string | null;
+  requestedBy: { id: string; name: string | null };
+  requestedAt: string;
+}
+
+/** A loan officer a case can be reassigned to (GET /staff?role=LOAN_OFFICER). */
+export interface OfficerOption { id: string; name: string }
+
 export interface ApplicationDetail {
   application: ApplicationView;
   bookingChecklist: BookingChecklist;
+  /** Informational only (set by Reassign); null until first assigned. */
+  assignedOfficer: { id: string; name: string | null } | null;
+  openInformationRequest: OpenInformationRequest | null;
   documents: DocumentView[];
   applicant: Applicant;
   product: Product;

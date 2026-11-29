@@ -137,6 +137,28 @@ export async function recommend(
   return reviewCall(`/applications/${encodeURIComponent(id)}/recommendation`, body);
 }
 
+/** Sends a real information request (REFERRED to INFO_REQUESTED). Items and message are optional; the API needs at least one. */
+export async function sendInformationRequest(
+  id: string,
+  body: { items: { label: string }[]; message?: string },
+): Promise<ReviewResult> {
+  return reviewCall(`/applications/${encodeURIComponent(id)}/information-requests`, body);
+}
+
+/** "Borrower has complied" is a staff-recorded simulation: no note, and nothing checks what arrived. */
+export async function completeInformationRequest(id: string): Promise<ReviewResult> {
+  return reviewCall(`/applications/${encodeURIComponent(id)}/information-requests/current/complete`, {});
+}
+
+export async function withdrawApplication(id: string, body: { note?: string }): Promise<ReviewResult> {
+  return reviewCall(`/applications/${encodeURIComponent(id)}/withdraw`, body);
+}
+
+/** Informational assignment only: it never locks the case. */
+export async function reassignApplication(id: string, officerId: string): Promise<ReviewResult> {
+  return reviewCall(`/applications/${encodeURIComponent(id)}/reassign`, { officerId });
+}
+
 export async function takeApproverAction(
   id: string,
   body: { action: 'APPROVE' | 'DECLINE' | 'RETURN'; note?: string },

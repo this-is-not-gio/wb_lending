@@ -2,7 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { API_URL, SESSION_COOKIE } from './config';
-import type { Applicant, ApplicantOption, ApplicationDetail, BookingWorkspace, ApplicationSummary, ApplicationView, DraftDetail, DraftSummary, ProblemDetails, Product, SimulatorMode, User } from './types';
+import type { Applicant, ApplicantOption, ApplicationDetail, BookingWorkspace, ApplicationSummary, ApplicationView, DraftDetail, DraftSummary, OfficerOption, ProblemDetails, Product, SimulatorMode, User } from './types';
 
 export class ApiError extends Error {
   constructor(public problem: ProblemDetails) {
@@ -107,6 +107,15 @@ export async function getBookingWorkspace(): Promise<BookingWorkspace | null> {
   } catch (e) {
     if (e instanceof ApiError && e.problem.status === 403) return null;
     throw e;
+  }
+}
+
+/** Loan officers for the Reassign picker. Loan-officer-only on the API; any failure means an empty picker, never a broken page. */
+export async function getLoanOfficers(): Promise<OfficerOption[]> {
+  try {
+    return await apiFetch<OfficerOption[]>('/staff?role=LOAN_OFFICER');
+  } catch {
+    return [];
   }
 }
 
