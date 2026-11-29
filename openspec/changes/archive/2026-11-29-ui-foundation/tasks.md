@@ -37,7 +37,7 @@
 ## 6. Docs and verify
 - [x] 6.1 Add an entry to `docs/AI_LOG.md`: shared UI components kept app-local in `apps/backoffice` rather than `packages/ui` (single React app, shadcn convention). Revisit when a second app needs them
 - [x] 6.2 Check that `pnpm --filter @wb-lending/backoffice test` and `build` both pass
-- [ ] 6.3 Manual: sign in as each of the four roles and check:
+- [x] 6.3 Manual: sign in as each of the four roles and check:
   - the sidebar items, and the active marker on the current page;
   - primary buttons are ink and the focus ring is gold;
   - status badges on the list, the detail header and the Facts row;
