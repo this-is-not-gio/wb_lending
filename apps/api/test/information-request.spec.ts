@@ -138,6 +138,9 @@ describe('information-request', () => {
       const res = await complete(id).expect(200);
       expect(res.body.application.status).toBe('REFERRED');
       expect(res.body.openInformationRequest).toBeNull();
+      // The closed request stays in the view so the Documents card can show its items as received.
+      expect(res.body.informationRequests).toHaveLength(1);
+      expect(res.body.informationRequests[0]).toMatchObject({ status: 'COMPLIED', items: [{ label: 'Proof of income' }] });
       const [row] = await requestRows(id);
       expect(row.status).toBe('COMPLIED');
       expect(row.closed_by).toBe(SEED.staff.paolo);

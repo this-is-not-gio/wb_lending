@@ -332,7 +332,8 @@ export class ApplicationService {
       bookingRequest: booking && { status: booking.status, preparedBy: booking.preparedBy, preparedByName: preparer?.name ?? null },
       viewerId: viewer.id,
     });
-    const openRequest = await this.ds.getRepository(InformationRequest).findOneBy({ applicationId: id, status: 'OPEN' });
+    const requests = await this.ds.getRepository(InformationRequest).find({ where: { applicationId: id }, order: { requestedAt: 'ASC', id: 'ASC' } });
+    const openRequest = requests.find((r) => r.status === 'OPEN') ?? null;
     const peopleIds = [app.assignedOfficerId, openRequest?.requestedBy].filter((x): x is string => !!x);
     const people = peopleIds.length ? await this.ds.getRepository(Staff).findBy({ id: In(peopleIds) }) : [];
     const personName = (staffId: string) => people.find((p) => p.id === staffId)?.name ?? null;
@@ -348,6 +349,8 @@ export class ApplicationService {
         requestedBy: { id: openRequest.requestedBy, name: personName(openRequest.requestedBy) },
         requestedAt: openRequest.requestedAt,
       },
+      /** Every request ever sent, oldest first. Display only: COMPLIED means the officer marked it so; nothing was checked. */
+      informationRequests: requests.map((r) => ({ id: r.id, items: r.items, message: r.message, status: r.status, requestedAt: r.requestedAt, closedAt: r.closedAt })),
       documents: docs.map((d) => ({
         id: d.id,
         type: d.type,
