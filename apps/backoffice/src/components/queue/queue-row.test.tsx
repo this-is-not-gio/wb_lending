@@ -69,7 +69,7 @@ describe('QueueRow', () => {
     expect(cells[4]).toBe('Bureau file thin or no bureau hit.');
     expect(cells[5]).toBe('C');
     expect(cells[6]).toBe('5h left');
-    expect(cells[7]).toBe('Loan officers');
+    expect(cells[7]).toContain('Loan officers');
   });
 
   it('opens the case on click', async () => {

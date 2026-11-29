@@ -33,8 +33,8 @@ export function QueueRow({ app }: { app: ApplicationSummary }) {
     >
       <td className="px-4 py-3">
         <div className="flex items-center gap-3">
-          <Avatar className="size-8">
-            <AvatarFallback className="bg-primary text-xs font-extrabold text-primary-foreground">
+          <Avatar className="size-8 rounded-md">
+            <AvatarFallback className="rounded-md bg-primary text-xs font-extrabold text-primary-foreground">
               {initials(app.applicant.fullName)}
             </AvatarFallback>
           </Avatar>
@@ -63,7 +63,20 @@ export function QueueRow({ app }: { app: ApplicationSummary }) {
       <td className="whitespace-nowrap px-4 py-3">
         <SlaCell minutesLeft={app.slaMinutesLeft} state={app.slaState} />
       </td>
-      <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">{app.owner ?? '—'}</td>
+      <td className="whitespace-nowrap px-4 py-3">
+        {app.owner ? (
+          <div className="flex items-center gap-3">
+            <Avatar className="size-8 rounded-md">
+              <AvatarFallback className="rounded-md bg-primary text-xs font-extrabold text-primary-foreground">
+                {initials(app.owner)}
+              </AvatarFallback>
+            </Avatar>
+            <span className="font-semibold text-foreground">{app.owner}</span>
+          </div>
+        ) : (
+          <span className="text-xs text-muted-foreground">—</span>
+        )}
+      </td>
     </tr>
   );
 }
