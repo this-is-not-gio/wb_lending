@@ -12,6 +12,11 @@ import { DEMO_STAFF } from '@/lib/config';
 import { personaView } from '@/lib/personas';
 import type { ProblemDetails } from '@/lib/types';
 
+function isRedirect(err: unknown): boolean {
+  const digest = (err as { digest?: unknown } | null)?.digest;
+  return typeof digest === 'string' && digest.startsWith('NEXT_REDIRECT');
+}
+
 export function LoginForm() {
   const [demoMode, setDemoMode] = useState(false);
   const [identifier, setIdentifier] = useState('');
@@ -32,7 +37,10 @@ export function LoginForm() {
         setProblem(p);
         setPending(false);
       }
-    } catch {
+    } catch (err) {
+      // A successful sign-in redirects: Next rejects the action promise with a NEXT_REDIRECT error
+      // and navigates. That is not a failure, so stay in the pending state while the page changes.
+      if (isRedirect(err)) return;
       setProblem({
         status: 0,
         title: "We couldn't reach the server",

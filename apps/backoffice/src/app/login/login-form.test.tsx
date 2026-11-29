@@ -94,6 +94,25 @@ describe('LoginForm', () => {
     await act(async () => resolveSignIn());
   });
 
+  it('does not show an error when sign-in succeeds and Next rejects with a redirect', async () => {
+    credentialSignIn.mockRejectedValueOnce(Object.assign(new Error('NEXT_REDIRECT'), { digest: 'NEXT_REDIRECT;push;/cases;307;' }));
+    render(<LoginForm />);
+    await userEvent.type(identifier(), 'WB-1001');
+    await userEvent.type(password(), `${DEMO_PASSWORD}{Enter}`);
+    await waitFor(() => expect(credentialSignIn).toHaveBeenCalled());
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(signInButton().disabled).toBe(true); // stays pending while the page changes
+  });
+
+  it('shows a generic alert when the call fails for another reason', async () => {
+    credentialSignIn.mockRejectedValueOnce(new Error('boom'));
+    render(<LoginForm />);
+    await userEvent.type(identifier(), 'WB-1001');
+    await userEvent.type(password(), `${DEMO_PASSWORD}{Enter}`);
+    expect((await screen.findByRole('alert')).textContent).toContain("We couldn't reach the server");
+    await waitFor(() => expect(identifier().disabled).toBe(false));
+  });
+
   it('shows a danger alert with the problem and re-enables the form', async () => {
     render(<LoginForm />);
     await userEvent.type(identifier(), 'WB-1001');
