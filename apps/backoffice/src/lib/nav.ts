@@ -11,7 +11,7 @@ export interface NavItem {
  * Hiding "New application" is cosmetic: the API enforces who may create applications.
  */
 export function navItems(role: Role): NavItem[] {
-  const items: NavItem[] = [{ label: 'Cases', href: '/cases', icon: 'cases' }];
+  const items: NavItem[] = [{ label: 'Work queues', href: '/cases', icon: 'cases' }];
   if (role === 'LOAN_OFFICER') items.push({ label: 'New application', href: '/cases/new', icon: 'new' });
   return items;
 }

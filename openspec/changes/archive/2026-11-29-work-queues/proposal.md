@@ -3,7 +3,7 @@ The case list is a plain table sorted by date. Staff can't see what needs their 
 
 ## What Changes
 - **Stage SLA, computed by the backend.** Each open status has a target time (in hours) and an owner queue. The API works out when the case entered its current status (from activity history), its due time, and an SLA state: `ON_TRACK`, `DUE_SOON` (2 hours or less left), `BREACHED`, or `WAY_PAST` (overdue by more than the stage's own SLA). Closed statuses have no SLA.
-- **Richer list rows.** `GET /applications` adds `grade`, `reason` (label of the first decision reason), `owner` (the queue that owns the current status), `stageEnteredAt`, `slaDueAt` and `slaState` to each row. Existing fields are unchanged.
+- **Richer list rows.** `GET /applications` adds `grade`, `reason` (label of the first decision reason), `owner` (the queue that owns the current status), `officer` (name and role of the officer who created the case, shown in the Owner column), `stageEnteredAt`, `slaDueAt` and `slaState` to each row. Existing fields are unchanged.
 - **"Cases" becomes "Work queues"** (same `/cases` route), with:
   - Four KPI cards: **Breached SLA**, **Due within 2 hours**, **Way past SLA**, **Total applications**.
   - Tabs with counts: **My queue** (statuses my role acts on, the default), **All open**, **Closed**, **All**. The tab is in the URL (`?tab=`).

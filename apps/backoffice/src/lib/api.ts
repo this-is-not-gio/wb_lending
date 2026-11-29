@@ -2,7 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { API_URL, SESSION_COOKIE } from './config';
-import type { Applicant, ApplicationDetail, ApplicationView, ProblemDetails, Product, SimulatorMode, User } from './types';
+import type { Applicant, ApplicationDetail, ApplicationSummary, ProblemDetails, Product, SimulatorMode, User } from './types';
 
 export class ApiError extends Error {
   constructor(public problem: ProblemDetails) {
@@ -57,7 +57,7 @@ export const getMe = () => apiFetch<User>('/auth/me');
 export const listProducts = () => apiFetch<Product[]>('/products');
 export const listApplicants = () => apiFetch<Applicant[]>('/applicants');
 export const listApplications = (status?: string) =>
-  apiFetch<ApplicationView[]>(`/applications${status ? `?status=${encodeURIComponent(status)}` : ''}`);
+  apiFetch<ApplicationSummary[]>(`/applications${status ? `?status=${encodeURIComponent(status)}` : ''}`);
 
 export async function getApplication(id: string): Promise<ApplicationDetail> {
   try {

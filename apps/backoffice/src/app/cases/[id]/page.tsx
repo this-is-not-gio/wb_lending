@@ -29,7 +29,7 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
   const ap = applicant as Record<string, unknown>;
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-6xl space-y-6">
       <BreadcrumbTail reference={a.reference} />
       <div>
         <Link href="/cases" className="text-sm text-muted-foreground hover:underline">← All cases</Link>

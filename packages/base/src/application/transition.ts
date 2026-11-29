@@ -3,6 +3,11 @@ import { AuthUser } from '@wb-lending/core';
 import { Application } from './application.entity';
 import { ActivityHistory } from './activity-history.entity';
 
+/** Internal only: no controller or DTO exposes it, so API clients can never set a history time. */
+export interface TransitionOptions {
+  at?: Date;
+}
+
 /**
  * The only way to change an application's status. Must be called inside a
  * transaction (`dataSource.transaction(m => transition(m, ...))`) so the status
@@ -14,6 +19,7 @@ export async function transition(
   to: string,
   actor: AuthUser,
   action: string,
+  opts?: TransitionOptions,
 ): Promise<Application> {
   if (!manager.queryRunner?.isTransactionActive) {
     throw new Error('transition() must run inside a transaction');
@@ -21,7 +27,7 @@ export async function transition(
   const from = app.status ?? null;
   app.status = to;
   const saved = await manager.save(Application, app);
-  await recordHistory(manager, saved.id, from, to, actor, action);
+  await recordHistory(manager, saved.id, from, to, actor, action, opts);
   return saved;
 }
 
@@ -32,6 +38,7 @@ export async function recordHistory(
   to: string,
   actor: AuthUser,
   action: string,
+  opts?: TransitionOptions,
 ): Promise<void> {
   await manager.insert(ActivityHistory, {
     applicationId,
@@ -41,5 +48,7 @@ export async function recordHistory(
     action,
     fromStatus: from,
     toStatus: to,
+    // Only the demo seed passes `at`, to backdate stage entry at insert time. History rows are never updated.
+    ...(opts?.at ? { createdAt: opts.at } : {}),
   });
 }
