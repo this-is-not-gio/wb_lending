@@ -44,6 +44,12 @@ describe('DocumentsCard', () => {
     expect(screen.queryAllByTestId('requested-item')).toHaveLength(0);
   });
 
+  it('a complied request that named no missing document checks every missing row', () => {
+    const generic = { ...request('COMPLIED'), items: [] };
+    render(<DocumentsCard documents={[]} suggested={suggested} requests={[generic]} />);
+    for (const row of screen.getAllByTestId('missing-document')) expect(row.getAttribute('data-state')).toBe('received');
+  });
+
   it('shows an open request item as pending', () => {
     render(<DocumentsCard documents={[]} requests={[request('OPEN')]} />);
     expect(within(screen.getByTestId('requested-item')).getByText('Pending')).toBeTruthy();

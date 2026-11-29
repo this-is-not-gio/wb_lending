@@ -20,7 +20,9 @@ export function DocumentsCard({ documents, suggested = [], requests = [] }: Prop
   /** The request form offers the needed documents by label, so a request item matches its row by label. A missing row changes state when the borrower was asked for it: Requested while open, Received once marked complied. */
   const stateOf = (label: string): 'received' | 'requested' | 'missing' => {
     const hits = live.filter((r) => r.items.some((i) => i.label === label));
-    if (hits.some((r) => r.status === 'COMPLIED')) return 'received';
+    // A complied request that named none of the missing documents (message only, "Other document") covers them all.
+    const generic = live.some((r) => r.status === 'COMPLIED' && !r.items.some((i) => missingLabels.has(i.label)));
+    if (generic || hits.some((r) => r.status === 'COMPLIED')) return 'received';
     return hits.length > 0 ? 'requested' : 'missing';
   };
   // Items already shown on a missing row are not listed a second time below.
