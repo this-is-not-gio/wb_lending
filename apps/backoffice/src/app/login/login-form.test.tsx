@@ -8,7 +8,6 @@ let resolveSignIn: (p: ProblemDetails | void) => void = () => {};
 const signIn = vi.fn((_i: string, _p: string) => new Promise<ProblemDetails | void>((r) => (resolveSignIn = r)));
 vi.mock('@/app/actions', () => ({ signInWithCredentials: (i: string, p: string) => signIn(i, p) }));
 
-import { DEMO_STAFF } from '@/lib/config';
 import { DEMO_PASSWORD } from '@/lib/credentials';
 import { LoginForm } from './login-form';
 
@@ -35,11 +34,11 @@ describe('LoginForm', () => {
     expect(signIn).toHaveBeenCalledWith('WB-1001', DEMO_PASSWORD);
   });
 
-  it('fills the form from a demo account', async () => {
-    render(<LoginForm />);
-    await userEvent.click(screen.getByRole('button', { name: new RegExp(DEMO_STAFF[1]!.name) }));
-    expect(identifier().value).toBe(DEMO_STAFF[1]!.employeeId);
-    expect(password().value).toBe(DEMO_PASSWORD);
+  it('is a single card without a demo accounts list', () => {
+    const { container } = render(<LoginForm />);
+    expect(container.querySelector('[data-slot="card"]')).toBeTruthy();
+    expect(screen.queryByText('Demo accounts')).toBeNull();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
   });
 
   it('shows Signing in… and disables the form while pending', async () => {
