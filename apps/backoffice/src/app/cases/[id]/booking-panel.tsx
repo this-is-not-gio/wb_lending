@@ -2,7 +2,7 @@
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { checkBooking, prepareBooking, setSimulatorMode } from '../../actions';
-import { Button, Card, Facts, Label, ProblemAlert, Select, Textarea } from '@/components/ui';
+import { Button, Card, Facts, Label, ProblemAlert, Select, Textarea } from '@/components/legacy';
 import { IdempotencyKeys, isTransportFailure, scheduleRows } from '@/lib/booking';
 import { formatCentavos } from '@/lib/money';
 import { refusalMessage } from '@/lib/review';

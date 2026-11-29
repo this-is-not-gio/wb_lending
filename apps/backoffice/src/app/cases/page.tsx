@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { getMe, listApplications } from '@/lib/api';
 import { STATUSES } from '@/lib/config';
 import { formatCentavos } from '@/lib/money';
-import { Badge, Button, Select, buttonClass } from '@/components/ui';
+import { Badge, Button, Select, buttonClass } from '@/components/legacy';
 
 export default async function CasesPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const { status } = await searchParams;

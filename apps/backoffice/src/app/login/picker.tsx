@@ -2,7 +2,7 @@
 import { useState, useTransition } from 'react';
 import { signIn } from '../actions';
 import { DEMO_STAFF, ROLE_LABELS } from '@/lib/config';
-import { ProblemAlert } from '@/components/ui';
+import { ProblemAlert } from '@/components/legacy';
 import type { ProblemDetails } from '@/lib/types';
 
 export function LoginPicker() {

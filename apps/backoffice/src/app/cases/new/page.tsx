@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getMe, listApplicants, listProducts } from '@/lib/api';
-import { Card } from '@/components/ui';
+import { Card } from '@/components/legacy';
 import { NewApplicationForm } from './form';
 
 export default async function NewApplicationPage() {

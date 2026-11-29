@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { getMe } from '@/lib/api';
 import { ROLE_LABELS } from '@/lib/config';
 import { signOut } from '../actions';
-import { Button } from '@/components/ui';
+import { Button } from '@/components/legacy';
 
 export default async function CasesLayout({ children }: { children: React.ReactNode }) {
   const me = await getMe();

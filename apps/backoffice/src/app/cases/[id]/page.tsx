@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { getApplication, getMe, getSimulatorModes } from '@/lib/api';
 import { formatCentavos } from '@/lib/money';
-import { Badge, Card, Facts } from '@/components/ui';
+import { Badge, Card, Facts } from '@/components/legacy';
 import { DecisionPanel } from './decision-panel';
 import { ReviewPanel } from './review-panel';
 import { BookingPanel } from './booking-panel';

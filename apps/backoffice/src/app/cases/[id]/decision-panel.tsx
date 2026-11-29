@@ -1,4 +1,4 @@
-import { Card, Facts } from '@/components/ui';
+import { Card, Facts } from '@/components/legacy';
 import { formatBasisPoints, formatProbabilityOfDefault, formatRuleThreshold, formatRuleValue, ruleLabel } from '@/lib/decision';
 import type { DecisionRecord } from '@/lib/types';
 
