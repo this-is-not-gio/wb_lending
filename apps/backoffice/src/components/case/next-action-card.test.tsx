@@ -95,24 +95,42 @@ describe('NextActionCard', () => {
     } as never;
 
     it('the loan officer who recommended sees what was sent, and no "no action" text', () => {
-      render(<NextActionCard {...props('LOAN_OFFICER', 'PENDING_APPROVAL')} recommendation={rec} />);
+      render(<NextActionCard {...props('LOAN_OFFICER', 'PENDING_APPROVAL')} latestReview={rec} />);
       const callout = screen.getByRole('status');
       expect(callout.textContent).toContain('Recommendation sent');
       expect(callout.textContent).toContain('Counter offer');
       expect(callout.textContent).toContain('36 months');
       expect(callout.textContent).toContain('Paolo Tan');
+      expect(callout.textContent).toContain('Waiting for an approver');
       expect(screen.queryByText(/No action for your role/)).toBeNull();
     });
 
-    it('the approver does not get the callout, only the decision buttons', () => {
-      render(<NextActionCard {...props('APPROVER', 'PENDING_APPROVAL')} recommendation={rec} />);
-      expect(screen.queryByText('Recommendation sent')).toBeNull();
+    it('the approver sees the officer’s recommendation above the decision buttons', () => {
+      render(<NextActionCard {...props('APPROVER', 'PENDING_APPROVAL')} latestReview={rec} />);
+      const callout = screen.getByRole('status');
+      expect(callout.textContent).toContain('Loan officer’s recommendation');
+      expect(callout.textContent).toContain('Your decision is needed');
       expect(screen.getByRole('button', { name: 'Approve' })).toBeTruthy();
     });
 
+    it('other roles see the recommendation too', () => {
+      render(<NextActionCard {...props('LOAN_OPS', 'PENDING_APPROVAL')} latestReview={rec} />);
+      expect(screen.getByRole('status').textContent).toContain('Loan officer’s recommendation');
+    });
+
+    it('an approver’s return shows to the loan officer on REFERRED with the reason', () => {
+      const returned = { ...(rec as object), id: 2, kind: 'APPROVAL', action: 'RETURN', actorName: 'Rina Aquino', reasonCode: null, note: 'Please verify income', amountCentavos: null, tenorMonths: null } as never;
+      render(<TooltipProvider><NextActionCard {...props('LOAN_OFFICER', 'REFERRED')} latestReview={returned} /></TooltipProvider>);
+      const callout = screen.getByRole('status');
+      expect(callout.textContent).toContain('Returned by the approver');
+      expect(callout.textContent).toContain('Rina Aquino');
+      expect(callout.textContent).toContain('Please verify income');
+      expect(screen.getByRole('button', { name: /Request information/ })).toBeTruthy();
+    });
+
     it('no callout once the case has left approval', () => {
-      render(<NextActionCard {...props('LOAN_OFFICER', 'APPROVED')} recommendation={rec} />);
-      expect(screen.queryByText('Recommendation sent')).toBeNull();
+      render(<NextActionCard {...props('LOAN_OFFICER', 'APPROVED')} latestReview={rec} />);
+      expect(screen.queryByRole('status')).toBeNull();
     });
   });
 
