@@ -160,6 +160,9 @@ describe('work-queues: backdated demo seed', () => {
       'Liza Fernandez': 'DUE_SOON',
       'Maria Santos': 'ON_TRACK',
       'Carlos Mendoza': null,
+      // Waiting on the borrower for over a day, and withdrawn: neither has an SLA clock.
+      'Teresa Lim': null,
+      'Noel Garcia': null,
     });
     // Both the SUBMITTED and the decision history rows are backdated; none was updated afterwards.
     const ana = rows.find((r) => r.applicant.fullName === 'Ana Villanueva')!;
@@ -169,6 +172,22 @@ describe('work-queues: backdated demo seed', () => {
     );
     expect(hist).toHaveLength(2);
     for (const h of hist) expect(Date.now() - h.created_at.getTime()).toBeGreaterThan(8 * 3_600_000);
+
+    // The info-requested demo case waits with its request open, in the officer queue and with no SLA; the withdrawn one is closed.
+    const teresa = rows.find((r) => r.applicant.fullName === 'Teresa Lim')!;
+    expect(teresa).toMatchObject({ status: 'INFO_REQUESTED', owner: 'Loan officers', slaDueAt: null, slaMinutesLeft: null });
+    const [open] = await ctx.ds.query(`SELECT status, items, requested_by FROM information_request WHERE application_id = $1`, [teresa.id]);
+    expect(open).toMatchObject({ status: 'OPEN', requested_by: SEED.staff.paolo });
+    expect(open.items).toEqual([{ label: 'Proof of income' }, { label: 'Bank statements' }]);
+    const noel = rows.find((r) => r.applicant.fullName === 'Noel Garcia')!;
+    expect(noel).toMatchObject({ status: 'WITHDRAWN', owner: null, slaDueAt: null });
+    // Both moves are in the activity history, backdated like the case.
+    const teresaHist: { to_status: string; created_at: Date }[] = await ctx.ds.query(
+      'SELECT to_status, created_at FROM activity_history WHERE application_id = $1 ORDER BY id',
+      [teresa.id],
+    );
+    expect(teresaHist.map((h) => h.to_status)).toEqual(['SUBMITTED', 'REFERRED', 'INFO_REQUESTED']);
+    expect(Date.now() - teresaHist[2].created_at.getTime()).toBeGreaterThan(25 * 3_600_000);
 
     // Idempotent: a second run adds nothing.
     const count = await applicationCount(ctx.ds);

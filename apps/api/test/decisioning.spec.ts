@@ -311,13 +311,16 @@ describe('automated-decisioning', () => {
       'Ana Villanueva': ['REFER', 668, 'C', ['REF_DTI', 'REF_GREY_ZONE']],
       'Ramon Cruz': ['REFER', 684, 'C', ['REF_GREY_ZONE']],
       'Liza Fernandez': ['REFER', 705, 'B', ['REF_ABOVE_AUTO_LIMIT']],
+      // The two cases the officer moved on after the referral (INFO_REQUESTED and WITHDRAWN) were referred first.
+      'Teresa Lim': ['REFER', 612, 'C', ['REF_GREY_ZONE', 'REF_THIN_FILE']],
+      'Noel Garcia': ['REFER', 684, 'C', ['REF_GREY_ZONE']],
     };
 
     it('Seeded outcomes, then idempotent seed', async () => {
       const apps = ctx.app.get(ApplicationService);
       await seedDemoCases(ctx.ds, apps);
       const list = (await ctx.http().get('/applications').set(auth(officer)).expect(200)).body;
-      expect(list).toHaveLength(6);
+      expect(list).toHaveLength(8);
       for (const a of list) {
         const { decision, history } = await view(a.id);
         const [outcome, score, grade, reasons] = expected[a.applicant.fullName];
@@ -326,8 +329,8 @@ describe('automated-decisioning', () => {
         expect(history[0]).toMatchObject({ actorName: 'Paolo Tan' });
       }
       await seedDemoCases(ctx.ds, apps);
-      expect((await ctx.http().get('/applications').set(auth(officer)).expect(200)).body).toHaveLength(6);
-      expect(await records()).toBe(6);
+      expect((await ctx.http().get('/applications').set(auth(officer)).expect(200)).body).toHaveLength(8);
+      expect(await records()).toBe(8);
     });
   });
 });
