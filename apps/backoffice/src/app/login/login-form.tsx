@@ -54,12 +54,10 @@ export function LoginForm() {
           {problem && <ProblemAlert {...problem} />}
           {demoMode ? (
             <div className="space-y-1.5">
-              <label htmlFor="demo-account" className="text-sm font-medium">
-                Demo account
-              </label>
               <Select value={staffId} onValueChange={setStaffId} disabled={pending}>
                 <SelectTrigger
                   id="demo-account"
+                  aria-label="Demo account"
                   className="w-full data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none"
                 >
                   <SelectValue placeholder="Choose who you want to be today" />
