@@ -4,23 +4,26 @@ import { ApplicationStatus } from './application.entity';
 export type SlaState = 'ON_TRACK' | 'DUE_SOON' | 'BREACHED' | 'WAY_PAST';
 
 export interface SlaPolicyEntry {
-  /** Target time to leave the status, in wall-clock hours (no business calendar, PLT-005). */
-  hours: number;
+  /** Target time to leave the status, in wall-clock hours (no business calendar, PLT-005). Null: waiting on the borrower, no clock. */
+  hours: number | null;
   /** Owner queue label shown in the work queue. */
   owner: string;
   /** The role that acts on a case in this status. */
   role: Role;
 }
 
-/** Closed statuses are null: no SLA and no owner. Any status not listed is treated as closed. */
+/** Closed statuses are null: no SLA and no owner. Any status not listed is treated as closed. INFO_REQUESTED has an owner but no hours. */
 export const SLA_POLICY: Record<ApplicationStatus, SlaPolicyEntry | null> = {
   [ApplicationStatus.SUBMITTED]: { hours: 1, owner: 'Loan officers', role: Role.LOAN_OFFICER },
   [ApplicationStatus.REFERRED]: { hours: 8, owner: 'Loan officers', role: Role.LOAN_OFFICER },
   [ApplicationStatus.PENDING_APPROVAL]: { hours: 4, owner: 'Approvers', role: Role.APPROVER },
   [ApplicationStatus.APPROVED]: { hours: 24, owner: 'Loan operations', role: Role.LOAN_OPS },
   [ApplicationStatus.PENDING_CHECKER]: { hours: 4, owner: 'Ops supervisor', role: Role.LOAN_OPS_SUPERVISOR },
+  // Waiting on the borrower: the case keeps an owner queue (Loan officers) but has no SLA target.
+  [ApplicationStatus.INFO_REQUESTED]: { hours: null, owner: 'Loan officers', role: Role.LOAN_OFFICER },
   [ApplicationStatus.DECLINED]: null,
   [ApplicationStatus.DISBURSED]: null,
+  [ApplicationStatus.WITHDRAWN]: null,
 };
 
 export interface SlaResult {
@@ -45,7 +48,7 @@ export function policyFor(status: string): SlaPolicyEntry | null {
  */
 export function slaFor(status: string, stageEnteredAt: Date, now: Date): SlaResult | null {
   const policy = policyFor(status);
-  if (!policy) return null;
+  if (!policy || policy.hours === null) return null;
   const targetMs = policy.hours * 60 * MINUTE_MS;
   const dueAt = new Date(stageEnteredAt.getTime() + targetMs);
   const msLeft = dueAt.getTime() - now.getTime();
