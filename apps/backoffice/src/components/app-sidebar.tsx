@@ -62,14 +62,14 @@ export function AppSidebar({ name, role }: { name: string; role: Role }) {
       </SidebarContent>
       <SidebarFooter className="gap-3 border-t border-sidebar-border p-3">
         <div className="flex items-center gap-2.5 px-1.5 py-1" data-slot="sidebar-user">
-          <Avatar className="size-[30px]">
-            <AvatarFallback className="bg-white/15 text-[10px] font-extrabold text-white">
+          <Avatar className="size-10">
+            <AvatarFallback className="bg-white/15 text-sm font-extrabold text-white">
               {initials(name)}
             </AvatarFallback>
           </Avatar>
           <div className="min-w-0">
-            <p className="truncate text-[11px] font-bold text-white">{name}</p>
-            <p className="mt-px truncate text-[10px] text-white/40">{ROLE_LABELS[role] ?? role}</p>
+            <p className="truncate text-sm font-bold text-white">{name}</p>
+            <p className="mt-0.5 truncate text-xs text-white/50">{ROLE_LABELS[role] ?? role}</p>
           </div>
         </div>
         <form action={signOut}>
