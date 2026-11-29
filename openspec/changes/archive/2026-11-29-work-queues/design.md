@@ -9,7 +9,7 @@
 **Goals:** a queue screen that shows what needs action and what is late; SLA rules that live in the backend and are tested; a demo seed that shows every SLA state.
 
 **Non-Goals:**
-- Assigning cases to named people, picking from a queue, or teams. Owner is the queue (role), not a person.
+- Assigning cases to named people, picking from a queue, or teams. The `owner` field is the queue (role) and drives the SLA policy; the Owner column on screen shows the creating officer (`officer`: name and role) instead, decided at click-test.
 - Business-hours or holiday calendars (PLT-005). SLA uses wall-clock hours.
 - Escalation actions or notifications on breach (WF-003 alerts).
 - A separate SLA watch screen.
@@ -42,7 +42,7 @@
    - Reason: small text, or a muted "—".
    - Grade: a small square tile with the letter, coloured A green → E red (`lib/grade.ts` tone map); "—" when none.
    - SLA: `Mono` small; green "Nh left", amber "Nh left" when DUE_SOON, red "Nh over" for breached, red bold "Nh over" for way past; "—" when closed. Hours are rounded toward the safer side (left: floor; over: ceil); under one hour shows minutes ("45m left").
-   - Owner: small muted text.
+   - Owner: the creating officer's initials tile, name, and role underneath.
    - Header: uppercase, small, letter-spaced, muted, on a slate background; rows have a hover background and a pointer.
 7. **Row click opens the case.** A client `QueueRow` component uses `useRouter().push('/cases/:id')` on click and on Enter, with `tabIndex=0` and `role="link"`. The applicant name is also a real `<Link>` so it can be opened in a new tab.
 8. **Tabs** use the shadcn Tabs look but are plain `<Link>`s to `?tab=…` (server-rendered, no client state). Each shows its count in a small mono pill.

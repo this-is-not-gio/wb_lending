@@ -27,6 +27,7 @@ export * from './decisioning/engine/decide';
 export * from './decisioning/engine/types';
 export * from './application/application.entity';
 export * from './application/transition';
+export * from './application/sla';
 export * from './application/application.service';
 export * from './application/application.dto';
 export * from './auth/auth';

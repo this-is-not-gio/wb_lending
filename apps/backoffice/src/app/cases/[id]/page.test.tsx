@@ -3,10 +3,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApplicationDetail, DecisionRecord, HistoryEntry, Role } from '@/lib/types';
 
-const state: { detail: ApplicationDetail; role: Role } = { detail: undefined as never, role: 'LOAN_OFFICER' };
+const state: { detail: ApplicationDetail; role: Role; sla: { slaMinutesLeft: number | null; slaState: 'ON_TRACK' | 'DUE_SOON' | 'BREACHED' | 'WAY_PAST' | null } | null } = { detail: undefined as never, role: 'LOAN_OFFICER', sla: null };
 
 vi.mock('@/lib/api', () => ({
   getApplication: async () => state.detail,
+  getCaseSla: async () => state.sla,
   getMe: async () => ({ id: 'u1', name: 'Test User', role: state.role }),
   getSimulatorModes: async () => ({ coreBanking: 'NORMAL', disbursement: 'NORMAL' }),
 }));
@@ -103,9 +104,26 @@ const submitted = () => detail({
   name: 'New Applicant', status: 'SUBMITTED', amount: 10000000, tenor: 12, decision: null, history: [hist('Application submitted', null, 'SUBMITTED', 1)],
 });
 
-beforeEach(() => { state.role = 'LOAN_OFFICER'; });
+beforeEach(() => { state.role = 'LOAN_OFFICER'; state.sla = null; });
 
 describe('case page: header', () => {
+  it('shows an SLA badge beside the status, toned by state', async () => {
+    state.sla = { slaMinutesLeft: 300, slaState: 'ON_TRACK' };
+    const ok = await render(maria());
+    expect(ok).toContain('data-slot="sla-badge"');
+    expect(ok).toContain('5h left');
+    state.sla = { slaMinutesLeft: -120, slaState: 'BREACHED' };
+    const bad = await render(maria());
+    expect(bad).toContain('2h over');
+    expect(bad).toContain('data-tone="bad"');
+  });
+
+  it('shows no SLA badge when the case has no SLA or the lookup failed', async () => {
+    expect(await render(maria())).not.toContain('sla-badge');
+    state.sla = { slaMinutesLeft: null, slaState: null };
+    expect(await render(maria())).not.toContain('sla-badge');
+  });
+
   it('shows name, product, amount over tenor, reference and config', async () => {
     const html = await render(maria());
     expect(html).toContain('<h1');

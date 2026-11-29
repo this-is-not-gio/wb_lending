@@ -1,9 +1,10 @@
 import { FileText } from 'lucide-react';
+import { SlaBadge } from '@/components/case/sla-badge';
 import { StatusBadge } from '@/components/status-badge';
 import { Mono } from '@/components/typography';
 import { DecisionRecordSheet } from '@/components/case/decision-record-sheet';
 import { formatCentavos } from '@/lib/money';
-import type { ApplicationView, DecisionRecord, Product } from '@/lib/types';
+import type { ApplicationView, DecisionRecord, Product, SlaState } from '@/lib/types';
 
 const createdFormat: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' };
 
@@ -13,11 +14,13 @@ export function CaseHeader({
   product,
   decision,
   fullName,
+  sla = null,
 }: {
   application: ApplicationView;
   product: Product;
   decision: DecisionRecord | null;
   fullName: string;
+  sla?: { slaMinutesLeft: number | null; slaState: SlaState | null } | null;
 }) {
   const config = decision?.productConfigVersion ?? String(product.configVersion);
   return (
@@ -45,6 +48,7 @@ export function CaseHeader({
       </div>
       <div className="flex items-center gap-2">
         <StatusBadge status={application.status} />
+        {sla && <SlaBadge minutesLeft={sla.slaMinutesLeft} state={sla.slaState} />}
         <DecisionRecordSheet decision={decision} />
       </div>
     </header>

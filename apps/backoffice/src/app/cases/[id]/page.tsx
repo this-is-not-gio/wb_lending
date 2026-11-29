@@ -1,4 +1,4 @@
-import { getApplication, getMe, getSimulatorModes } from '@/lib/api';
+import { getApplication, getCaseSla, getMe, getSimulatorModes } from '@/lib/api';
 import { buildCreditMemo } from '@/lib/credit-memo';
 import { ActivityCard } from '@/components/case/activity-card';
 import { BureauCard } from '@/components/case/bureau-card';
@@ -23,11 +23,12 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
     getMe(),
     getSimulatorModes(),
   ]);
+  const sla = await getCaseSla(a.id, a.reference);
 
   return (
     <div className="space-y-5">
       <BreadcrumbTail reference={a.reference} />
-      <CaseHeader application={a} product={product} decision={decision} fullName={applicant.fullName} />
+      <CaseHeader application={a} product={product} decision={decision} fullName={applicant.fullName} sla={sla} />
       <StageTracker status={a.status} history={history} />
       <OutcomeBanner decision={decision} />
 
