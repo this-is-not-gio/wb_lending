@@ -11,3 +11,4 @@ coverage/
 graphify-out/
 .pgdata/
 *.tsbuildinfo
+!.env.production.example

@@ -1,0 +1,16 @@
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/coverage
+.git
+.pgdata
+.env
+.env.*
+!.env.example
+!.env.production.example
+*.log
+.DS_Store
+docs
+openspec
+graphify-out

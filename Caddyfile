@@ -1,0 +1,5 @@
+# Automatic HTTPS (Let's Encrypt) for SITE_ADDRESS, e.g. 13-238-61-231.sslip.io or your own domain.
+{$SITE_ADDRESS} {
+	encode gzip
+	reverse_proxy backoffice:3000
+}
