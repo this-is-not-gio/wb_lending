@@ -1,13 +1,22 @@
 // @vitest-environment jsdom
 import * as React from 'react';
-import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
+const refresh = vi.fn();
+const sendInformationRequest = vi.fn();
+const completeInformationRequest = vi.fn();
+const withdrawApplication = vi.fn();
+const reassignApplication = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
 vi.mock('@/app/actions', () => ({
   recommend: vi.fn(), takeApproverAction: vi.fn(), prepareBooking: vi.fn(), checkBooking: vi.fn(), setSimulatorMode: vi.fn(),
+  sendInformationRequest: (...a: unknown[]) => sendInformationRequest(...a),
+  completeInformationRequest: (...a: unknown[]) => completeInformationRequest(...a),
+  withdrawApplication: (...a: unknown[]) => withdrawApplication(...a),
+  reassignApplication: (...a: unknown[]) => reassignApplication(...a),
 }));
 
 import { NextActionCard } from './next-action-card';
@@ -79,5 +88,151 @@ describe('NextActionCard', () => {
   it('a closed case names no next actor', () => {
     render(<NextActionCard {...props('LOAN_OFFICER', 'DISBURSED')} />);
     expect(screen.getByText(/This case is closed/)).toBeTruthy();
+  });
+});
+
+describe('NextActionCard: information request loop', () => {
+  const OK = { ok: true as const };
+  const REQUEST = {
+    id: 'ir1', items: [{ label: 'Proof of income' }, { label: 'Valid ID' }], message: 'Please send both.',
+    requestedBy: { id: 'o1', name: 'Paolo Tan' }, requestedAt: '2026-11-23T03:00:00.000Z',
+  };
+  const OFFICERS = [{ id: 'o1', name: 'Paolo Tan' }, { id: 'o2', name: 'Joel Reyes' }];
+  const card = (role: Role, status: string, extra: object = {}) =>
+    render(<TooltipProvider><NextActionCard {...props(role, status)} officers={OFFICERS} {...extra} /></TooltipProvider>);
+
+  beforeEach(() => {
+    for (const f of [refresh, sendInformationRequest, completeInformationRequest, withdrawApplication, reassignApplication]) f.mockReset();
+    for (const f of [sendInformationRequest, completeInformationRequest, withdrawApplication, reassignApplication]) f.mockResolvedValue(OK);
+  });
+  afterEach(cleanup);
+
+  it('Send without a message: one item is enough, the request is sent, the modal closes and the case refreshes', async () => {
+    const user = userEvent.setup();
+    card('LOAN_OFFICER', 'REFERRED');
+    await user.click(screen.getByRole('button', { name: /Request information/ }));
+    const send = await screen.findByRole('button', { name: 'Send request' });
+    // Nothing picked and no message: nothing to send yet.
+    expect((send as HTMLButtonElement).disabled).toBe(true);
+    await user.click(screen.getByRole('checkbox', { name: 'Proof of income' }));
+    expect((send as HTMLButtonElement).disabled).toBe(false);
+    await user.click(send);
+    await waitFor(() => expect(sendInformationRequest).toHaveBeenCalledTimes(1));
+    // No message is sent, and the item carries a label only (no required flag).
+    expect(sendInformationRequest).toHaveBeenCalledWith('app1', { items: [{ label: 'Proof of income' }], message: undefined });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it('a message alone is enough to send', async () => {
+    const user = userEvent.setup();
+    card('LOAN_OFFICER', 'REFERRED');
+    await user.click(screen.getByRole('button', { name: /Request information/ }));
+    const send = (await screen.findByRole('button', { name: 'Send request' })) as HTMLButtonElement;
+    await user.type(screen.getByLabelText(/Message to the borrower/), '  Please clarify your employer  ');
+    expect(send.disabled).toBe(false);
+    await user.click(send);
+    await waitFor(() => expect(sendInformationRequest).toHaveBeenCalledWith('app1', { items: [], message: 'Please clarify your employer' }));
+  });
+
+  it('a refused request keeps the modal open and shows the reason', async () => {
+    sendInformationRequest.mockResolvedValue({ ok: false, problem: { status: 409, title: 'Conflict', detail: 'An information request needs a REFERRED case.' } });
+    const user = userEvent.setup();
+    card('LOAN_OFFICER', 'REFERRED');
+    await user.click(screen.getByRole('button', { name: /Request information/ }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Valid ID' }));
+    await user.click(screen.getByRole('button', { name: 'Send request' }));
+    expect(await screen.findByText(/needs a REFERRED case/)).toBeTruthy();
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it('Sent callout and compliance trigger: items and message, the button below, footer controls', () => {
+    card('LOAN_OFFICER', 'INFO_REQUESTED', { openInformationRequest: REQUEST });
+    const callout = screen.getByRole('status');
+    expect(callout.textContent).toContain('Information request sent');
+    expect(callout.textContent).toContain('Proof of income');
+    expect(callout.textContent).toContain('Valid ID');
+    expect(callout.textContent).toContain('Please send both.');
+    expect(callout.textContent).toContain('by Paolo Tan');
+    expect(screen.getByRole('button', { name: 'Borrower has complied' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Withdraw' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reassign' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Recommend decision/ })).toBeNull();
+  });
+
+  it('Borrower has complied: one press, no note, calls the API and refreshes', async () => {
+    const user = userEvent.setup();
+    card('LOAN_OFFICER', 'INFO_REQUESTED', { openInformationRequest: REQUEST });
+    await user.click(screen.getByRole('button', { name: 'Borrower has complied' }));
+    await waitFor(() => expect(completeInformationRequest).toHaveBeenCalledWith('app1'));
+    expect(refresh).toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('Withdraw from the footer: confirm in a dialog, note optional', async () => {
+    const user = userEvent.setup();
+    card('LOAN_OFFICER', 'INFO_REQUESTED', { openInformationRequest: REQUEST });
+    await user.click(screen.getByRole('button', { name: 'Withdraw' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).toContain('This ends the whole application');
+    expect(withdrawApplication).not.toHaveBeenCalled(); // opening the dialog changes nothing
+    await user.click(screen.getByRole('button', { name: 'Withdraw application' }));
+    await waitFor(() => expect(withdrawApplication).toHaveBeenCalledWith('app1', { note: undefined }));
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it('Withdraw with a note sends the trimmed note', async () => {
+    const user = userEvent.setup();
+    card('LOAN_OFFICER', 'REFERRED');
+    await user.click(screen.getByRole('button', { name: 'Withdraw' }));
+    await user.type(await screen.findByLabelText(/Note \(optional\)/), '  Borrower chose another lender ');
+    await user.click(screen.getByRole('button', { name: 'Withdraw application' }));
+    await waitFor(() => expect(withdrawApplication).toHaveBeenCalledWith('app1', { note: 'Borrower chose another lender' }));
+  });
+
+  it('Cancel in the withdraw dialog does nothing', async () => {
+    const user = userEvent.setup();
+    card('LOAN_OFFICER', 'REFERRED');
+    await user.click(screen.getByRole('button', { name: 'Withdraw' }));
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(withdrawApplication).not.toHaveBeenCalled();
+  });
+
+  it('Reassign from the footer: pick another loan officer, the current assignee is not offered', async () => {
+    const user = userEvent.setup();
+    card('LOAN_OFFICER', 'REFERRED', { assignedOfficer: { id: 'o1', name: 'Paolo Tan' } });
+    expect(screen.getByText('Paolo Tan', { selector: 'span' })).toBeTruthy(); // "Assigned to Paolo Tan"
+    await user.click(screen.getByRole('button', { name: 'Reassign' }));
+    const confirm = (await screen.findByRole('button', { name: 'Reassign case' })) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    await user.click(screen.getByRole('combobox', { name: 'Loan officer' }));
+    expect(screen.queryByRole('option', { name: 'Paolo Tan' })).toBeNull();
+    await user.click(await screen.findByRole('option', { name: 'Joel Reyes' }));
+    expect(confirm.disabled).toBe(false);
+    await user.click(confirm);
+    await waitFor(() => expect(reassignApplication).toHaveBeenCalledWith('app1', 'o2'));
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it('Reassign with no other officer says so', async () => {
+    const user = userEvent.setup();
+    card('LOAN_OFFICER', 'REFERRED', { officers: [{ id: 'o1', name: 'Paolo Tan' }], assignedOfficer: { id: 'o1', name: 'Paolo Tan' } });
+    await user.click(screen.getByRole('button', { name: 'Reassign' }));
+    expect(await screen.findByText('There is no other loan officer to assign.')).toBeTruthy();
+  });
+
+  it('Other roles see no officer footer: no complied, Withdraw or Reassign, and a loan officer acts next', () => {
+    card('APPROVER', 'INFO_REQUESTED', { openInformationRequest: REQUEST });
+    expect(screen.getByText(/No action for your role at this stage/)).toBeTruthy();
+    expect(screen.getByText(/A loan officer acts next/)).toBeTruthy();
+    for (const name of ['Borrower has complied', 'Withdraw', 'Reassign']) expect(screen.queryByRole('button', { name })).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('a withdrawn case says it is closed and has no controls', () => {
+    card('LOAN_OFFICER', 'WITHDRAWN');
+    expect(screen.getByText(/This case is closed/)).toBeTruthy();
+    for (const name of ['Borrower has complied', 'Withdraw', 'Reassign']) expect(screen.queryByRole('button', { name })).toBeNull();
   });
 });

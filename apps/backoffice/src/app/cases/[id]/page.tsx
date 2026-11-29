@@ -1,4 +1,4 @@
-import { getApplication, getCaseSla, getMe, getSimulatorModes } from '@/lib/api';
+import { getApplication, getCaseSla, getLoanOfficers, getMe, getSimulatorModes } from '@/lib/api';
 import { buildCreditMemo } from '@/lib/credit-memo';
 import { ActivityCard } from '@/components/case/activity-card';
 import { BureauCard } from '@/components/case/bureau-card';
@@ -18,12 +18,15 @@ import { BreadcrumbTail } from '@/components/site-header/breadcrumbs';
 
 export default async function CaseDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [{ application: a, bookingChecklist, documents, applicant, product, history, decision, reviewActions, approvedTerms, bookingRequest, loanAccount, schedule, disbursement }, me, simulators] = await Promise.all([
+  const [{ application: a, bookingChecklist, documents, applicant, product, history, decision, reviewActions, approvedTerms, bookingRequest, loanAccount, schedule, disbursement, openInformationRequest, assignedOfficer }, me, simulators] = await Promise.all([
     getApplication(id),
     getMe(),
     getSimulatorModes(),
   ]);
   const sla = await getCaseSla(a.id, a.reference);
+  // Only a loan officer on a case that can still be reassigned needs the picker (the API refuses everyone else).
+  const officers =
+    me.role === 'LOAN_OFFICER' && (a.status === 'REFERRED' || a.status === 'INFO_REQUESTED') ? await getLoanOfficers() : [];
 
   return (
     <div className="space-y-5">
@@ -57,6 +60,9 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
             bookingChecklist={bookingChecklist}
             simulators={simulators}
             creditMemo={buildCreditMemo({ application: a, applicant, decision })}
+            openInformationRequest={openInformationRequest}
+            assignedOfficer={assignedOfficer}
+            officers={officers}
           />
           <DocumentsCard documents={documents} />
           <ActivityCard history={history} />

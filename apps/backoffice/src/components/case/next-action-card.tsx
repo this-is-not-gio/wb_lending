@@ -5,11 +5,12 @@ import { takeApproverAction } from '@/app/actions';
 import { BookingActions } from '@/components/booking/booking-actions';
 import { OfficerActions } from '@/components/case/officer-actions';
 import { CaseCard } from '@/components/case/case-card';
+import { CaseFooterActions, InformationRequestSent } from '@/components/case/info-request-actions';
 import { Label, ProblemAlert, Textarea } from '@/components/legacy';
 import { Button } from '@/components/ui/button';
 import { canAct, nextActorText } from '@/lib/next-action';
 import { refusalMessage } from '@/lib/review';
-import type { BookingChecklist, BookingRequest, Role, SimulatorMode } from '@/lib/types';
+import type { BookingChecklist, BookingRequest, OfficerOption, OpenInformationRequest, ProblemDetails, Role, SimulatorMode } from '@/lib/types';
 
 interface Props {
   applicationId: string;
@@ -24,25 +25,41 @@ interface Props {
   simulators: { coreBanking: SimulatorMode; disbursement: SimulatorMode };
   /** Draft credit memo text for the officer's memo button. */
   creditMemo?: string;
+  /** The OPEN information request on an INFO_REQUESTED case. */
+  openInformationRequest?: OpenInformationRequest | null;
+  /** Informational only: who the case was last reassigned to. */
+  assignedOfficer?: { id: string; name: string | null } | null;
+  /** Loan officers for the Reassign picker. */
+  officers?: OfficerOption[];
 }
 
 /**
  * The actions this role can take at this status. Role gating here is cosmetic: the API enforces roles,
  * authority limits, maker-checker and idempotency. The forms are the former Review and Booking panel forms, unchanged.
  */
-export function NextActionCard({ applicationId, role, status, grade, score = null, requested, bookingRequest, bookingChecklist = null, simulators, creditMemo = '' }: Props) {
+export function NextActionCard({
+  applicationId, role, status, grade, score = null, requested, bookingRequest, bookingChecklist = null, simulators, creditMemo = '',
+  openInformationRequest = null, assignedOfficer = null, officers = [],
+}: Props) {
   const showOfficerForm = role === 'LOAN_OFFICER' && status === 'REFERRED';
+  const showRequestSent = role === 'LOAN_OFFICER' && status === 'INFO_REQUESTED';
+  // Withdraw and Reassign are for the loan officer while the case is with them (cosmetic: the API enforces role and status).
+  const showFooter = role === 'LOAN_OFFICER' && (status === 'REFERRED' || status === 'INFO_REQUESTED');
   const showApproverButtons = role === 'APPROVER' && status === 'PENDING_APPROVAL';
   const hasAction = canAct(role, status);
 
   return (
-    <CaseCard title="Next action">
+    <CaseCard
+      title="Next action"
+      footer={showFooter ? <CaseFooterActions applicationId={applicationId} assignedOfficer={assignedOfficer} officers={officers} /> : undefined}
+    >
       <div className="space-y-4">
         {!hasAction && (
           <p className="text-sm text-muted-foreground">
             No action for your role at this stage. {nextActorText(status)}
           </p>
         )}
+        {showRequestSent && <InformationRequestSent applicationId={applicationId} request={openInformationRequest} />}
         {showOfficerForm && <OfficerActions applicationId={applicationId} grade={grade} score={score} requested={requested} creditMemo={creditMemo} />}
         {showApproverButtons && <ApproverButtons applicationId={applicationId} />}
         <BookingActions applicationId={applicationId} role={role} status={status} bookingRequest={bookingRequest} simulators={simulators} checklist={bookingChecklist} />
