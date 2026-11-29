@@ -1,6 +1,6 @@
 'use client';
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, Loader2, UsersRound } from 'lucide-react';
+import { ArrowLeft, Loader2, LogIn, UsersRound } from 'lucide-react';
 import { signIn, signInWithCredentials } from '../actions';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -122,7 +122,11 @@ export function LoginForm() {
             </>
           )}
           <Button type="submit" className="w-full" disabled={pending || (demoMode && !staffId)}>
-            {pending && <Loader2 className="animate-spin" strokeWidth={1.8} aria-hidden="true" />}
+            {pending ? (
+              <Loader2 className="animate-spin" strokeWidth={1.8} aria-hidden="true" />
+            ) : (
+              <LogIn strokeWidth={1.8} aria-hidden="true" />
+            )}
             {pending ? 'Signing you in…' : 'Sign in'}
           </Button>
           <Button type="button" variant="outline" className="w-full" disabled={pending} onClick={toggleMode}>
