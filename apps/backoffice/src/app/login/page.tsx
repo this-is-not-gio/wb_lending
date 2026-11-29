@@ -1,6 +1,6 @@
 import { Info } from 'lucide-react';
 import { Logo } from '@/components/brand/logo';
-import { LoginPicker } from './picker';
+import { LoginForm } from './login-form';
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ expired?: string }> }) {
   const { expired } = await searchParams;
@@ -22,7 +22,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <div>
             <h1 className="text-2xl font-extrabold tracking-[-0.02em]">Sign in to the staff console</h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              Choose a demo persona. Each one has the permissions of that role, enforced by the server.
+              Use your email or employee ID. Your role decides what you can do, and the server enforces it.
             </p>
           </div>
           {expired && (
@@ -31,10 +31,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               className="flex items-start gap-2 rounded-md border border-info/30 bg-info-bg p-3 text-sm text-info"
             >
               <Info className="mt-0.5 size-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-              Your session ended. Choose a persona to sign in again.
+              Your session ended. Sign in again to continue.
             </p>
           )}
-          <LoginPicker />
+          <LoginForm />
         </div>
       </main>
     </div>

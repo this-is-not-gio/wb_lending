@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ApiError, apiFetch, demoLogin } from '@/lib/api';
 import { SESSION_COOKIE } from '@/lib/config';
+import { findStaffByCredentials } from '@/lib/credentials';
 import type { ApplicationView, ProblemDetails } from '@/lib/types';
 
 export async function signIn(userId: string): Promise<ProblemDetails | void> {
@@ -16,6 +17,15 @@ export async function signIn(userId: string): Promise<ProblemDetails | void> {
     maxAge: 60 * 60 * 8,
   });
   redirect('/cases');
+}
+
+/** Form sign-in: check the simulated credentials, then reuse the demo-login flow with the matched staff id. */
+export async function signInWithCredentials(identifier: string, password: string): Promise<ProblemDetails | void> {
+  const staff = findStaffByCredentials(identifier, password);
+  if (!staff) {
+    return { status: 401, title: 'Sign-in failed', detail: 'Check your email or employee ID and password.' };
+  }
+  return signIn(staff.id);
 }
 
 export async function signOut() {
