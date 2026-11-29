@@ -21,15 +21,15 @@ The system SHALL provide synthetic applicants covering the demo journeys, includ
 - **THEN** Maria Santos and Joel Reyes are included, and no real personal data is present
 
 ### Requirement: Create an application
-A loan officer SHALL be able to create an application by giving an applicant, a product, an amount in centavos, a tenor in months and a loan purpose. A created application SHALL first be stored with status `SUBMITTED`, a unique reference, and who created it and when; the automated decision then runs, and the 201 response SHALL show the status after the decision (`SUBMITTED` only if the decision did not complete).
+A loan officer SHALL be able to create an application by giving an applicant, a product, an amount in centavos, a tenor in months, a loan purpose and the ids of the uploaded documents the product requires. A created application SHALL first be stored with status `SUBMITTED`, a unique reference, its attached documents, and who created it and when; the automated decision then runs, and the 201 response SHALL show the status after the decision (`SUBMITTED` only if the decision did not complete).
 
 #### Scenario: Valid application is created
 - **GIVEN** a signed-in loan officer and the bureau in `NORMAL` mode
-- **WHEN** they create an application for Maria Santos, product PL, amount 15000000, tenor 24, purpose "Home renovation"
+- **WHEN** they create an application for Maria Santos, product PL, amount 15000000, tenor 24, purpose "Home renovation", with a Government ID and a payslip they uploaded
 - **THEN** the system responds 201 with amount 15000000, status `APPROVED`, and history starting with "Application submitted" to `SUBMITTED`
 
 ### Requirement: Validate against product limits and completeness
-The system SHALL reject, on the server, an application whose amount or tenor is outside the product's limits, whose amount is not a whole number of centavos, or that is missing a required field, or that references an unknown applicant or product. Rejected input SHALL NOT be stored.
+The system SHALL reject, on the server, an application whose amount or tenor is outside the product's limits, whose amount is not a whole number of centavos, that is missing a required field, that references an unknown applicant or product, or that does not include every document the product requires. Rejected input SHALL NOT be stored.
 
 #### Scenario: Amount below minimum
 - **WHEN** a loan officer submits amount 1999999 for product PL
@@ -48,12 +48,16 @@ The system SHALL reject, on the server, an application whose amount or tenor is 
 - **THEN** the system responds 400 and nothing is stored
 
 #### Scenario: Incomplete application
-- **WHEN** a loan officer omits the applicant, product, amount, tenor or purpose
+- **WHEN** a loan officer omits the applicant, product, amount, tenor, purpose or document ids
 - **THEN** the system responds 400 listing the missing fields, and nothing is stored
 
 #### Scenario: Unknown applicant or product
 - **WHEN** a loan officer references an applicant or product id that does not exist
 - **THEN** the system responds 422 and nothing is stored
+
+#### Scenario: Required document missing
+- **WHEN** a loan officer submits a PL application without a payslip document
+- **THEN** the system responds 422 naming the missing document, and nothing is stored
 
 ### Requirement: Persistence and viewing
 Applications SHALL persist across restarts. Signed-in staff SHALL be able to list applications (newest first, filterable by any status: `SUBMITTED`, `APPROVED`, `REFERRED`, `PENDING_APPROVAL`, `DECLINED`, `PENDING_CHECKER`, `DISBURSED`) and view one application with its applicant, product, amount, tenor, status, decision record, review actions, approved terms, booking request, loan account, schedule, disbursement and activity history.
