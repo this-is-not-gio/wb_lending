@@ -39,7 +39,7 @@ export class InformationRequestService {
       await m.save(m.create(InformationRequest, { applicationId: id, items, message, status: 'OPEN', requestedBy: actor.id }));
       await transition(m, app, ApplicationStatus.INFO_REQUESTED, actor, 'Information requested');
     });
-    return this.applications.get(id);
+    return this.applications.get(id, actor);
   }
 
   /** INFO_REQUESTED -> REFERRED. A staff-recorded simulation: no note, and nothing checks that any item arrived. */
@@ -52,7 +52,7 @@ export class InformationRequestService {
       await this.closeOpen(m, id, 'COMPLIED', actor);
       await transition(m, app, ApplicationStatus.REFERRED, actor, 'Borrower marked as complied');
     });
-    return this.applications.get(id);
+    return this.applications.get(id, actor);
   }
 
   /** REFERRED or INFO_REQUESTED -> WITHDRAWN (terminal). Closes any open request. Never allowed after approval. */
@@ -66,7 +66,7 @@ export class InformationRequestService {
       await this.closeOpen(m, id, 'WITHDRAWN', actor);
       await transition(m, app, ApplicationStatus.WITHDRAWN, actor, note ? `Application withdrawn: ${note}` : 'Application withdrawn');
     });
-    return this.applications.get(id);
+    return this.applications.get(id, actor);
   }
 
   /** Sets the informational assignee. The status does not change and nothing is locked to the new officer. */
@@ -97,7 +97,7 @@ export class InformationRequestService {
         `Reassigned from ${previous?.name ?? 'unassigned'} to ${target.name}`,
       );
     });
-    return this.applications.get(id);
+    return this.applications.get(id, actor);
   }
 
   /** Loan officers a case can be reassigned to. */
