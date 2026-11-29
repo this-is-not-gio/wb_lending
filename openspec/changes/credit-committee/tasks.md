@@ -1,15 +1,15 @@
 ## 0. Preconditions
-- [ ] 0.1 Confirm `booking-workspace` is merged into main; merge main into this branch. Stop and report if it is not
+- [x] 0.1 Confirm `booking-workspace` is merged into main; merge main into this branch. Stop and report if it is not
 
 ## 1. Contracts and pure rules
-- [ ] 1.1 `packages/base/src/review/committee/committee-policy.ts`: `QUORUM = 2` and `resolve()` (design 3) with unit tests: approve at 2 approvals, conditions count as approval, decline when quorum is out of reach, pending otherwise
-- [ ] 1.2 `committee-minutes.ts`: `committeeMinutes()` (design 7) with unit tests: lists every vote and condition, quorum, grade E note for a no-grade case
+- [x] 1.1 `packages/base/src/review/committee/committee-policy.ts`: `QUORUM = 2` and `resolve()` (design 3) with unit tests: approve at 2 approvals, conditions count as approval, decline when quorum is out of reach, pending otherwise
+- [x] 1.2 `committee-minutes.ts`: `committeeMinutes()` (design 7) with unit tests: lists every vote and condition, quorum, grade E note for a no-grade case
 - [ ] 1.3 Response types for `committee` and the agenda (design 8) in the backoffice `lib/types.ts`
 
 ## 2. Data
-- [ ] 2.1 Migration: `PENDING_COMMITTEE` in the status CHECK; `staff.committee_member`; `committee_case`, `committee_vote` (unique application+member), `committee_resolution`, append-only triggers on vote and resolution — verify: e2e "Votes cannot be edited"
-- [ ] 2.2 Entities, `ApplicationStatus.PENDING_COMMITTEE`, SLA entry (design 9); fix every `Record<ApplicationStatus,…>` map; SLA unit test "Committee SLA" (work-queues delta) — verify: build
-- [ ] 2.3 Seed: Jose Santos and Maria Villareal (approvers, members), Rina as member; demo no-grade case in `PENDING_APPROVAL` (design 13); sign-in lists the new approvers
+- [x] 2.1 Migration: `PENDING_COMMITTEE` in the status CHECK; `staff.committee_member`; `committee_case`, `committee_vote` (unique application+member), `committee_resolution`, append-only triggers on vote and resolution — verify: e2e "Votes cannot be edited"
+- [x] 2.2 Entities, `ApplicationStatus.PENDING_COMMITTEE`, SLA entry (design 9); fix every `Record<ApplicationStatus,…>` map; SLA unit test "Committee SLA" (work-queues delta) — verify: build
+- [x] 2.3 Seed: Jose Santos and Maria Villareal (approvers, members), Rina as member; demo no-grade case in `PENDING_APPROVAL` (design 13); sign-in lists the new approvers
 
 ## 3. API
 - [ ] 3.1 `POST /applications/:id/committee` route (design 1)

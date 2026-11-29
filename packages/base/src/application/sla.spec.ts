@@ -83,6 +83,15 @@ describe('slaFor', () => {
   });
 });
 
+describe('committee SLA', () => {
+  it('Committee SLA: entered 10h ago is due in 38h, owned by Credit committee', () => {
+    const r = slaFor('PENDING_COMMITTEE', hoursAgo(10), NOW)!;
+    expect(r.state).toBe('ON_TRACK');
+    expect(r.minutesLeft).toBe(38 * 60);
+    expect(SLA_POLICY[ApplicationStatus.PENDING_COMMITTEE]!.owner).toBe('Credit committee');
+  });
+});
+
 describe('SLA_POLICY', () => {
   it('matches the documented table', () => {
     const table = Object.fromEntries(Object.entries(SLA_POLICY).map(([s, p]) => [s, p && [p.hours, p.owner, p.role]]));
@@ -90,6 +99,7 @@ describe('SLA_POLICY', () => {
       SUBMITTED: [1, 'Loan officers', Role.LOAN_OFFICER],
       REFERRED: [8, 'Loan officers', Role.LOAN_OFFICER],
       PENDING_APPROVAL: [4, 'Approvers', Role.APPROVER],
+      PENDING_COMMITTEE: [48, 'Credit committee', Role.APPROVER],
       APPROVED: [24, 'Loan operations', Role.LOAN_OPS],
       PENDING_CHECKER: [4, 'Ops supervisor', Role.LOAN_OPS_SUPERVISOR],
       INFO_REQUESTED: [null, 'Loan officers', Role.LOAN_OFFICER],
