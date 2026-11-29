@@ -2,7 +2,11 @@ import Link from 'next/link';
 import { getMe, listApplications } from '@/lib/api';
 import { STATUSES } from '@/lib/config';
 import { formatCentavos } from '@/lib/money';
-import { Badge, Button, Select, buttonClass } from '@/components/ui';
+import { Select } from '@/components/legacy';
+import { StatusBadge } from '@/components/status-badge';
+import { Button } from '@/components/ui/button';
+import { Mono, PageHeader } from '@/components/typography';
+import { statusMeta } from '@/lib/status';
 
 export default async function CasesPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const { status } = await searchParams;
@@ -11,22 +15,27 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold">Cases</h1>
-          <p className="text-sm text-slate-500">Loan applications, newest first.</p>
-        </div>
-        <div className="flex items-end gap-3">
-          <form className="flex items-end gap-2">
-            <Select name="status" defaultValue={status ?? ''} aria-label="Status filter" className="w-44">
-              <option value="">All statuses</option>
-              {STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}
-            </Select>
-            <Button variant="outline" type="submit">Filter</Button>
-          </form>
-          {me.role === 'LOAN_OFFICER' && <Link href="/cases/new" className={buttonClass}>New application</Link>}
-        </div>
-      </div>
+      <PageHeader
+        className="mb-0"
+        title="Cases"
+        description="Loan applications, newest first."
+        actions={
+          <>
+            <form className="flex items-end gap-2">
+              <Select name="status" defaultValue={status ?? ''} aria-label="Status filter" className="w-44">
+                <option value="">All statuses</option>
+                {STATUSES.map((s) => <option key={s} value={s}>{statusMeta(s).label}</option>)}
+              </Select>
+              <Button variant="outline" type="submit">Filter</Button>
+            </form>
+            {me.role === 'LOAN_OFFICER' && (
+              <Button asChild>
+                <Link href="/cases/new">New application</Link>
+              </Button>
+            )}
+          </>
+        }
+      />
 
       <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
         <table className="min-w-full text-sm">
@@ -43,12 +52,12 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
             )}
             {sorted.map((a) => (
               <tr key={a.id} className="hover:bg-slate-50">
-                <td className="px-4 py-3 font-medium"><Link href={`/cases/${a.id}`} className="text-accent-600 hover:underline">{a.reference}</Link></td>
+                <td className="px-4 py-3 font-medium"><Link href={`/cases/${a.id}`} className="text-primary hover:underline"><Mono>{a.reference}</Mono></Link></td>
                 <td className="px-4 py-3">{a.applicant.fullName}</td>
                 <td className="px-4 py-3">{a.product.name}</td>
                 <td className="px-4 py-3 text-right tabular-nums">{formatCentavos(a.amount)}</td>
                 <td className="px-4 py-3">{a.tenorMonths} mo</td>
-                <td className="px-4 py-3"><Badge status={a.status} /></td>
+                <td className="px-4 py-3"><StatusBadge status={a.status} /></td>
                 <td className="px-4 py-3 text-slate-500">{new Date(a.createdAt).toLocaleString('en-PH')}</td>
               </tr>
             ))}

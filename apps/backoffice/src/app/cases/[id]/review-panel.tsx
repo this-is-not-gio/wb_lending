@@ -2,7 +2,8 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { recommend, takeApproverAction } from '../../actions';
-import { Button, Card, Facts, Input, Label, ProblemAlert, Select, Textarea } from '@/components/ui';
+import { Card, Facts, Input, Label, ProblemAlert, Select, Textarea } from '@/components/legacy';
+import { Button } from '@/components/ui/button';
 import { formatCentavos, isValidPesoString, pesosToCentavos } from '@/lib/money';
 import { previewMonthlyPayment, REASON_LABELS, refusalMessage } from '@/lib/review';
 import type { ApprovedTerms, ReviewAction, Role } from '@/lib/types';

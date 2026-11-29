@@ -1,0 +1,82 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+
+const signOut = vi.fn(async () => {});
+let pathname = '/cases';
+
+vi.mock('next/navigation', () => ({ usePathname: () => pathname }));
+vi.mock('@/app/actions', () => ({ signOut: () => signOut() }));
+
+import { SidebarProvider } from '@/components/ui/sidebar';
+import { AppSidebar } from './app-sidebar';
+
+beforeAll(() => {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: (query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  signOut.mockClear();
+  pathname = '/cases';
+});
+
+function renderSidebar(role: 'LOAN_OFFICER' | 'APPROVER') {
+  return render(
+    <SidebarProvider>
+      <AppSidebar name="Paolo Tan" role={role} />
+    </SidebarProvider>,
+  );
+}
+
+describe('AppSidebar', () => {
+  it('shows the logo wordmark, the signed-in name and role', () => {
+    renderSidebar('LOAN_OFFICER');
+    expect(screen.getByText('Lending Ops')).toBeTruthy();
+    expect(screen.getByText('Paolo Tan')).toBeTruthy();
+    expect(screen.getByText('Loan Officer')).toBeTruthy();
+  });
+
+  it('shows the user avatar with initials', () => {
+    renderSidebar('LOAN_OFFICER');
+    expect(screen.getByText('PT')).toBeTruthy();
+  });
+
+  it('shows an officer both Cases and New application', () => {
+    renderSidebar('LOAN_OFFICER');
+    expect(screen.getByRole('link', { name: 'Cases' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'New application' })).toBeTruthy();
+  });
+
+  it('shows an approver Cases but not New application', () => {
+    renderSidebar('APPROVER');
+    expect(screen.getByRole('link', { name: 'Cases' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'New application' })).toBeNull();
+  });
+
+  it('marks New application (not Cases) active on /cases/new', () => {
+    pathname = '/cases/new';
+    renderSidebar('LOAN_OFFICER');
+    expect(screen.getByRole('link', { name: 'New application' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('link', { name: 'Cases' }).getAttribute('aria-current')).toBeNull();
+  });
+
+  it('submits the Switch role form wired to signOut', async () => {
+    renderSidebar('LOAN_OFFICER');
+    await userEvent.click(screen.getByRole('button', { name: 'Switch role' }));
+    await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1));
+  });
+});

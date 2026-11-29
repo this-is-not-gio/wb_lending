@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { getApplication, getMe, getSimulatorModes } from '@/lib/api';
 import { formatCentavos } from '@/lib/money';
-import { Badge, Card, Facts } from '@/components/ui';
+import { Card, Facts } from '@/components/legacy';
+import { StatusBadge } from '@/components/status-badge';
+import { Mono, PageHeader } from '@/components/typography';
 import { DecisionPanel } from './decision-panel';
 import { ReviewPanel } from './review-panel';
 import { BookingPanel } from './booking-panel';
@@ -28,11 +30,16 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
   return (
     <div className="space-y-6">
       <div>
-        <Link href="/cases" className="text-sm text-slate-500 hover:underline">← All cases</Link>
-        <div className="mt-2 flex items-center gap-3">
-          <h1 className="text-xl font-semibold">{a.reference}</h1>
-          <Badge status={a.status} />
-        </div>
+        <Link href="/cases" className="text-sm text-muted-foreground hover:underline">← All cases</Link>
+        <PageHeader
+          className="mt-2 mb-0"
+          title={
+            <span className="flex items-center gap-3">
+              <Mono>{a.reference}</Mono>
+              <StatusBadge status={a.status} />
+            </span>
+          }
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -44,7 +51,7 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
               ['Product', `${a.product.name} (${a.product.code})`],
               ['Purpose', a.purpose],
               ['Created', new Date(a.createdAt).toLocaleString('en-PH')],
-              ['Status', a.status],
+              ['Status', <StatusBadge key="status" status={a.status} />],
             ]} />
           </Card>
           <DecisionPanel decision={decision} />
@@ -97,7 +104,7 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
             <ol className="relative space-y-5 border-l border-slate-200 pl-5">
               {timeline.map((h, i) => (
                 <li key={i} className="relative">
-                  <span className="absolute -left-[25px] top-1 h-2.5 w-2.5 rounded-full bg-accent-600" />
+                  <span className="absolute -left-[25px] top-1 h-2.5 w-2.5 rounded-full bg-primary" />
                   <p className="text-sm font-medium">{h.action.replace(/_/g, ' ')}</p>
                   <p className="text-xs text-slate-600">
                     {h.actorName} · {h.actorRole.replace(/_/g, ' ')}
