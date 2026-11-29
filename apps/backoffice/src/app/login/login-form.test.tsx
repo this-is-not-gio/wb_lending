@@ -1,52 +1,92 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ProblemDetails } from '@/lib/types';
 
 let resolveSignIn: (p: ProblemDetails | void) => void = () => {};
-const signIn = vi.fn((_i: string, _p: string) => new Promise<ProblemDetails | void>((r) => (resolveSignIn = r)));
-vi.mock('@/app/actions', () => ({ signInWithCredentials: (i: string, p: string) => signIn(i, p) }));
+const credentialSignIn = vi.fn((_i: string, _p: string) => new Promise<ProblemDetails | void>((r) => (resolveSignIn = r)));
+const demoSignIn = vi.fn((_id: string) => new Promise<ProblemDetails | void>((r) => (resolveSignIn = r)));
+vi.mock('@/app/actions', () => ({
+  signInWithCredentials: (i: string, p: string) => credentialSignIn(i, p),
+  signIn: (id: string) => demoSignIn(id),
+}));
 
+import { DEMO_STAFF } from '@/lib/config';
 import { DEMO_PASSWORD } from '@/lib/credentials';
 import { LoginForm } from './login-form';
 
+beforeAll(() => {
+  // Radix Select needs these browser APIs, which jsdom lacks.
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  Element.prototype.scrollIntoView ??= () => {};
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.setPointerCapture ??= () => {};
+  Element.prototype.releasePointerCapture ??= () => {};
+});
+
 afterEach(() => {
   cleanup();
-  signIn.mockClear();
+  credentialSignIn.mockClear();
+  demoSignIn.mockClear();
 });
 
 const identifier = () => screen.getByLabelText('Email or employee ID') as HTMLInputElement;
 const password = () => screen.getByLabelText('Password') as HTMLInputElement;
+const signInButton = () => screen.getByRole('button', { name: /^Sign in$|^Signing you in…$/ }) as HTMLButtonElement;
+const employeeButton = () => screen.getByRole('button', { name: 'Sign in as employee' });
 
 describe('LoginForm', () => {
   it('has labelled identifier and password fields and a submit button', () => {
-    render(<LoginForm />);
+    const { container } = render(<LoginForm />);
+    expect(container.querySelector('[data-slot="card"]')).toBeTruthy();
     expect(identifier().autocomplete).toBe('username');
     expect(password().type).toBe('password');
-    expect(screen.getByRole('button', { name: 'Sign in' }).getAttribute('type')).toBe('submit');
+    expect(signInButton().getAttribute('type')).toBe('submit');
   });
 
   it('submits the typed credentials with Enter', async () => {
     render(<LoginForm />);
     await userEvent.type(identifier(), 'WB-1001');
     await userEvent.type(password(), `${DEMO_PASSWORD}{Enter}`);
-    expect(signIn).toHaveBeenCalledWith('WB-1001', DEMO_PASSWORD);
+    expect(credentialSignIn).toHaveBeenCalledWith('WB-1001', DEMO_PASSWORD);
   });
 
-  it('is a single card without a demo accounts list', () => {
-    const { container } = render(<LoginForm />);
-    expect(container.querySelector('[data-slot="card"]')).toBeTruthy();
-    expect(screen.queryByText('Demo accounts')).toBeNull();
-    expect(screen.getAllByRole('button')).toHaveLength(1);
+  it('swaps the fields for a demo account select, and Sign in uses the chosen account', async () => {
+    render(<LoginForm />);
+    await userEvent.click(employeeButton());
+    expect(screen.queryByLabelText('Email or employee ID')).toBeNull();
+    expect(screen.queryByLabelText('Password')).toBeNull();
+    expect(signInButton().disabled).toBe(true); // nothing chosen yet
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Demo account' }));
+    for (const s of DEMO_STAFF) expect(await screen.findByRole('option', { name: new RegExp(s.name) })).toBeTruthy();
+    await userEvent.click(screen.getByRole('option', { name: new RegExp(DEMO_STAFF[1]!.name) }));
+    expect(demoSignIn).not.toHaveBeenCalled(); // choosing alone does not sign in
+
+    await waitFor(() => expect(signInButton().disabled).toBe(false));
+    await userEvent.click(signInButton());
+    expect(demoSignIn).toHaveBeenCalledWith(DEMO_STAFF[1]!.id);
+    expect(credentialSignIn).not.toHaveBeenCalled();
   });
 
-  it('shows Signing in… and disables the form while pending', async () => {
+  it('goes back to the email or employee ID fields', async () => {
+    render(<LoginForm />);
+    await userEvent.click(employeeButton());
+    await userEvent.click(screen.getByRole('button', { name: 'Use email or employee ID' }));
+    expect(identifier()).toBeTruthy();
+  });
+
+  it('shows Signing you in… and disables the form while pending', async () => {
     render(<LoginForm />);
     await userEvent.type(identifier(), 'WB-1001');
     await userEvent.type(password(), `${DEMO_PASSWORD}{Enter}`);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Signing in…' })).toBeTruthy());
-    expect((screen.getByRole('button', { name: 'Signing in…' }) as HTMLButtonElement).disabled).toBe(true);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Signing you in…' })).toBeTruthy());
+    expect(signInButton().disabled).toBe(true);
     expect(identifier().disabled).toBe(true);
     await act(async () => resolveSignIn());
   });
@@ -55,9 +95,11 @@ describe('LoginForm', () => {
     render(<LoginForm />);
     await userEvent.type(identifier(), 'WB-1001');
     await userEvent.type(password(), `x{Enter}`);
-    await act(async () => resolveSignIn({ status: 401, title: 'Sign-in failed', detail: 'Check your email or employee ID and password.' }));
+    await act(async () =>
+      resolveSignIn({ status: 401, title: "That didn't match", detail: 'Check your email or employee ID and password, then try again.' }),
+    );
     const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toContain('Sign-in failed');
+    expect(alert.textContent).toContain("That didn't match");
     expect(alert.textContent).toContain('Check your email');
     expect(alert.className).toContain('text-danger');
     await waitFor(() => expect(identifier().disabled).toBe(false));

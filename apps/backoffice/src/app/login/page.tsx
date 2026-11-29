@@ -20,9 +20,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <main className="flex items-center bg-background px-4 py-10 min-[860px]:px-12">
         <div className="mx-auto w-full max-w-md space-y-6">
           <div>
-            <h1 className="text-2xl font-extrabold tracking-[-0.02em]">Sign in to the staff console</h1>
+            <h1 className="text-2xl font-extrabold tracking-[-0.02em]">Welcome back</h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              Use your email or employee ID. Your role decides what you can do, and the server enforces it.
+              Sign in to review, approve and book loans. What you can do depends on your role.
             </p>
           </div>
           {expired && (
@@ -31,7 +31,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               className="flex items-start gap-2 rounded-md border border-info/30 bg-info-bg p-3 text-sm text-info"
             >
               <Info className="mt-0.5 size-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-              Your session ended. Sign in again to continue.
+              Your session timed out. Sign back in to pick up where you left off.
             </p>
           )}
           <LoginForm />

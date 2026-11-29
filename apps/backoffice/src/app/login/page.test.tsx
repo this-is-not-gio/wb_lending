@@ -34,7 +34,7 @@ describe('LoginPage', () => {
   });
 
   it('shows the expired notice only with ?expired', async () => {
-    expect(await html({ expired: '1' })).toContain('Your session ended. Sign in again to continue.');
-    expect(await html()).not.toContain('Your session ended');
+    expect(await html({ expired: '1' })).toContain('Your session timed out. Sign back in to pick up where you left off.');
+    expect(await html()).not.toContain('Your session timed out');
   });
 });

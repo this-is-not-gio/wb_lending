@@ -23,7 +23,11 @@ export async function signIn(userId: string): Promise<ProblemDetails | void> {
 export async function signInWithCredentials(identifier: string, password: string): Promise<ProblemDetails | void> {
   const staff = findStaffByCredentials(identifier, password);
   if (!staff) {
-    return { status: 401, title: 'Sign-in failed', detail: 'Check your email or employee ID and password.' };
+    return {
+      status: 401,
+      title: "That didn't match",
+      detail: 'Check your email or employee ID and password, then try again.',
+    };
   }
   return signIn(staff.id);
 }
