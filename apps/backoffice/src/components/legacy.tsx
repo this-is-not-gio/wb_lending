@@ -42,7 +42,7 @@ export function Facts({ items }: { items: [string, React.ReactNode][] }) {
 
 export function ProblemAlert({ title, detail, errors }: { title?: string; detail?: string; errors?: string[] }) {
   return (
-    <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+    <div role="alert" className="rounded-md border border-danger/30 bg-danger-bg p-4 text-sm text-danger">
       <p className="font-semibold">{title ?? 'Request failed'}</p>
       {detail && <p className="mt-1">{detail}</p>}
       {errors && errors.length > 0 && (
