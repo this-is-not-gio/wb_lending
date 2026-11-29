@@ -32,6 +32,6 @@
 - [x] 6.3 `app/booking/exceptions/page.test.tsx`: Scenario "No exceptions" and Retry calls the confirm action with a new key; `app/disbursements/page.test.tsx`: Scenario "Disbursed loan listed"
 
 ## 7. Verify
-- [ ] 7.1 `pnpm test` and `pnpm build` pass
+- [x] 7.1 `pnpm test` and `pnpm build` pass
 - [ ] 7.2 Manual with API and backoffice running: F1 Maria from the booking screen (Marco prepares, Ella confirms); F2 Joel; core banking `OUTAGE` → case appears in Booking exceptions → switch `NORMAL` → Retry → appears in Disbursements with one account; Paolo and Rina do not see the group and get 403 on `/booking/workspace`. (manual check of Scenario "Retry from exceptions"; automated in 3.2)
-- [ ] 7.3 `docs/AI_LOG.md`: checklist enforced in the backend, KYC/payout items dropped for lack of data; `docs/CONTEXT.md` Assumptions: "disbursed today" uses Asia/Manila; booking checklist items
+- [x] 7.3 `docs/AI_LOG.md`: checklist enforced in the backend, KYC/payout items dropped for lack of data; `docs/CONTEXT.md` Assumptions: "disbursed today" uses Asia/Manila; booking checklist items
