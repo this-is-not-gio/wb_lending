@@ -12,7 +12,7 @@ import { BookingRequest, DisbursementRecord, InstallmentRow, LoanAccount } from 
 import { DecisioningService } from '../decisioning/decisioning.service';
 import { Application, ApplicationStatus } from './application.entity';
 import { ActivityHistory } from './activity-history.entity';
-import { CreateApplicationDto } from './application.dto';
+import { CreateApplicationDto, ListApplicationsQuery } from './application.dto';
 import { productLimitErrors } from './product-limits';
 import { recordHistory } from './transition';
 
@@ -80,13 +80,22 @@ export class ApplicationService {
     return { ...application, decision };
   }
 
-  async list(status?: string): Promise<ApplicationView[]> {
-    const rows = await this.ds.getRepository(Application).find({
-      where: status ? { status } : {},
-      relations: { applicant: true, product: true },
-      order: { createdAt: 'DESC', reference: 'DESC' },
-    });
-    return rows.map(toView);
+  async list(query: ListApplicationsQuery = {}): Promise<ApplicationView[]> {
+    const qb = this.ds
+      .getRepository(Application)
+      .createQueryBuilder('a')
+      .innerJoinAndSelect('a.applicant', 'applicant')
+      .innerJoinAndSelect('a.product', 'product')
+      .orderBy('a.createdAt', 'DESC')
+      .addOrderBy('a.reference', 'DESC');
+    if (query.status) qb.andWhere('a.status = :status', { status: query.status });
+    if (query.q) {
+      // q is a literal substring: escape LIKE metacharacters (backslash first).
+      const like = `%${query.q.replace(/[\\%_]/g, '\\$&')}%`;
+      qb.andWhere('(applicant.fullName ILIKE :like OR a.reference ILIKE :like)', { like });
+    }
+    if (query.limit) qb.limit(query.limit);
+    return (await qb.getMany()).map(toView);
   }
 
   async get(id: string) {

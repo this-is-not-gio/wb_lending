@@ -89,6 +89,17 @@
   --color-info-bg: #eef1f9;
 }
 
+/* Staff header (change staff-header): exact prototype values, plus the prototype's responsive breakpoints. */
+@theme {
+  --color-ink-900: #1e1e29;
+  --color-gold-500: #d88728;
+  --color-hairline: rgb(45 45 61 / 0.12);
+  --color-crumb-sep: #c4c4d2;
+  --breakpoint-search: 520px;
+  --breakpoint-nav: 860px;
+  --breakpoint-bank: 1100px;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getApplication, getMe, getSimulatorModes } from '@/lib/api';
 import { formatCentavos } from '@/lib/money';
 import { Card, Facts } from '@/components/legacy';
+import { BreadcrumbTail } from '@/components/site-header/breadcrumbs';
 import { StatusBadge } from '@/components/status-badge';
 import { Mono, PageHeader } from '@/components/typography';
 import { DecisionPanel } from './decision-panel';
@@ -29,6 +30,7 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="space-y-6">
+      <BreadcrumbTail reference={a.reference} />
       <div>
         <Link href="/cases" className="text-sm text-muted-foreground hover:underline">← All cases</Link>
         <PageHeader
