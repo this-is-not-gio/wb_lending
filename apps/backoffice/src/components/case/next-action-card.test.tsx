@@ -102,11 +102,16 @@ describe('NextActionCard', () => {
     await waitFor(() => expect(takeApproverAction).toHaveBeenCalledWith('app1', { action: 'RETURN', note: 'Please verify income' }));
   });
 
-  it('Approve and Decline send straight away with no note', async () => {
+  it('Approve asks for confirmation first, then sends with no note', async () => {
     takeApproverAction.mockReset();
     takeApproverAction.mockResolvedValue({ ok: true });
+    const user = userEvent.setup();
     render(<NextActionCard {...props('APPROVER', 'PENDING_APPROVAL')} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(takeApproverAction).not.toHaveBeenCalled();
+    expect(dialog.textContent).toContain('Approve this application?');
+    await user.click(screen.getByRole('button', { name: 'Confirm approval' }));
     await waitFor(() => expect(takeApproverAction).toHaveBeenCalledWith('app1', { action: 'APPROVE', note: undefined }));
   });
 

@@ -10,7 +10,7 @@ import { CaseFooterActions, InformationRequestSent } from '@/components/case/inf
 import { Label, ProblemAlert, Textarea } from '@/components/legacy';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogLabel, DialogTitle } from '@/components/ui/dialog';
-import { Undo2 } from 'lucide-react';
+import { CheckCircle2, Undo2 } from 'lucide-react';
 import { canAct, nextActorText } from '@/lib/next-action';
 import { refusalMessage } from '@/lib/review';
 import type { BookingChecklist, BookingRequest, OfficerOption, OpenInformationRequest, ProblemDetails, ReviewAction, Role, SimulatorMode } from '@/lib/types';
@@ -86,6 +86,7 @@ function ApproverButtons({ applicationId }: { applicationId: string }) {
   const [pending, start] = useTransition();
   const [note, setNote] = useState('');
   const [returning, setReturning] = useState(false);
+  const [approving, setApproving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const run = (action: 'APPROVE' | 'DECLINE' | 'RETURN', withNote?: string) =>
@@ -94,6 +95,7 @@ function ApproverButtons({ applicationId }: { applicationId: string }) {
       const res = await takeApproverAction(applicationId, { action, note: withNote || undefined });
       if (res.ok) {
         setReturning(false);
+        setApproving(false);
         router.refresh();
       } else setError(refusalMessage(res.problem));
     });
@@ -102,10 +104,22 @@ function ApproverButtons({ applicationId }: { applicationId: string }) {
     <div className="space-y-3">
       {error && <ProblemAlert detail={error} />}
       <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" disabled={pending} onClick={() => run('APPROVE')}>Approve</Button>
+        <Button type="button" disabled={pending} onClick={() => setApproving(true)}>Approve</Button>
         <Button type="button" variant="outline" disabled={pending} onClick={() => setReturning(true)}>Return to officer</Button>
         <Button type="button" variant="destructive" disabled={pending} onClick={() => run('DECLINE')}>Decline</Button>
       </div>
+      <Dialog open={approving} onOpenChange={setApproving}>
+        <DialogContent>
+          <DialogHeader icon={<CheckCircle2 />}>
+            <DialogTitle>Approve this application?</DialogTitle>
+            <DialogDescription>The application is approved on the terms recommended and moves on to booking. This is recorded in the activity history.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
+            <Button type="button" disabled={pending} onClick={() => run('APPROVE')}>{pending ? 'Approving…' : 'Confirm approval'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {/* The API requires a note to return a case, so Return asks for it here rather than on the card. */}
       <Dialog open={returning} onOpenChange={setReturning}>
         <DialogContent>

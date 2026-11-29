@@ -15,21 +15,34 @@ export function ReviewCallout({ review, role }: { review: ReviewAction; role: Ro
   const title = isReturn ? 'Returned by the approver' : role === 'LOAN_OFFICER' ? 'Recommendation sent' : 'Loan officer’s recommendation';
   const footer = isReturn ? 'Review it again and send a new recommendation.' : role === 'APPROVER' ? 'Your decision is needed.' : 'Waiting for an approver to decide.';
   return (
-    <div role="status" className="rounded-md border border-info/30 bg-info-bg p-4 text-sm text-info">
-      <p className="font-semibold">{title}</p>
-      <p className="mt-1 text-xs">
-        {isReturn ? 'Returned' : 'Sent'} {new Date(createdAt).toLocaleString('en-PH', SENT_FORMAT)}
-        {actorName ? ` by ${actorName}` : ''}
-      </p>
-      {!isReturn && (
-        <p className="mt-2">
-          {ACTION_LABEL[action] ?? action}
-          {action === 'COUNTER_OFFER' && amountCentavos != null && tenorMonths != null && <> · {formatCentavos(amountCentavos)} over {tenorMonths} months</>}
-        </p>
-      )}
-      {reasonCode && <p className="mt-1 text-xs">{REASON_LABELS[reasonCode] ?? reasonCode}</p>}
-      {note && <p className="mt-1">“{note}”</p>}
-      <p className="mt-2 text-xs">{footer}</p>
+    <div role="status" className="overflow-hidden rounded-lg border bg-muted/40 text-sm text-foreground">
+      <div className="flex items-start justify-between gap-3 border-b bg-muted/60 px-4 py-3">
+        <div>
+          <p className="font-semibold">{title}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {isReturn ? 'Returned' : 'Sent'} {new Date(createdAt).toLocaleString('en-PH', SENT_FORMAT)}
+            {actorName ? ` by ${actorName}` : ''}
+          </p>
+        </div>
+        {!isReturn && (
+          <span className="shrink-0 rounded-full border bg-card px-2.5 py-0.5 text-xs font-medium">{ACTION_LABEL[action] ?? action}</span>
+        )}
+      </div>
+      <div className="space-y-2 px-4 py-3">
+        {!isReturn && action === 'COUNTER_OFFER' && amountCentavos != null && tenorMonths != null && (
+          <p className="text-base font-semibold tabular-nums">
+            {formatCentavos(amountCentavos)} <span className="text-sm font-normal text-muted-foreground">over {tenorMonths} months</span>
+          </p>
+        )}
+        {reasonCode && (
+          <p className="text-xs">
+            <span className="text-muted-foreground">Reason · </span>
+            {REASON_LABELS[reasonCode] ?? reasonCode}
+          </p>
+        )}
+        {note && <blockquote className="border-l-2 border-border pl-3 italic">“{note}”</blockquote>}
+        <p className="text-xs text-muted-foreground">{footer}</p>
+      </div>
     </div>
   );
 }
