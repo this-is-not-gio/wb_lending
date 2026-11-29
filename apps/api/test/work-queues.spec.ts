@@ -87,6 +87,44 @@ describe('work-queues: queue fields in GET /applications', () => {
     expect(rina).toBeTruthy();
   });
 
+  it('Officer sees waiting cases: INFO_REQUESTED stays in the officer queue with no SLA clock', async () => {
+    const joel = await create(SEED.applicant.joel, 200_000, 36);
+    await ctx.http().post(`/applications/${joel.id}/information-requests`).set(auth(paolo)).send({ message: 'Please clarify' }).expect(201);
+    const row = (await list()).find((r) => r.id === joel.id)!;
+    expect(row.status).toBe('INFO_REQUESTED');
+    expect(row.owner).toBe('Loan officers');
+    expect(row.slaDueAt).toBeNull();
+    expect(row.slaMinutesLeft).toBeNull();
+    expect(row.slaState).toBeNull();
+    const filtered: Row[] = (await ctx.http().get('/applications?status=INFO_REQUESTED').set(auth(paolo)).expect(200)).body;
+    expect(filtered.map((r) => r.id)).toEqual([joel.id]);
+  });
+
+  it('Clock restarts when the borrower complies: stage entry moves to the return to REFERRED', async () => {
+    const joel = await create(SEED.applicant.joel, 200_000, 36);
+    await ctx.http().post(`/applications/${joel.id}/information-requests`).set(auth(paolo)).send({ message: 'Please clarify' }).expect(201);
+    await ctx.http().post(`/applications/${joel.id}/information-requests/current/complete`).set(auth(paolo)).send({}).expect(200);
+    const row = (await list()).find((r) => r.id === joel.id)!;
+    expect(row.status).toBe('REFERRED');
+    const [{ at }] = await ctx.ds.query(
+      `SELECT max(created_at) AS at FROM activity_history WHERE application_id = $1 AND from_status = 'INFO_REQUESTED' AND to_status = 'REFERRED'`,
+      [joel.id],
+    );
+    expect(new Date(row.stageEnteredAt).getTime()).toBe(new Date(at).getTime());
+    expect(Date.parse(row.slaDueAt!) - Date.parse(row.stageEnteredAt)).toBe(8 * 3_600_000);
+    expect(row.slaState).toBe('ON_TRACK');
+  });
+
+  it('Withdrawn is closed: no owner, due time or SLA state', async () => {
+    const joel = await create(SEED.applicant.joel, 200_000, 36);
+    await ctx.http().post(`/applications/${joel.id}/withdraw`).set(auth(paolo)).send({}).expect(200);
+    const row = (await list()).find((r) => r.id === joel.id)!;
+    expect(row.status).toBe('WITHDRAWN');
+    expect(row.owner).toBeNull();
+    expect(row.slaDueAt).toBeNull();
+    expect(row.slaState).toBeNull();
+  });
+
   it('Existing fields are still present on each row', async () => {
     await create(SEED.applicant.maria, 150_000, 24);
     const [row] = (await list()) as unknown as Record<string, unknown>[];

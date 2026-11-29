@@ -8,12 +8,12 @@
 
 - [x] 2.0 Make documents optional: drop the missing-document check in create and submit-draft, make `documentIds` optional in the DTO; keep unknown/used/other-user checks. Verify: update `application-documents`, `application-drafts`, `loan-application` api tests ("No documents", "Only some documents", "Submit without documents", "Documents are optional").
 
-- [ ] 2.1 Send request service + route (items optional, message optional, at least one of them, REFERRED only, loan officer only, 409 when one is open) using `transition()`. Verify: api tests for every "Send an information request" scenario.
-- [ ] 2.2 Complete service + route (INFO_REQUESTED only, no note, closes request, returns to REFERRED). Verify: tests for "Mark the borrower as complied" scenarios.
-- [ ] 2.3 Withdraw service + route (REFERRED/INFO_REQUESTED, optional note, closes open request, terminal). Verify: tests for "Withdraw the application" scenarios including post-withdraw 409s on recommend and request.
-- [ ] 2.4 Reassign service + route and officer listing if none exists (active LOAN_OFFICER, not current assignee, status unchanged, history row naming both). Verify: tests for "Reassign the case" scenarios.
-- [ ] 2.5 Extend `GET /applications/:id` with `openInformationRequest` and `assignedOfficer`; confirm history rows for all four actions. Verify: tests for "Activity for every change".
-- [ ] 2.6 Work queues: loan officer queue includes `INFO_REQUESTED`; `WITHDRAWN` excluded everywhere. Verify: test for "Officer sees waiting cases" and "Withdrawn is closed".
+- [x] 2.1 Send request service + route (items optional, message optional, at least one of them, REFERRED only, loan officer only, 409 when one is open) using `transition()`. Verify: api tests for every "Send an information request" scenario.
+- [x] 2.2 Complete service + route (INFO_REQUESTED only, no note, closes request, returns to REFERRED). Verify: tests for "Mark the borrower as complied" scenarios.
+- [x] 2.3 Withdraw service + route (REFERRED/INFO_REQUESTED, optional note, closes open request, terminal). Verify: tests for "Withdraw the application" scenarios including post-withdraw 409s on recommend and request.
+- [x] 2.4 Reassign service + route and officer listing if none exists (active LOAN_OFFICER, not current assignee, status unchanged, history row naming both). Verify: tests for "Reassign the case" scenarios.
+- [x] 2.5 Extend `GET /applications/:id` with `openInformationRequest` and `assignedOfficer`; confirm history rows for all four actions. Verify: tests for "Activity for every change".
+- [x] 2.6 Work queues: loan officer queue includes `INFO_REQUESTED`; `WITHDRAWN` excluded everywhere. Verify: test for "Officer sees waiting cases" and "Withdrawn is closed".
 
 ## 3. Backoffice UI
 

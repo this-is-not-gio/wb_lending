@@ -8,6 +8,7 @@ import { DocumentFile } from '../documents/document.entity';
 import { Product } from '../catalog/product.entity';
 import { price } from '../booking/schedule/pricing';
 import { DecisionRecord } from '../decisioning/decision-record.entity';
+import { InformationRequest } from '../information-request/information-request.entity';
 import { ReviewAction } from '../review/review-action.entity';
 import { Staff } from '../staff/staff.entity';
 import { BookingRequest, DisbursementRecord, InstallmentRow, LoanAccount } from '../booking/booking.entities';
@@ -331,9 +332,22 @@ export class ApplicationService {
       bookingRequest: booking && { status: booking.status, preparedBy: booking.preparedBy, preparedByName: preparer?.name ?? null },
       viewerId: viewer.id,
     });
+    const openRequest = await this.ds.getRepository(InformationRequest).findOneBy({ applicationId: id, status: 'OPEN' });
+    const peopleIds = [app.assignedOfficerId, openRequest?.requestedBy].filter((x): x is string => !!x);
+    const people = peopleIds.length ? await this.ds.getRepository(Staff).findBy({ id: In(peopleIds) }) : [];
+    const personName = (staffId: string) => people.find((p) => p.id === staffId)?.name ?? null;
     return {
       application: toView(app),
       bookingChecklist: checklist,
+      /** Informational: the officer the case was last reassigned to, or null. It never restricts who can act. */
+      assignedOfficer: app.assignedOfficerId ? { id: app.assignedOfficerId, name: personName(app.assignedOfficerId) } : null,
+      openInformationRequest: openRequest && {
+        id: openRequest.id,
+        items: openRequest.items,
+        message: openRequest.message,
+        requestedBy: { id: openRequest.requestedBy, name: personName(openRequest.requestedBy) },
+        requestedAt: openRequest.requestedAt,
+      },
       documents: docs.map((d) => ({
         id: d.id,
         type: d.type,

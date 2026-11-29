@@ -21,6 +21,7 @@ import { InformationRequest } from './information-request/information-request.en
 
 export { DocumentFile, ApplicationDraft, InformationRequest };
 export * from './information-request/information-request.entity';
+export * from './information-request/information-request.service';
 export * from './documents/document-type';
 export { Staff, Product, Applicant, Application, ActivityHistory, DecisionRecord, ReviewAction };
 export { BookingRequest, LoanAccount, InstallmentRow, DisbursementRecord, IdempotencyRecord };
