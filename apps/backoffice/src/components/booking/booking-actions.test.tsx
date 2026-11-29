@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
+// Radix measures dialogs with ResizeObserver, which jsdom lacks.
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
 
 const refresh = vi.fn();
 const prepareBooking = vi.fn();
@@ -59,11 +62,13 @@ describe('BookingActions', () => {
     expect(screen.getByText(/Complete the checklist first: Required documents attached/)).toBeTruthy();
   });
 
-  it('prepare sends an idempotency key and refreshes', async () => {
+  it('prepare asks for confirmation, then sends an idempotency key and refreshes', async () => {
     render(<BookingActions {...props('LOAN_OPS', 'APPROVED')} checklist={READY} />);
     await userEvent.click(screen.getByRole('button', { name: 'Prepare booking' }));
-    expect(prepareBooking).toHaveBeenCalledWith('app1', expect.any(String));
-    expect(refresh).toHaveBeenCalled();
+    expect(prepareBooking).not.toHaveBeenCalled();
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirm and send for checking' }));
+    await waitFor(() => expect(prepareBooking).toHaveBeenCalledWith('app1', expect.any(String)));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
   });
 
   it('supervisor on a failed PENDING_CHECKER sees the failure and Retry confirm', () => {
