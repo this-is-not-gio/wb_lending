@@ -20,15 +20,15 @@ export function Button({ variant = 'primary', className, ...p }: React.ButtonHTM
 export const buttonClass = 'inline-flex items-center rounded-md bg-accent-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-accent-700';
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...p }, ref) {
-  return <input ref={ref} className={cx('w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-accent-600 focus:outline-none focus:ring-2 focus:ring-accent-100', className)} {...p} />;
+  return <input ref={ref} className={cx('w-full rounded-md border border-input bg-white px-3 py-2 text-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50', className)} {...p} />;
 });
 
 export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement>>(function Select({ className, ...p }, ref) {
-  return <select ref={ref} className={cx('w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-accent-600 focus:outline-none focus:ring-2 focus:ring-accent-100', className)} {...p} />;
+  return <select ref={ref} className={cx('w-full rounded-md border border-input bg-white px-3 py-2 text-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50', className)} {...p} />;
 });
 
 export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, ...p }, ref) {
-  return <textarea ref={ref} className={cx('w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-accent-600 focus:outline-none focus:ring-2 focus:ring-accent-100', className)} {...p} />;
+  return <textarea ref={ref} className={cx('w-full rounded-md border border-input bg-white px-3 py-2 text-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50', className)} {...p} />;
 });
 
 export function Label(p: React.LabelHTMLAttributes<HTMLLabelElement>) {

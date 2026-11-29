@@ -1,42 +1,74 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
 
 @custom-variant dark (&:is(.dark *));
 
-@theme {
-  --color-accent-50: #eff6ff;
-  --color-accent-100: #dbeafe;
-  --color-accent-600: #1d4ed8;
-  --color-accent-700: #1e40af;
-}
-
-body {
-  background: #f8fafc;
-  color: #0f172a;
-}
-
+/*
+ * WhiteBank Lending brand (light only). Colours, fonts and logo come from the
+ * design system's tokens.json; shadcn keeps its own structure and is re-coloured
+ * through these variables only. Ink is primary; gold is a sparing accent
+ * (focus ring, active nav marker, selection), never a primary button fill.
+ */
 :root {
-  --sidebar: hsl(0 0% 98%);
-  --sidebar-foreground: hsl(240 5.3% 26.1%);
-  --sidebar-primary: hsl(240 5.9% 10%);
-  --sidebar-primary-foreground: hsl(0 0% 98%);
-  --sidebar-accent: hsl(240 4.8% 95.9%);
-  --sidebar-accent-foreground: hsl(240 5.9% 10%);
-  --sidebar-border: hsl(220 13% 91%);
-  --sidebar-ring: hsl(217.2 91.2% 59.8%);
-}
+  --radius: 12px;
 
-.dark {
-  --sidebar: hsl(240 5.9% 10%);
-  --sidebar-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-primary: hsl(224.3 76.3% 48%);
-  --sidebar-primary-foreground: hsl(0 0% 100%);
-  --sidebar-accent: hsl(240 3.7% 15.9%);
-  --sidebar-accent-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-border: hsl(240 3.7% 15.9%);
-  --sidebar-ring: hsl(217.2 91.2% 59.8%);
+  --background: #f5f5f9;
+  --foreground: #2d2d3d;
+  --card: #ffffff;
+  --card-foreground: #2d2d3d;
+  --popover: #ffffff;
+  --popover-foreground: #2d2d3d;
+  --primary: #2d2d3d;
+  --primary-foreground: #ffffff;
+  --secondary: #ececf2;
+  --secondary-foreground: #2d2d3d;
+  --muted: #ececf2;
+  --muted-foreground: #6e6e86;
+  --accent: #fbf3e3;
+  --accent-foreground: #1e1e29;
+  --destructive: #b23138;
+  --border: rgba(45, 45, 61, 0.22);
+  --input: rgba(45, 45, 61, 0.22);
+  --ring: #d88728;
+
+  --sidebar: #2d2d3d;
+  --sidebar-foreground: rgba(255, 255, 255, 0.75);
+  --sidebar-primary: #d88728;
+  --sidebar-primary-foreground: #1e1e29;
+  --sidebar-accent: #1e1e29;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-ring: #d88728;
 }
 
 @theme inline {
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -45,4 +77,27 @@ body {
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Status tones (foreground on tinted background). */
+  --color-success: #2e7d5b;
+  --color-success-bg: #eaf6f0;
+  --color-warning: #a5631a;
+  --color-warning-bg: #fbf3e3;
+  --color-danger: #b23138;
+  --color-danger-bg: #fceced;
+  --color-info: #435289;
+  --color-info-bg: #eef1f9;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+  ::selection {
+    background: #fbf3e3;
+    color: #1e1e29;
+  }
 }

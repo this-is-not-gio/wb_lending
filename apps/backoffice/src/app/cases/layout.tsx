@@ -11,7 +11,7 @@ export default async function CasesLayout({ children }: { children: React.ReactN
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
           <Link href="/cases" className="font-semibold">
-            <span className="text-accent-600">WhiteBank</span> Lending
+            <span className="text-primary">WhiteBank</span> Lending
           </Link>
           <div className="flex items-center gap-4">
             <div className="text-right text-sm">

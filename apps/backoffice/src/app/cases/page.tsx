@@ -43,7 +43,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
             )}
             {sorted.map((a) => (
               <tr key={a.id} className="hover:bg-slate-50">
-                <td className="px-4 py-3 font-medium"><Link href={`/cases/${a.id}`} className="text-accent-600 hover:underline">{a.reference}</Link></td>
+                <td className="px-4 py-3 font-medium"><Link href={`/cases/${a.id}`} className="text-primary hover:underline">{a.reference}</Link></td>
                 <td className="px-4 py-3">{a.applicant.fullName}</td>
                 <td className="px-4 py-3">{a.product.name}</td>
                 <td className="px-4 py-3 text-right tabular-nums">{formatCentavos(a.amount)}</td>

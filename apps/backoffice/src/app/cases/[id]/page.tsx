@@ -97,7 +97,7 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
             <ol className="relative space-y-5 border-l border-slate-200 pl-5">
               {timeline.map((h, i) => (
                 <li key={i} className="relative">
-                  <span className="absolute -left-[25px] top-1 h-2.5 w-2.5 rounded-full bg-accent-600" />
+                  <span className="absolute -left-[25px] top-1 h-2.5 w-2.5 rounded-full bg-primary" />
                   <p className="text-sm font-medium">{h.action.replace(/_/g, ' ')}</p>
                   <p className="text-xs text-slate-600">
                     {h.actorName} · {h.actorRole.replace(/_/g, ' ')}
