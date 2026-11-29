@@ -7,13 +7,14 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 
 const refresh = vi.fn();
 const takeApproverAction = vi.fn();
+const prepareBooking = vi.fn();
 const sendInformationRequest = vi.fn();
 const completeInformationRequest = vi.fn();
 const withdrawApplication = vi.fn();
 const reassignApplication = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
 vi.mock('@/app/actions', () => ({
-  recommend: vi.fn(), takeApproverAction: (...a: unknown[]) => takeApproverAction(...a), prepareBooking: vi.fn(), checkBooking: vi.fn(), setSimulatorMode: vi.fn(),
+  recommend: vi.fn(), takeApproverAction: (...a: unknown[]) => takeApproverAction(...a), prepareBooking: (...a: unknown[]) => prepareBooking(...a), checkBooking: vi.fn(), setSimulatorMode: vi.fn(),
   sendInformationRequest: (...a: unknown[]) => sendInformationRequest(...a),
   completeInformationRequest: (...a: unknown[]) => completeInformationRequest(...a),
   withdrawApplication: (...a: unknown[]) => withdrawApplication(...a),
@@ -140,6 +141,25 @@ describe('NextActionCard', () => {
       expect(callout.textContent).toContain('Income verified');
       expect(callout.textContent).toContain('Prepare the booking');
       expect(screen.queryByText(/No action for your role/)).toBeNull();
+    });
+
+    it('loan ops prepares the booking from the approved state, after confirming the terms', async () => {
+      prepareBooking.mockReset();
+      prepareBooking.mockResolvedValue({ ok: true });
+      const user = userEvent.setup();
+      render(<NextActionCard {...props('LOAN_OPS', 'APPROVED')} latestReview={approval} approvedTerms={terms} />);
+      await user.click(screen.getByRole('button', { name: 'Prepare booking' }));
+      await screen.findByRole('dialog');
+      expect(prepareBooking).not.toHaveBeenCalled();
+      expect(screen.getByTestId('prepare-summary').textContent).toContain('24 months');
+      await user.click(screen.getByRole('button', { name: 'Confirm and send for checking' }));
+      await waitFor(() => expect(prepareBooking).toHaveBeenCalledTimes(1));
+      expect(prepareBooking).toHaveBeenCalledWith('app1', expect.any(String));
+    });
+
+    it('other roles get no prepare button on an approved case', () => {
+      render(<NextActionCard {...props('LOAN_OFFICER', 'APPROVED')} latestReview={approval} approvedTerms={terms} />);
+      expect(screen.queryByRole('button', { name: 'Prepare booking' })).toBeNull();
     });
 
     it('is shown to every role, with a waiting message for those who do not act', () => {

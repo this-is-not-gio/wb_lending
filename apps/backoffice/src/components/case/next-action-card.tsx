@@ -80,7 +80,7 @@ export function NextActionCard({
         {showRequestSent && <InformationRequestSent applicationId={applicationId} request={openInformationRequest} />}
         {showOfficerForm && <OfficerActions applicationId={applicationId} grade={grade} score={score} requested={requested} creditMemo={creditMemo} documentOptions={documentOptions} />}
         {showApproverButtons && <ApproverButtons applicationId={applicationId} requested={requested} grade={grade} score={score} review={latestReview} />}
-        <BookingActions applicationId={applicationId} role={role} status={status} bookingRequest={bookingRequest} simulators={simulators} checklist={bookingChecklist} />
+        <BookingActions applicationId={applicationId} role={role} status={status} bookingRequest={bookingRequest} simulators={simulators} checklist={bookingChecklist} approvedTerms={approvedTerms} />
       </div>
     </CaseCard>
   );

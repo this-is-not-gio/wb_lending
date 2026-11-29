@@ -5,9 +5,12 @@ import { checkBooking, prepareBooking, setSimulatorMode } from '@/app/actions';
 import { Label, ProblemAlert, Textarea } from '@/components/legacy';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { CheckCircle2 } from 'lucide-react';
 import { IdempotencyKeys, isTransportFailure } from '@/lib/booking';
+import { formatCentavos } from '@/lib/money';
 import { refusalMessage } from '@/lib/review';
-import type { BookingChecklist, BookingRequest, ProblemDetails, Role, SimulatorMode } from '@/lib/types';
+import type { ApprovedTerms, BookingChecklist, BookingRequest, ProblemDetails, Role, SimulatorMode } from '@/lib/types';
 
 export interface BookingActionsProps {
   applicationId: string;
@@ -17,6 +20,8 @@ export interface BookingActionsProps {
   simulators: { coreBanking: SimulatorMode; disbursement: SimulatorMode };
   /** From GET /applications/:id. Null/absent: no client-side hint (the API still enforces it on prepare). */
   checklist?: BookingChecklist | null;
+  /** The approved terms, shown in the prepare confirmation. Absent: the confirmation lists no terms. */
+  approvedTerms?: ApprovedTerms | null;
 }
 
 const MODES: SimulatorMode[] = ['NORMAL', 'OUTAGE', 'TIMEOUT'];
@@ -27,7 +32,7 @@ const MODES: SimulatorMode[] = ['NORMAL', 'OUTAGE', 'TIMEOUT'];
  * Role gating and the disabled prepare state are cosmetic: the API enforces roles, the checklist, maker-checker
  * and idempotency.
  */
-export function BookingActions({ applicationId, role, status, bookingRequest, simulators, checklist = null }: BookingActionsProps) {
+export function BookingActions({ applicationId, role, status, bookingRequest, simulators, checklist = null, approvedTerms = null }: BookingActionsProps) {
   const showPrepare = role === 'LOAN_OPS' && status === 'APPROVED';
   const showCheck = role === 'LOAN_OPS_SUPERVISOR' && status === 'PENDING_CHECKER';
   const showSimulators = showPrepare || showCheck || status === 'PENDING_CHECKER';
@@ -43,7 +48,7 @@ export function BookingActions({ applicationId, role, status, bookingRequest, si
         </p>
       )}
       {failed && <ProblemAlert title="Last booking attempt failed" detail={`${bookingRequest?.lastError}. Retry when the service is back.`} />}
-      {showPrepare && <PrepareButton applicationId={applicationId} checklist={checklist} />}
+      {showPrepare && <PrepareButton applicationId={applicationId} checklist={checklist} terms={approvedTerms} />}
       {showCheck && bookingRequest && <CheckButtons applicationId={applicationId} failed={Boolean(bookingRequest.lastError)} />}
       {showSimulators && <SimulatorSwitches simulators={simulators} />}
     </div>
@@ -69,30 +74,65 @@ function useBookingAction(keys: IdempotencyKeys) {
   return { pending, error, run };
 }
 
-function PrepareButton({ applicationId, checklist }: { applicationId: string; checklist: BookingChecklist | null }) {
+/** Loan ops' step: confirm the approved terms, then freeze them and send them to the supervisor. */
+function PrepareButton({ applicationId, checklist, terms }: { applicationId: string; checklist: BookingChecklist | null; terms: ApprovedTerms | null }) {
   const keys = useRef(new IdempotencyKeys()).current;
   const { pending, error, run } = useBookingAction(keys);
+  const [open, setOpen] = useState(false);
   const blocked = checklist ? !checklist.readyToPrepare : false;
   const failedItems = checklist ? checklist.items.filter((i) => !i.passed && i.code !== 'DIFFERENT_CHECKER') : [];
+  const rows: [string, string][] = terms
+    ? [
+        ['Amount', formatCentavos(terms.amount)],
+        ['Term', `${terms.tenorMonths} months`],
+        ['Monthly payment', formatCentavos(terms.monthlyPaymentCentavos)],
+      ]
+    : [];
   return (
     <div className="space-y-3">
-      <h3 className="text-sm font-semibold">Prepare booking</h3>
       {error && <ProblemAlert detail={error} />}
-      <p className="text-sm text-muted-foreground">Freezes the approved terms and sends them to the supervisor for checking.</p>
       {blocked && (
         <p className="text-sm text-danger" role="status">
           Complete the checklist first: {failedItems.map((i) => i.label).join(', ')}.
         </p>
       )}
       <div className="flex justify-end">
-        <Button
-          type="button"
-          disabled={pending || blocked}
-          onClick={() => run('prepare', keys.keyFor('prepare'), (k) => prepareBooking(applicationId, k))}
-        >
-          {pending ? 'Preparing…' : 'Prepare booking'}
-        </Button>
+        <Button type="button" disabled={pending || blocked} onClick={() => setOpen(true)}>Prepare booking</Button>
       </div>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader icon={<CheckCircle2 />}>
+            <DialogTitle>Prepare this booking?</DialogTitle>
+            <DialogDescription>The approved terms are frozen and sent to the supervisor for checking.</DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            {rows.length > 0 && (
+              <dl className="divide-y rounded-md border text-sm" data-testid="prepare-summary">
+                {rows.map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-4 px-3 py-2">
+                    <dt className="text-muted-foreground">{k}</dt>
+                    <dd className="font-medium tabular-nums">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-muted-foreground">
+              <li>The application moves to Pending checker. A different person must confirm it (maker-checker).</li>
+              <li>Repeating this request returns the same booking; it is never booked twice.</li>
+            </ul>
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
+            <Button
+              type="button"
+              disabled={pending}
+              onClick={() => { run('prepare', keys.keyFor('prepare'), (k) => prepareBooking(applicationId, k)); setOpen(false); }}
+            >
+              {pending ? 'Preparing…' : 'Confirm and send for checking'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
