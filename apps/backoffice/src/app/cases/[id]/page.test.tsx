@@ -119,7 +119,7 @@ describe('case page: header', () => {
   it('shows No decision yet and disables Decision record when there is no decision', async () => {
     const html = await render(submitted());
     expect(html).toContain('No decision yet');
-    expect(html).toMatch(/<button[^>]*disabled[^>]*>Decision record/);
+    expect(html).toMatch(/<button(?=[^>]*\bdisabled)(?=[^>]*aria-label="Decision record")/);
     expect(html).not.toContain('role="status"');
   });
 });
@@ -154,13 +154,12 @@ describe('case page: stage tracker', () => {
 });
 
 describe('case page: evidence cards', () => {
-  it('Maria: auto-approved banner, score 746, all rules passed chip, no triggers', async () => {
+  it('Maria: auto-approved banner, score 746, all rules passed chip, no Triggers line', async () => {
     const html = await render(maria());
     expect(html).toContain('Auto-approved');
     expect(html).toContain('Score 746 (A) in the auto-approve band');
     expect(html).toContain('+ All policy rules passed');
-    expect(html).toContain('Triggers');
-    expect(html).toContain('>None<');
+    expect(html).not.toContain('Triggers');
   });
   it('Joel: referred banner with reasons, 612 / C, thin bureau, triggers and Checks marks Thin', async () => {
     const html = await render(joel());
@@ -188,14 +187,26 @@ describe('case page: evidence cards', () => {
     expect(html).toMatch(/data-tone="bad"[^>]*>Unavailable</);
     expect(html).toContain('text-danger">Unavailable<');
   });
-  it('rule results show icon, label, value and threshold', async () => {
+  it('rule results show icon, label and the applicant value only', async () => {
     const html = await render(joel());
     expect(html).toContain('data-icon="failed-referral"');
     expect(html).toContain('data-icon="passed"');
     expect(html).toContain('Bureau file');
     expect(html).toContain('THIN');
-    expect(html).toContain('FULL file');
+    expect(html).not.toContain('FULL file');
+    expect(html).not.toContain('Referral trigger');
+    expect(html).not.toContain('Knockout');
     expect(html).toContain('Rule set v4');
+  });
+});
+
+describe('case page: loan request', () => {
+  it('shows the amount, tenor and an estimated monthly payment above the next action', async () => {
+    const html = await render(joel(), 'LOAN_OFFICER');
+    expect(html).toContain('Loan request');
+    expect(html).toContain('Est. per month');
+    expect(html).toContain('36 months');
+    expect(html.indexOf('Loan request')).toBeLessThan(html.indexOf('Next action'));
   });
 });
 
@@ -208,15 +219,18 @@ describe('case page: documents and activity', () => {
   it('lists activity newest first', async () => {
     const html = await render(maria());
     const newest = html.indexOf('Actor 2');
-    const oldest = html.indexOf('Application submitted');
+    const oldest = html.indexOf('submitted the application');
     expect(newest).toBeGreaterThan(-1);
     expect(newest).toBeLessThan(oldest);
   });
 });
 
 describe('case page: next action by role', () => {
-  it('officer on referred sees the recommendation form', async () => {
-    expect(await render(joel(), 'LOAN_OFFICER')).toContain('Recommend an outcome');
+  it('officer on referred sees the Request information, Recommend decision and Credit memo buttons', async () => {
+    const html = await render(joel(), 'LOAN_OFFICER');
+    expect(html).toContain('Request information');
+    expect(html).toContain('Recommend decision');
+    expect(html).toContain('aria-label="Credit memo"');
   });
   it('approver on referred sees no action', async () => {
     const html = await render(joel(), 'APPROVER');

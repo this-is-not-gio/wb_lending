@@ -1,14 +1,15 @@
 'use client';
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { checkBooking, prepareBooking, recommend, setSimulatorMode, takeApproverAction } from '@/app/actions';
+import { checkBooking, prepareBooking, setSimulatorMode, takeApproverAction } from '@/app/actions';
+import { OfficerActions } from '@/components/case/officer-actions';
 import { CaseCard } from '@/components/case/case-card';
-import { Input, Label, ProblemAlert, Select, Textarea } from '@/components/legacy';
+import { Label, ProblemAlert, Textarea } from '@/components/legacy';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { IdempotencyKeys, isTransportFailure } from '@/lib/booking';
-import { formatCentavos, isValidPesoString, pesosToCentavos } from '@/lib/money';
 import { canAct, nextActorText } from '@/lib/next-action';
-import { previewMonthlyPayment, REASON_LABELS, refusalMessage } from '@/lib/review';
+import { refusalMessage } from '@/lib/review';
 import type { BookingRequest, ProblemDetails, Role, SimulatorMode } from '@/lib/types';
 
 interface Props {
@@ -16,9 +17,12 @@ interface Props {
   role: Role;
   status: string;
   grade: string | null;
+  score?: number | null;
   requested: { amount: number; tenorMonths: number };
   bookingRequest: BookingRequest | null;
   simulators: { coreBanking: SimulatorMode; disbursement: SimulatorMode };
+  /** Draft credit memo text for the officer's memo button. */
+  creditMemo?: string;
 }
 
 const MODES: SimulatorMode[] = ['NORMAL', 'OUTAGE', 'TIMEOUT'];
@@ -27,7 +31,7 @@ const MODES: SimulatorMode[] = ['NORMAL', 'OUTAGE', 'TIMEOUT'];
  * The actions this role can take at this status. Role gating here is cosmetic: the API enforces roles,
  * authority limits, maker-checker and idempotency. The forms are the former Review and Booking panel forms, unchanged.
  */
-export function NextActionCard({ applicationId, role, status, grade, requested, bookingRequest, simulators }: Props) {
+export function NextActionCard({ applicationId, role, status, grade, score = null, requested, bookingRequest, simulators, creditMemo = '' }: Props) {
   const showOfficerForm = role === 'LOAN_OFFICER' && status === 'REFERRED';
   const showApproverButtons = role === 'APPROVER' && status === 'PENDING_APPROVAL';
   const showPrepare = role === 'LOAN_OPS' && status === 'APPROVED';
@@ -51,97 +55,13 @@ export function NextActionCard({ applicationId, role, status, grade, requested, 
         {status === 'PENDING_CHECKER' && bookingRequest?.lastError && (
           <ProblemAlert title="Last booking attempt failed" detail={`${bookingRequest.lastError}. Retry when the service is back.`} />
         )}
-        {showOfficerForm && <RecommendationForm applicationId={applicationId} grade={grade} requested={requested} />}
+        {showOfficerForm && <OfficerActions applicationId={applicationId} grade={grade} score={score} requested={requested} creditMemo={creditMemo} />}
         {showApproverButtons && <ApproverButtons applicationId={applicationId} />}
         {showPrepare && <PrepareButton applicationId={applicationId} />}
         {showCheck && bookingRequest && <CheckButtons applicationId={applicationId} failed={Boolean(bookingRequest.lastError)} />}
         {showSimulators && <SimulatorSwitches simulators={simulators} />}
       </div>
     </CaseCard>
-  );
-}
-
-function RecommendationForm({ applicationId, grade, requested }: { applicationId: string; grade: string | null; requested: Props['requested'] }) {
-  const router = useRouter();
-  const [pending, start] = useTransition();
-  const [action, setAction] = useState('COUNTER_OFFER');
-  const [reasonCode, setReasonCode] = useState('');
-  const [note, setNote] = useState('');
-  const [amountPesos, setAmountPesos] = useState('');
-  const [tenor, setTenor] = useState(String(requested.tenorMonths));
-  const [error, setError] = useState<string | null>(null);
-
-  const counter = action === 'COUNTER_OFFER';
-  const amountOk = isValidPesoString(amountPesos);
-  const tenorOk = /^\d+$/.test(tenor);
-  const preview =
-    counter && amountOk && tenorOk ? previewMonthlyPayment(pesosToCentavos(amountPesos), Number(tenor), grade) : null;
-
-  const submit = () =>
-    start(async () => {
-      setError(null);
-      if (counter && (!amountOk || !tenorOk)) {
-        setError('Enter a counter-offer amount in pesos and a whole number of months.');
-        return;
-      }
-      const res = await recommend(applicationId, {
-        action,
-        reasonCode: reasonCode || undefined,
-        note: note.trim() || undefined,
-        ...(counter ? { amount: pesosToCentavos(amountPesos), tenorMonths: Number(tenor) } : {}),
-      });
-      if (res.ok) router.refresh();
-      else setError(refusalMessage(res.problem));
-    });
-
-  return (
-    <div className="space-y-4">
-      <h3 className="text-sm font-semibold">Recommend an outcome</h3>
-      {error && <ProblemAlert detail={error} />}
-      <div className="grid gap-4">
-        <div>
-          <Label htmlFor="rec-action">Recommendation</Label>
-          <Select id="rec-action" value={action} onChange={(e) => setAction(e.target.value)}>
-            <option value="APPROVE">Approve as requested</option>
-            <option value="COUNTER_OFFER">Counter-offer</option>
-            <option value="DECLINE">Decline</option>
-          </Select>
-        </div>
-        <div>
-          <Label htmlFor="rec-reason">Reason</Label>
-          <Select id="rec-reason" value={reasonCode} onChange={(e) => setReasonCode(e.target.value)}>
-            <option value="">Select a reason…</option>
-            {Object.entries(REASON_LABELS).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
-          </Select>
-        </div>
-        {counter && (
-          <>
-            <div>
-              <Label htmlFor="rec-amount">Counter-offer amount (₱)</Label>
-              <Input id="rec-amount" inputMode="decimal" placeholder="120000.00" value={amountPesos} onChange={(e) => setAmountPesos(e.target.value)} />
-              <p className="mt-1 text-xs text-muted-foreground">At most the requested {formatCentavos(requested.amount)}.</p>
-            </div>
-            <div>
-              <Label htmlFor="rec-tenor">Tenor (months)</Label>
-              <Input id="rec-tenor" inputMode="numeric" value={tenor} onChange={(e) => setTenor(e.target.value)} />
-            </div>
-          </>
-        )}
-      </div>
-      {counter && (
-        <p className="text-sm">
-          Monthly payment preview: <span className="font-semibold tabular-nums">{preview == null ? '—' : formatCentavos(preview)}</span>
-          {grade == null && <span className="text-xs text-muted-foreground"> (no grade, so no preview)</span>}
-        </p>
-      )}
-      <div>
-        <Label htmlFor="rec-note">Note {reasonCode === 'RR_OTHER' ? '(required)' : '(optional)'}</Label>
-        <Textarea id="rec-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
-      </div>
-      <div className="flex justify-end">
-        <Button type="button" onClick={submit} disabled={pending}>{pending ? 'Submitting…' : 'Submit recommendation'}</Button>
-      </div>
-    </div>
   );
 }
 
@@ -270,14 +190,16 @@ function SimulatorSwitches({ simulators }: { simulators: Props['simulators'] }) 
       <div className="grid gap-4">
         <div>
           <Label htmlFor="sim-core">Core banking</Label>
-          <Select id="sim-core" value={simulators.coreBanking} disabled={pending} onChange={(e) => set('core-banking', e.target.value as SimulatorMode)}>
-            {MODES.map((m) => <option key={m} value={m}>{m}</option>)}
+          <Select value={simulators.coreBanking} disabled={pending} onValueChange={(v) => set('core-banking', v as SimulatorMode)}>
+            <SelectTrigger id="sim-core" className="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>{MODES.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
           </Select>
         </div>
         <div>
           <Label htmlFor="sim-disb">Disbursement</Label>
-          <Select id="sim-disb" value={simulators.disbursement} disabled={pending} onChange={(e) => set('disbursement', e.target.value as SimulatorMode)}>
-            {MODES.map((m) => <option key={m} value={m}>{m}</option>)}
+          <Select value={simulators.disbursement} disabled={pending} onValueChange={(v) => set('disbursement', v as SimulatorMode)}>
+            <SelectTrigger id="sim-disb" className="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>{MODES.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
           </Select>
         </div>
       </div>

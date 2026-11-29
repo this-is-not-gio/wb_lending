@@ -8,19 +8,22 @@ export function CaseCard({
   tag,
   children,
   className,
+  flush = false,
 }: {
   title: string;
   tag?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** Removes the body's horizontal padding so tables and lists run edge to edge. */
+  flush?: boolean;
 }) {
   return (
     <Card className={cn('gap-4 py-5', className)}>
-      <CardHeader>
-        <CardTitle className="text-sm">{title}</CardTitle>
-        {tag && <CardAction className="text-xs text-muted-foreground">{tag}</CardAction>}
+      <CardHeader className="gap-0 border-b border-border [.border-b]:pb-5">
+        <CardTitle className="text-sm font-bold text-ink-900">{title}</CardTitle>
+        {tag && <CardAction className="text-xs leading-none text-muted-foreground">{tag}</CardAction>}
       </CardHeader>
-      <CardContent>{children}</CardContent>
+      <CardContent className={cn(flush && 'px-0')}>{children}</CardContent>
     </Card>
   );
 }
@@ -33,6 +36,20 @@ export function KeyValues({ items, single = false }: { items: [string, ReactNode
         <div key={k} className="flex items-baseline justify-between gap-3 border-b border-hairline py-1.5 last:border-0">
           <dt className="text-muted-foreground">{k}</dt>
           <dd className="text-right font-medium tabular-nums">{v ?? '—'}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Label-over-value fields in a grid of at least two columns: bold uppercase text-xs labels, no table rules. */
+export function FieldGrid({ items }: { items: [string, ReactNode][] }) {
+  return (
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
+      {items.map(([k, v]) => (
+        <div key={k} className="min-w-0">
+          <dt className="text-xs font-bold tracking-wide text-muted-foreground uppercase">{k}</dt>
+          <dd className="mt-1 font-medium tabular-nums">{v ?? '—'}</dd>
         </div>
       ))}
     </dl>

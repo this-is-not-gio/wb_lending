@@ -1,4 +1,4 @@
-import { CaseCard, KeyValues } from '@/components/case/case-card';
+import { CaseCard } from '@/components/case/case-card';
 import { GradeTile } from '@/components/case/grade-tile';
 import { Mono } from '@/components/typography';
 import { Badge } from '@/components/ui/badge';
@@ -57,12 +57,19 @@ export function DecisionSummaryCard({ decision }: { decision: DecisionRecord | n
             </p>
           </>
         )}
-        <KeyValues items={[
-          ['Probability of default', formatBasisPoints(decision.probabilityOfDefaultBp)],
-          ['Debt-to-income', formatBasisPoints(decision.dtiBasisPoints)],
-          ['Scorecard', decision.scorecardVersion],
-          ['Rule set', decision.ruleSetVersion],
-        ]} />
+        <dl className="flex flex-wrap justify-between gap-x-8 gap-y-3 border-y border-hairline py-3">
+          {([
+            ['Probability of default', formatBasisPoints(decision.probabilityOfDefaultBp)],
+            ['Debt-to-income', formatBasisPoints(decision.dtiBasisPoints)],
+            ['Scorecard', decision.scorecardVersion],
+            ['Rule set', decision.ruleSetVersion],
+          ] as [string, string | null][]).map(([label, value]) => (
+            <div key={label} className="flex flex-col gap-0.5">
+              <dt className="text-xs text-muted-foreground">{label}</dt>
+              <dd className="text-sm font-semibold tabular-nums">{value ?? '—'}</dd>
+            </div>
+          ))}
+        </dl>
         <div className="space-y-2">
           <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Top reasons</h3>
           <div className="flex flex-wrap gap-2">
@@ -76,10 +83,6 @@ export function DecisionSummaryCard({ decision }: { decision: DecisionRecord | n
               ))
             )}
           </div>
-        </div>
-        <div className="space-y-1">
-          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Triggers</h3>
-          <p className="text-sm">{decision.triggers.length ? decision.triggers.join(', ') : 'None'}</p>
         </div>
       </div>
     </CaseCard>

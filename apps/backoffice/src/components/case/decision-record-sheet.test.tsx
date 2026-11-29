@@ -19,7 +19,10 @@ const joel = {
   },
 } as unknown as DecisionRecord;
 
-const wrap = (d: DecisionRecord | null) => render(<TooltipProvider><DecisionRecordSheet decision={d} /></TooltipProvider>);
+// The tooltip around the icon button opens on focus after a click; Radix measures it with ResizeObserver, which jsdom lacks.
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
+
+const wrap =(d: DecisionRecord | null) => render(<TooltipProvider><DecisionRecordSheet decision={d} /></TooltipProvider>);
 
 describe('DecisionRecordSheet', () => {
   it('opens a sheet with the id, outcome, score, grade, versions and input snapshot', async () => {

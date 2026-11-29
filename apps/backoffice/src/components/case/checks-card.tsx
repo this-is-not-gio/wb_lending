@@ -16,17 +16,17 @@ export function ChecksCard({ decision }: { decision: DecisionRecord | null }) {
   const rows = checkRows(decision);
   if (rows.length === 0) return null;
   return (
-    <CaseCard title="Checks">
+    <CaseCard flush title="Checks" className="gap-0 pb-0">
       <Table aria-label="Checks">
         <TableHeader>
-          <TableRow className="hover:bg-transparent"><TableHead>Check</TableHead><TableHead>Provider</TableHead><TableHead className="text-right">Result</TableHead></TableRow>
+          <TableRow className="hover:bg-transparent"><TableHead className="px-6">Check</TableHead><TableHead>Provider</TableHead><TableHead className="px-6 text-right">Result</TableHead></TableRow>
         </TableHeader>
         <TableBody>
           {rows.map((r) => (
             <TableRow key={r.check}>
-              <TableCell className="font-medium">{r.check}</TableCell>
-              <TableCell className="text-muted-foreground">{r.provider}</TableCell>
-              <TableCell className="text-right">
+              <TableCell className="px-6 py-3 font-medium">{r.check}</TableCell>
+              <TableCell className="py-3 text-muted-foreground">{r.provider}</TableCell>
+              <TableCell className="px-6 py-3 text-right">
                 <Badge variant="outline" data-tone={r.tone} className={cn('border-transparent font-semibold', TONE[r.tone])}>{r.result}</Badge>
               </TableCell>
             </TableRow>

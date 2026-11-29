@@ -1,4 +1,4 @@
-import { CaseCard, KeyValues } from '@/components/case/case-card';
+import { CaseCard, FieldGrid } from '@/components/case/case-card';
 import { formatRecordValue } from '@/lib/decision';
 import { formatCentavos } from '@/lib/money';
 import type { Applicant, DecisionRecord } from '@/lib/types';
@@ -14,7 +14,7 @@ export function RelationshipCard({ decision, applicant }: { decision: DecisionRe
   const years = get('yearsAsCustomer', 'yearsAsCustomer');
   return (
     <CaseCard title="Relationship" tag="Simulated core banking">
-      <KeyValues single items={[
+      <FieldGrid items={[
         ['Customer since', typeof years === 'number' ? `${years} years` : formatRecordValue('years', years)],
         ['Verified monthly income', peso(get('verifiedMonthlyIncomeCentavos', 'verifiedMonthlyIncomeCentavos'))],
         ['Declared monthly income', peso(get('declaredMonthlyIncomeCentavos', 'declaredMonthlyIncomeCentavos'))],

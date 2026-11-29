@@ -1,6 +1,6 @@
 import { Check, Info, X } from 'lucide-react';
 import { CaseCard } from '@/components/case/case-card';
-import { formatRuleThreshold, formatRuleValue, ruleLabel } from '@/lib/decision';
+import { formatRuleValue, ruleLabel } from '@/lib/decision';
 import type { DecisionRecord, RuleResult } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -13,18 +13,13 @@ function RuleIcon({ rule }: { rule: RuleResult }) {
 export function RuleResultsCard({ decision }: { decision: DecisionRecord | null }) {
   if (!decision) return null;
   return (
-    <CaseCard title="Policy rule results" tag={`Rule set ${decision.ruleSetVersion}`}>
+    <CaseCard flush className="gap-0 pb-0" title="Policy rule results" tag={`Rule set ${decision.ruleSetVersion}`}>
       <ul className="divide-y divide-hairline">
         {decision.ruleResults.map((r) => (
-          <li key={r.id} data-rule={r.id} className="flex items-center gap-3 py-2 text-sm">
+          <li key={r.id} data-rule={r.id} className="flex items-center gap-3 px-6 py-2.5 text-sm">
             <RuleIcon rule={r} />
-            <span className="flex-1 font-medium">
-              {ruleLabel(r.id)}
-              <span className="ml-2 text-xs font-normal text-muted-foreground">{r.type === 'KNOCKOUT' ? 'Knockout' : 'Referral trigger'}</span>
-            </span>
-            <span className={cn('text-right tabular-nums', r.passed ? 'text-muted-foreground' : 'font-medium')}>
-              {formatRuleValue(r)} <span className="text-muted-foreground">vs {formatRuleThreshold(r)}</span>
-            </span>
+            <span className="flex-1 font-medium">{ruleLabel(r.id)}</span>
+            <span className={cn('text-right tabular-nums', r.passed ? 'text-muted-foreground' : 'font-medium')}>{formatRuleValue(r)}</span>
           </li>
         ))}
       </ul>

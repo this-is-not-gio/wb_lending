@@ -1,4 +1,5 @@
 'use client';
+import { FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -38,7 +39,9 @@ export function DecisionRecordSheet({ decision }: { decision: DecisionRecord | n
       <Tooltip>
         <TooltipTrigger asChild>
           <span tabIndex={0}>
-            <Button type="button" variant="outline" disabled>Decision record</Button>
+            <Button type="button" variant="outline" size="icon" aria-label="Decision record" disabled>
+              <FileText />
+            </Button>
           </span>
         </TooltipTrigger>
         <TooltipContent>No decision has been recorded yet.</TooltipContent>
@@ -61,9 +64,16 @@ export function DecisionRecordSheet({ decision }: { decision: DecisionRecord | n
   const reasons: Row[] = decision.reasons.map((r) => [r.code, r.staff]);
   return (
     <Sheet>
-      <SheetTrigger asChild>
-        <Button type="button" variant="outline">Decision record</Button>
-      </SheetTrigger>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <SheetTrigger asChild>
+            <Button type="button" variant="outline" size="icon" aria-label="Decision record">
+              <FileText />
+            </Button>
+          </SheetTrigger>
+        </TooltipTrigger>
+        <TooltipContent>Decision record</TooltipContent>
+      </Tooltip>
       <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
         <SheetHeader>
           <SheetTitle>Decision record · {decision.id}</SheetTitle>
