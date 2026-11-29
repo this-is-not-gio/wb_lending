@@ -14,6 +14,7 @@ import { RelationshipCard } from '@/components/case/relationship-card';
 import { ReviewHistoryCard } from '@/components/case/review-history-card';
 import { RuleResultsCard } from '@/components/case/rule-results-card';
 import { StageTracker } from '@/components/case/stage-tracker';
+import { replacedTerms } from '@/lib/review';
 import { BreadcrumbTail } from '@/components/site-header/breadcrumbs';
 
 export default async function CaseDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -48,7 +49,7 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
           <LoanAccountCard bookingRequest={bookingRequest} loanAccount={loanAccount} schedule={schedule} disbursement={disbursement} />
         </div>
         <div className="min-w-0 space-y-5">
-          <LoanRequestCard amount={a.amount} tenorMonths={a.tenorMonths} grade={decision?.grade ?? null} />
+          <LoanRequestCard amount={a.amount} tenorMonths={a.tenorMonths} grade={decision?.grade ?? null} replacement={replacedTerms(reviewActions, approvedTerms)} />
           <NextActionCard
             applicationId={a.id}
             role={me.role}
@@ -63,6 +64,7 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
             openInformationRequest={openInformationRequest}
             assignedOfficer={assignedOfficer}
             officers={officers}
+            recommendation={[...reviewActions].reverse().find((r) => r.kind === 'RECOMMENDATION') ?? null}
             documentOptions={product.requiredDocuments.filter((r) => !documents.some((d) => d.type === r.type)).map((r) => r.label)}
           />
           <DocumentsCard documents={documents} suggested={product.requiredDocuments} requests={informationRequests} />

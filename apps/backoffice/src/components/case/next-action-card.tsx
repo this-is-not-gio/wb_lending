@@ -4,13 +4,14 @@ import { useRouter } from 'next/navigation';
 import { takeApproverAction } from '@/app/actions';
 import { BookingActions } from '@/components/booking/booking-actions';
 import { OfficerActions } from '@/components/case/officer-actions';
+import { RecommendationSent } from '@/components/case/recommendation-sent';
 import { CaseCard } from '@/components/case/case-card';
 import { CaseFooterActions, InformationRequestSent } from '@/components/case/info-request-actions';
 import { Label, ProblemAlert, Textarea } from '@/components/legacy';
 import { Button } from '@/components/ui/button';
 import { canAct, nextActorText } from '@/lib/next-action';
 import { refusalMessage } from '@/lib/review';
-import type { BookingChecklist, BookingRequest, OfficerOption, OpenInformationRequest, ProblemDetails, Role, SimulatorMode } from '@/lib/types';
+import type { BookingChecklist, BookingRequest, OfficerOption, OpenInformationRequest, ProblemDetails, ReviewAction, Role, SimulatorMode } from '@/lib/types';
 
 interface Props {
   applicationId: string;
@@ -33,6 +34,8 @@ interface Props {
   officers?: OfficerOption[];
   /** Needed documents not on file yet; the request form offers these. */
   documentOptions?: string[];
+  /** The loan officer's recommendation waiting for an approver. */
+  recommendation?: ReviewAction | null;
 }
 
 /**
@@ -41,8 +44,10 @@ interface Props {
  */
 export function NextActionCard({
   applicationId, role, status, grade, score = null, requested, bookingRequest, bookingChecklist = null, simulators, creditMemo = '',
-  openInformationRequest = null, assignedOfficer = null, officers = [], documentOptions = [],
+  openInformationRequest = null, assignedOfficer = null, officers = [], documentOptions = [], recommendation = null,
 }: Props) {
+  // The officer who recommended has nothing more to do; show what was sent instead of "no action".
+  const showRecommendationSent = role === 'LOAN_OFFICER' && status === 'PENDING_APPROVAL' && recommendation !== null;
   const showOfficerForm = role === 'LOAN_OFFICER' && status === 'REFERRED';
   const showRequestSent = role === 'LOAN_OFFICER' && status === 'INFO_REQUESTED';
   // Withdraw and Reassign are for the loan officer while the case is with them (cosmetic: the API enforces role and status).
@@ -56,7 +61,8 @@ export function NextActionCard({
       footer={showFooter ? <CaseFooterActions applicationId={applicationId} assignedOfficer={assignedOfficer} officers={officers} /> : undefined}
     >
       <div className="space-y-4">
-        {!hasAction && (
+        {showRecommendationSent && <RecommendationSent recommendation={recommendation} />}
+        {!hasAction && !showRecommendationSent && (
           <p className="text-sm text-muted-foreground">
             No action for your role at this stage. {nextActorText(status)}
           </p>

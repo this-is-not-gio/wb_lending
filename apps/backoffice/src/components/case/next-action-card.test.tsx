@@ -88,6 +88,34 @@ describe('NextActionCard', () => {
     expect(screen.getByLabelText('Core banking')).toBeTruthy();
   });
 
+  describe('recommendation callout', () => {
+    const rec = {
+      id: 1, kind: 'RECOMMENDATION', action: 'COUNTER_OFFER', actorId: 'o1', actorName: 'Paolo Tan', reasonCode: 'RR_REDUCED_EXPOSURE',
+      note: null, amountCentavos: 12_000_000, tenorMonths: 36, createdAt: '2026-11-30T01:00:00.000Z',
+    } as never;
+
+    it('the loan officer who recommended sees what was sent, and no "no action" text', () => {
+      render(<NextActionCard {...props('LOAN_OFFICER', 'PENDING_APPROVAL')} recommendation={rec} />);
+      const callout = screen.getByRole('status');
+      expect(callout.textContent).toContain('Recommendation sent');
+      expect(callout.textContent).toContain('Counter offer');
+      expect(callout.textContent).toContain('36 months');
+      expect(callout.textContent).toContain('Paolo Tan');
+      expect(screen.queryByText(/No action for your role/)).toBeNull();
+    });
+
+    it('the approver does not get the callout, only the decision buttons', () => {
+      render(<NextActionCard {...props('APPROVER', 'PENDING_APPROVAL')} recommendation={rec} />);
+      expect(screen.queryByText('Recommendation sent')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Approve' })).toBeTruthy();
+    });
+
+    it('no callout once the case has left approval', () => {
+      render(<NextActionCard {...props('LOAN_OFFICER', 'APPROVED')} recommendation={rec} />);
+      expect(screen.queryByText('Recommendation sent')).toBeNull();
+    });
+  });
+
   it('a closed case names no next actor', () => {
     render(<NextActionCard {...props('LOAN_OFFICER', 'DISBURSED')} />);
     expect(screen.getByText(/This case is closed/)).toBeTruthy();
