@@ -67,22 +67,23 @@ export function AppSidebar({ name, role }: { name: string; role: Role }) {
               {initials(name)}
             </AvatarFallback>
           </Avatar>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-bold text-white">{name}</p>
             <p className="mt-0.5 truncate text-xs text-white/50">{ROLE_LABELS[role] ?? role}</p>
           </div>
+          <form action={signOut}>
+            <Button
+              type="submit"
+              variant="ghost"
+              size="icon"
+              aria-label="Switch role"
+              title="Switch role"
+              className="text-white/60 hover:bg-white/10 hover:text-white"
+            >
+              <LogOut />
+            </Button>
+          </form>
         </div>
-        <form action={signOut}>
-          <Button
-            type="submit"
-            variant="outline"
-            size="sm"
-            className="w-full border-sidebar-border bg-transparent text-white hover:bg-sidebar-accent hover:text-white"
-          >
-            <LogOut />
-            Switch role
-          </Button>
-        </form>
       </SidebarFooter>
     </Sidebar>
   );
