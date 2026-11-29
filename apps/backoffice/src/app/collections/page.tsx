@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { AlarmClock } from 'lucide-react';
 import { getCollectionsQueue, getCollectionsSummary } from '@/lib/api';
 import { formatCentavos } from '@/lib/money';
@@ -57,7 +58,9 @@ export default async function CollectionsPage() {
             <tbody className="divide-y">
               {rows.map((r) => (
                 <tr key={r.loanAccountId} data-testid="collections-row">
-                  <td className="px-4 py-3 font-semibold">{r.borrowerName}</td>
+                  <td className="px-4 py-3 font-semibold">
+                    <Link href={`/collections/${r.loanAccountId}`} className="hover:underline">{r.borrowerName}</Link>
+                  </td>
                   <td className="px-4 py-3 font-mono text-xs">{r.accountNumber}</td>
                   <td className={`px-4 py-3 text-right font-mono tabular-nums ${BUCKET_TONE[r.bucket]}`}>{r.dpd}</td>
                   <td className="px-4 py-3">{r.bucket}</td>
