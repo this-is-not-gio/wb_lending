@@ -69,7 +69,7 @@ The database SHALL reject every `UPDATE` and `DELETE` on `admin_audit` and on `i
 - **THEN** the database raises an error and the row is unchanged
 
 ### Requirement: Every external call is logged
-Each call the system makes to the credit bureau, core banking or disbursement adapter SHALL write one `integration_call` row with service, operation, application id (when the call belongs to a case), outcome `OK`, `OUTAGE`, `TIMEOUT` or `ERROR`, latency in milliseconds and time. A failed call SHALL still be logged. The row SHALL NOT contain request or response payloads. A failure to write the row SHALL NOT fail or change the outcome of the call.
+Each call the system makes to a registered adapter (initially the credit bureau, core banking and disbursement) SHALL write one `integration_call` row with service, operation, application id (when the call belongs to a case), outcome `OK`, `OUTAGE`, `TIMEOUT` or `ERROR`, latency in milliseconds and time. A failed call SHALL still be logged. The row SHALL NOT contain request or response payloads. A failure to write the row SHALL NOT fail or change the outcome of the call.
 
 #### Scenario: Successful bureau call logged
 - **WHEN** an application is submitted with the bureau `NORMAL`
@@ -121,7 +121,7 @@ The backoffice SHALL provide `/admin/integrations` with tabs **Providers** and *
 
 #### Scenario: Providers tab
 - **WHEN** Leo opens `/admin/integrations`
-- **THEN** the Providers tab lists the credit bureau, core banking and disbursement with a "Simulated" pill, a status and an "If unavailable" text
+- **THEN** the Providers tab lists every registered provider, including the credit bureau, core banking and disbursement, each with a "Simulated" pill, a status and an "If unavailable" text
 
 #### Scenario: Restore
 - **GIVEN** core banking is in Timeout
