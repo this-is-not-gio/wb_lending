@@ -24,5 +24,5 @@
 
 ## 4. Seed and docs
 
-- [ ] 4.1 Seed one `INFO_REQUESTED` and one `WITHDRAWN` case. Verify: `pnpm seed` runs and both show in the backoffice.
+- [x] 4.1 Seed one `INFO_REQUESTED` and one `WITHDRAWN` case. Verify: `pnpm seed` runs and both show in the backoffice.
 - [x] 4.2 Record assumptions in `docs/CONTEXT.md` (withdraw = application, complied is staff-recorded, assignment informational) and a note in `docs/AI_LOG.md`. Verify: docs diff present in the same PR.
