@@ -50,6 +50,11 @@ describe('AppSidebar', () => {
     expect(screen.getByText('Loan Officer')).toBeTruthy();
   });
 
+  it('shows the user avatar with initials', () => {
+    renderSidebar('LOAN_OFFICER');
+    expect(screen.getByText('PT')).toBeTruthy();
+  });
+
   it('shows an officer both Cases and New application', () => {
     renderSidebar('LOAN_OFFICER');
     expect(screen.getByRole('link', { name: 'Cases' })).toBeTruthy();

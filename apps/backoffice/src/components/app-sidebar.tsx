@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { FilePlus2, FolderOpen, LogOut } from 'lucide-react';
 import { signOut } from '@/app/actions';
 import { Logo } from '@/components/brand/logo';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
   Sidebar,
@@ -18,6 +19,7 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { ROLE_LABELS } from '@/lib/config';
+import { initials } from '@/lib/initials';
 import { isActive, navItems, type NavItem } from '@/lib/nav';
 import type { Role } from '@/lib/types';
 
@@ -58,10 +60,17 @@ export function AppSidebar({ name, role }: { name: string; role: Role }) {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="gap-3 p-4">
-        <div className="text-sm">
-          <p className="font-semibold text-white">{name}</p>
-          <p className="text-xs">{ROLE_LABELS[role] ?? role}</p>
+      <SidebarFooter className="gap-3 border-t border-sidebar-border p-3">
+        <div className="flex items-center gap-2.5 px-1.5 py-1" data-slot="sidebar-user">
+          <Avatar className="size-[30px]">
+            <AvatarFallback className="bg-white/15 text-[10px] font-extrabold text-white">
+              {initials(name)}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <p className="truncate text-[11px] font-bold text-white">{name}</p>
+            <p className="mt-px truncate text-[10px] text-white/40">{ROLE_LABELS[role] ?? role}</p>
+          </div>
         </div>
         <form action={signOut}>
           <Button
