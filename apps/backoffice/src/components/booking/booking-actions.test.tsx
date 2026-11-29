@@ -1,0 +1,115 @@
+// @vitest-environment jsdom
+import * as React from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+const refresh = vi.fn();
+const prepareBooking = vi.fn();
+const checkBooking = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
+vi.mock('@/app/actions', () => ({
+  prepareBooking: (...a: unknown[]) => prepareBooking(...a),
+  checkBooking: (...a: unknown[]) => checkBooking(...a),
+  setSimulatorMode: vi.fn(),
+  takeApproverAction: vi.fn(),
+  recommend: vi.fn(),
+}));
+
+import { BookingActions, RetryButton } from './booking-actions';
+import { NextActionCard } from '@/components/case/next-action-card';
+import type { BookingChecklist, Role } from '@/lib/types';
+
+// Radix measures selects with ResizeObserver, which jsdom lacks.
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
+
+const simulators = { coreBanking: 'NORMAL' as const, disbursement: 'NORMAL' as const };
+const props = (role: Role, status: string) => ({ applicationId: 'app1', role, status, bookingRequest: null, simulators });
+
+const READY: BookingChecklist = {
+  readyToPrepare: true,
+  items: [{ code: 'APPROVED_TERMS', label: 'Approved terms', passed: true, detail: '₱150,000.00 / 24 months · grade A' }],
+};
+const BLOCKED: BookingChecklist = {
+  readyToPrepare: false,
+  items: [
+    { code: 'APPROVED_TERMS', label: 'Approved terms', passed: true, detail: '₱150,000.00 / 24 months · grade A' },
+    { code: 'REQUIRED_DOCUMENTS', label: 'Required documents attached', passed: false, detail: 'Missing: Payslip (latest month)' },
+  ],
+};
+
+describe('BookingActions', () => {
+  beforeEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+    prepareBooking.mockResolvedValue({ ok: true });
+    checkBooking.mockResolvedValue({ ok: true });
+  });
+
+  it('loan ops on APPROVED sees prepare booking and the simulator switches', () => {
+    render(<BookingActions {...props('LOAN_OPS', 'APPROVED')} checklist={READY} />);
+    expect((screen.getByRole('button', { name: 'Prepare booking' }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByLabelText('Core banking')).toBeTruthy();
+    expect(screen.getByLabelText('Disbursement')).toBeTruthy();
+  });
+
+  it('prepare is disabled and names the failed item while the checklist is incomplete', () => {
+    render(<BookingActions {...props('LOAN_OPS', 'APPROVED')} checklist={BLOCKED} />);
+    expect((screen.getByRole('button', { name: 'Prepare booking' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(/Complete the checklist first: Required documents attached/)).toBeTruthy();
+  });
+
+  it('prepare sends an idempotency key and refreshes', async () => {
+    render(<BookingActions {...props('LOAN_OPS', 'APPROVED')} checklist={READY} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Prepare booking' }));
+    expect(prepareBooking).toHaveBeenCalledWith('app1', expect.any(String));
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it('supervisor on a failed PENDING_CHECKER sees the failure and Retry confirm', () => {
+    const booking = { status: 'PENDING', lastError: 'Core banking is unavailable' } as never;
+    render(<BookingActions {...props('LOAN_OPS_SUPERVISOR', 'PENDING_CHECKER')} bookingRequest={booking} />);
+    expect(screen.getByText('Last booking attempt failed')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Retry confirm' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull();
+  });
+
+  it('supervisor on a waiting booking can confirm or reject', () => {
+    const booking = { status: 'PENDING', lastError: null } as never;
+    render(<BookingActions {...props('LOAN_OPS_SUPERVISOR', 'PENDING_CHECKER')} bookingRequest={booking} />);
+    expect(screen.getByRole('button', { name: 'Confirm and disburse' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reject' })).toBeTruthy();
+  });
+
+  it('shows nothing for a role or status without a booking action', () => {
+    const { container } = render(<BookingActions {...props('APPROVER', 'REFERRED')} />);
+    expect(container.textContent).toBe('');
+  });
+
+  it('every Retry click takes a new idempotency key', async () => {
+    checkBooking.mockResolvedValue({ ok: false, problem: { status: 503, title: 'Service unavailable', detail: 'Booking failed.' } });
+    render(<RetryButton applicationId="app1" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(checkBooking).toHaveBeenCalledTimes(2);
+    expect(checkBooking.mock.calls[0][1]).toEqual({ action: 'CONFIRM' });
+    expect(checkBooking.mock.calls[0][2]).not.toBe(checkBooking.mock.calls[1][2]);
+  });
+
+  it('Same actions on case page and booking screen', () => {
+    const { unmount } = render(<BookingActions {...props('LOAN_OPS', 'APPROVED')} checklist={BLOCKED} />);
+    const onBookingScreen = (screen.getByRole('button', { name: 'Prepare booking' }) as HTMLButtonElement).disabled;
+    unmount();
+    render(
+      <NextActionCard
+        {...props('LOAN_OPS', 'APPROVED')}
+        grade="A"
+        requested={{ amount: 15000000, tenorMonths: 24 }}
+        bookingChecklist={BLOCKED}
+      />,
+    );
+    const onCasePage = (screen.getByRole('button', { name: 'Prepare booking' }) as HTMLButtonElement).disabled;
+    expect(onCasePage).toBe(onBookingScreen);
+    expect(onCasePage).toBe(true);
+  });
+});

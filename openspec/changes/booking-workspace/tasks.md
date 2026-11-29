@@ -3,7 +3,7 @@
 
 ## 1. Contracts and checklist
 - [x] 1.1 `packages/base/src/booking/booking-checklist.ts`: pure `bookingChecklist(input)` per design decision 1, with unit tests (Vitest/Jest, whichever `packages/base` uses) for every item passing/failing, missing document labels, and the checker item only when a request is `PENDING`
-- [ ] 1.2 Response types for `bookingChecklist` and the workspace (design decision 4) in the backoffice `lib/types.ts`
+- [x] 1.2 Response types for `bookingChecklist` and the workspace (design decision 4) in the backoffice `lib/types.ts`
 
 ## 2. API
 - [x] 2.1 `BookingService.prepare`: build the checklist inside the transaction and throw 422 listing failed items when not ready (design decision 2)
@@ -16,8 +16,8 @@
 - [x] 3.2 `apps/api/test/booking-workspace.spec.ts`: Scenarios "Complete checklist", "Missing document named", "Preparer sees the checker item", "Cases in each list", "Reconciliation" (use the core banking `OUTAGE` switch for the failed case), "Other roles refused", and "Retry from exceptions" (core `OUTAGE` → confirm fails → `NORMAL` → confirm with a new key → workspace has the case in `disbursed`, not `exceptions`, exactly one loan account). and "Confirm in flight" (a CONFIRMING request with no error is in waiting for checker). Existing booking fixtures that drive a case to `APPROVED` already attach documents through `createApplicationWithDocs` (from `application-documents`); fix any that do not
 
 ## 4. Shared booking actions
-- [ ] 4.1 `components/booking/booking-actions.tsx`: move the interactive booking logic out of `components/case/next-action-card.tsx` (and any remaining `booking-panel.tsx` code) unchanged, add the checklist-disabled prepare state and export `RetryButton` (design decision 5); `next-action-card.tsx` renders it
-- [ ] 4.2 Move existing booking UI tests to `components/booking/booking-actions.test.tsx`; the existing "Booked case page" test keeps passing (moved with the code or left on the case page); add Scenario "Same actions on case page and booking screen" (both render prepare with the same disabled state for the same props)
+- [x] 4.1 `components/booking/booking-actions.tsx`: move the interactive booking logic out of `components/case/next-action-card.tsx` (and any remaining `booking-panel.tsx` code) unchanged, add the checklist-disabled prepare state and export `RetryButton` (design decision 5); `next-action-card.tsx` renders it
+- [x] 4.2 Move existing booking UI tests to `components/booking/booking-actions.test.tsx`; the existing "Booked case page" test keeps passing (moved with the code or left on the case page); add Scenario "Same actions on case page and booking screen" (both render prepare with the same disabled state for the same props)
 
 ## 5. Screens
 - [ ] 5.1 `lib/api.ts` `getBookingWorkspace()`; `lib/nav.ts` group and icons with `isActive` fix (design decision 9); update `app-sidebar.tsx` to render groups
