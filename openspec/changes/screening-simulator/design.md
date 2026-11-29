@@ -1,0 +1,38 @@
+## Context
+- The engine reads `applicant.sanctionsMatch` from the `applicant` row (`buildDecisionInput` in `decisioning.service.ts`); `knockouts()` in `engine/decide.ts` turns it into the `sanctions` knockout (`KO_SANCTIONS`). There is no service call.
+- The bureau pattern to mirror: port `CreditBureau` in `packages/contracts`, `BureauSimulator` with an in-memory mode, `fetchBureauResult` (timeout race outside any DB transaction, failure → `{ status: 'UNAVAILABLE' }`), `decide()` returns `REFER` with `BUREAU_UNAVAILABLE` and no score.
+- `integrations-console` (T1, to be built first) provides: `ServiceUnavailableError.kind`, `IntegrationRegistry` descriptors, `AdminService.setMode` (admin-only, audited), `CallRecorder.record`, and the Integrations screen that renders whatever the registry lists.
+- Decision records are append-only and store the full input snapshot and versions (R4), so the screening result must be part of `DecisionInput`.
+- The seeded flag: Carlos Mendoza (and the F6 fixture, Ramon Cruz) have `sanctions_match = true`.
+
+## Goals / Non-Goals
+**Goals:** an `AmlScreening` port with a simulator and failure injection; an outage that refers and never auto-approves; the adapter staged from the console and logged.
+
+**Non-Goals:** real KYC or ID checks, PEP lists, monitoring, a "re-run screening" action, e-sign, a rule-set version bump, a new table.
+
+## Decisions
+1. **Port.** `packages/contracts`: `interface AmlScreening { screen(applicantId: string): Promise<{ match: boolean }> }` and `ScreeningResult = { status: 'OK'; match: boolean } | { status: 'UNAVAILABLE'; kind: 'OUTAGE' | 'TIMEOUT' }`. Unavailability reuses `ServiceUnavailableError` with its `kind`. Token `AML_SCREENING` in `packages/base/src/screening/` so tests can swap it.
+2. **Simulator.** `ScreeningSimulator` takes a lookup `(applicantId) => Promise<boolean>` (the seeded `sanctions_match`), the same three modes, `AML_SCREENING_MODE` for the initial mode and `SCREENING_TIMEOUT_MS` (default 2000) for the bound. `TIMEOUT` mode never answers in time (unref'd timer, as the other simulators). State is in memory.
+3. **Fetch helper.** `fetchScreeningResult(port, applicantId, timeoutMs)` mirrors `fetchBureauResult`: a timeout race, `ServiceUnavailableError` → `{ status: 'UNAVAILABLE', kind }`, anything else rethrown. `DecisioningService.decide` runs it **in parallel** with the bureau call (`Promise.all`), outside any transaction, each wrapped in `CallRecorder.record` (`aml-screening` / `screen`, application id). Both helpers turn outage and timeout into values; any other error is unexpected and rejects `decide()` before any record is written (nothing stored, a retry decides afresh), exactly as a bureau error does today. The other call, if still in flight, completes and is logged by its recorder.
+4. **Engine input.** `DecisionInput` gains optional `screening?: ScreeningResult`; absent means OK so existing fixtures, stored snapshots and `decide.spec.ts` stay valid. When `screening.status === 'OK'`, `buildDecisionInput` sets `applicant.sanctionsMatch` from `screening.match` (identical to the row's flag in the simulator) and stores the screening result. When `UNAVAILABLE`, `sanctionsMatch` is stored as `null` (unknown, so the snapshot never records a false fact; `ApplicantFacts.sanctionsMatch` becomes `boolean | null`) and the engine ignores it. No rule-set version bump: with a healthy screen every outcome is unchanged. *Alternative:* bump to `RULE_SET_V5`. Rejected: it would change nothing for healthy cases and would invalidate fixtures; the new behaviour is additive and the snapshot records the screening status.
+5. **Engine behaviour.**
+   - `knockouts(input)` omits the `sanctions` rule when screening is unavailable (it cannot be evaluated); the other knockouts run. If any fails: `DECLINE` as today.
+   - `referralRules` adds `{ id: 'screening', type: 'REFERRAL', passed: screening is not unavailable, value: status, threshold: 'available', reasonCode: 'AML_UNAVAILABLE' }` **only when `input.screening` is present**. A snapshot stored before this change has no `screening` field and produces exactly the rule results it stored, so replay from snapshot stays deep-equal (`automated-decisioning` "Reproducible", `credit-decision` "Replay from snapshot").
+   - Bureau unavailable: `triggers = ['BUREAU_UNAVAILABLE', ...fired]` where `fired` already contains `AML_UNAVAILABLE`, so both appear, no score.
+   - Score below the decline cut-off: `DECLINE` as today (declining needs no sanctions answer and is the safe direction).
+   - Otherwise `AML_UNAVAILABLE` is one of `firedTriggers`, so the outcome is `REFER` and never `APPROVE`; the score is kept.
+   Property to test: for any input with screening unavailable, the outcome is never `APPROVE`.
+6. **Reason code.** `AML_UNAVAILABLE`: staff "AML screening unavailable: routed to manual review."; borrower "Your application needs further review." (no mention of screening or watchlists, as for `KO_SANCTIONS`).
+7. **Console registration.** `ScreeningController` exposes `GET/PUT /simulators/aml-screening` with `@Roles(Role.TENANT_ADMIN)`, delegating to `AdminService.setMode('aml-screening', …)`. A fourth descriptor: key `aml-screening`, category "KYC / AML", label "Simulated screening", fallback "Route to manual review", banner "AML screening unavailable. New applications are routed to manual review and are never auto-approved." The Integrations screen is data driven, so no new UI beyond the banner text it receives. Registry order: bureau, screening, core banking, disbursement.
+8. **Case page.** `lib/decision.ts` and `lib/checks.ts` get the `screening` rule label ("AML screening") and render the sanctions check from `inputSnapshot.screening.status`: "Unavailable" when it is `UNAVAILABLE`, otherwise "Match" or "Clear" from the match flag (an old snapshot without `screening` falls back to `applicant.sanctionsMatch`). The outcome banner and reasons come from the stored reasons, so `AML_UNAVAILABLE` shows by itself. The "why no score" helper is unchanged: with screening alone unavailable a score exists.
+9. **Known limitation (recorded, not solved).** A case referred for `AML_UNAVAILABLE` can be approved by an approver without screening ever running; the reviewer sees the reason on the case. A "re-run screening" action is out of scope.
+
+## Risks / Trade-offs
+- **Merge conflicts (named).**
+  - `packages/base/src/decisioning/engine/{decide,types,reason-codes}.ts` and `decisioning.service.ts`: `credit-committee` (its demo case relies on the bureau outage referral and `NO_GRADE`) and any change touching decisions. Re-run `decide.spec.ts` after merging.
+  - `apps/backoffice/src/lib/nav.ts`, `roles.ts`, seed: not touched here. The console registry file is shared with `integrations-console` (this change adds one descriptor line) and with the collections clock if it registers there.
+  - `apps/backoffice/src/lib/decision.ts` and the case page: `case-view` is merged; `booking-workspace` reads decisions for its case summary (decision outcome and score) and is unaffected because a score is still produced.
+- **`credit-committee` tests and the seed** use `BUREAU_UNAVAILABLE` for a no-grade case; they keep working because screening defaults to `NORMAL`.
+- **Latency:** screening runs in parallel with the bureau, so submit time does not grow by a second timeout.
+- **Snapshot compatibility:** optional `screening` keeps old records readable; the engine never reads the clock or the database.
+- **Seeded decided cases** are created through the same decision path at seed time with screening `NORMAL`; the seed must not depend on an env override left in the shell (`AML_SCREENING_MODE`).
