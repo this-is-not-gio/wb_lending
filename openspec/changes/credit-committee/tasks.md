@@ -35,6 +35,6 @@
 - [x] 6.3 `next-action-card.test.tsx`: "Blocked approval offers routing", "Waiting case on the case page"
 
 ## 7. Verify
-- [ ] 7.1 `pnpm test` and `pnpm build` pass
-- [ ] 7.2 Manual with API and backoffice: bureau `OUTAGE` → new application referred → Paolo recommends approval → Rina blocked (`NO_GRADE`) → Route to committee → Jose approves with conditions → Maria approves → case `APPROVED` grade E with minutes → Marco prepares, Ella confirms → disbursed. Paolo, Marco and Ella do not see Credit committee and get 403 on `/committee`
-- [ ] 7.3 `docs/CONTEXT.md` Assumptions: committee trigger, membership and quorum 2 of 3, no-grade priced at grade E, conditions recorded not enforced; replace the "there is no committee workflow" note. `docs/AI_LOG.md`: PRD leaves committee thresholds open; MVP trigger chosen
+- [x] 7.1 `pnpm test` and `pnpm build` pass
+- [x] 7.2 Manual with API and backoffice: bureau `OUTAGE` → new application referred → Paolo recommends approval → Rina blocked (`NO_GRADE`) → Route to committee → Jose approves with conditions → Maria approves → case `APPROVED` grade E with minutes → Marco prepares, Ella confirms → disbursed. Paolo, Marco and Ella do not see Credit committee and get 403 on `/committee`
+- [x] 7.3 `docs/CONTEXT.md` Assumptions: committee trigger, membership and quorum 2 of 3, no-grade priced at grade E, conditions recorded not enforced; replace the "there is no committee workflow" note. `docs/AI_LOG.md`: PRD leaves committee thresholds open; MVP trigger chosen

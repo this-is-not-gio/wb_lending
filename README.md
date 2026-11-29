@@ -66,6 +66,13 @@ A `REFERRED` case goes to manual review. Every call needs a staff token; roles, 
 - `GET /applications/:id` adds `reviewActions` and, once approved, `approvedTerms` (amount, tenor, grade, `monthlyPaymentCentavos`).
 - Demo: Paolo Tan counter-offers Joel Reyes (612 C) at ₱120,000 over 36 months, then Rina Aquino approves it (within her ₱1,000,000 authority).
 
+## Credit committee
+When an approver's own approval is blocked (`ABOVE_AUTHORITY`, `GRADE_NOT_ALLOWED`, `NO_GRADE`) they can route the case to credit committee. Role, membership, maker-checker and quorum are enforced by the API.
+- `POST /applications/:id/committee` (approver): `{"note":"…"}` (note required). Only a `PENDING_APPROVAL` case whose approval is blocked; moves it to `PENDING_COMMITTEE`. 422 if the approver may approve it, 409 in another status.
+- `POST /applications/:id/committee/votes` (committee member): `{"vote":"APPROVE"|"APPROVE_WITH_CONDITIONS"|"DECLINE","conditions":"…","note":"…"}` (conditions required to approve with conditions, note to decline). One vote per member (409), 403 for non-members and for the officer who made the recommendation. 2 approvals approve the case (priced at grade E when it has no grade); once 2 approvals are out of reach it is declined. The resolution stores the minutes.
+- `GET /committee` (approver): `{ waiting, resolved }` agenda with votes so far. `GET /applications/:id` adds `committee` (routing, members and votes, resolution with minutes).
+- Members: Rina Aquino, Jose Santos and Maria Villareal (seeded). The seed also creates Nina Castillo, referred during a bureau outage and recommended by Paolo, so the demo starts at Rina's blocked approval. Backoffice: **Credit committee** in the approver sidebar (`/committee`).
+
 ## Money
 Every amount is integer centavos in the database, domain and API. `decimal.js` is used only for intermediate rate maths, rounded half-up. When an amount is split across installments, the remainder goes to the last one.
 
