@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { FolderOpen } from 'lucide-react';
 import { getMe, listApplications } from '@/lib/api';
 import { kpis, parseTab, queueDescription, queueTabs } from '@/lib/queues';
 import { KpiCard } from '@/components/queue/kpi-card';
@@ -22,6 +23,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-6">
       <PageHeader
+        icon={<FolderOpen />}
         title="Work queues"
         description={queueDescription(me.role)}
         actions={

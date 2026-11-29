@@ -71,7 +71,7 @@ describe('Work queues page', () => {
   it('titles the page and describes the role', async () => {
     const html = await render();
     expect(html).toContain('Work queues');
-    expect(html).toContain('Referred cases waiting for your recommendation.');
+    expect(html).toContain('Cases referred to you for a recommendation');
   });
 
   it('shows the four KPI values: breached includes way past, due soon, way past, total', async () => {

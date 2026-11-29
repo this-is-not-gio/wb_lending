@@ -127,6 +127,6 @@ describe('queueDescription', () => {
     for (const r of ['LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'] as const) {
       expect(queueDescription(r).length).toBeGreaterThan(10);
     }
-    expect(queueDescription('LOAN_OFFICER')).toBe('Referred cases waiting for your recommendation.');
+    expect(queueDescription('LOAN_OFFICER')).toContain('referred to you for a recommendation');
   });
 });

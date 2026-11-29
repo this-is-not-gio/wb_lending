@@ -77,12 +77,12 @@ export function slaLabel(minutesLeft: number | null, state: SlaState | null): { 
 export function queueDescription(role: Role): string {
   switch (role) {
     case 'LOAN_OFFICER':
-      return 'Referred cases waiting for your recommendation.';
+      return 'Cases referred to you for a recommendation. Review each one, then recommend approve, counter-offer or decline.';
     case 'APPROVER':
-      return 'Recommended cases waiting for your decision.';
+      return 'Cases recommended for your decision. Review the recommendation, then approve, counter-offer or decline within your authority.';
     case 'LOAN_OPS':
-      return 'Approved cases ready to prepare for booking.';
+      return 'Approved cases ready for booking. Prepare the loan account and repayment schedule, then pass it on for confirmation.';
     case 'LOAN_OPS_SUPERVISOR':
-      return 'Prepared bookings waiting for your confirmation.';
+      return 'Prepared bookings waiting on you. Confirm each one to book the loan and release the funds.';
   }
 }
