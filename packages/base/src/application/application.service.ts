@@ -3,6 +3,8 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, In } from 'typeorm';
 import { AuthUser, Grade, UnprocessableProblem } from '@wb-lending/core';
 import { Applicant } from '../catalog/applicant.entity';
+import { DocumentType } from '../documents/document-type';
+import { DocumentFile } from '../documents/document.entity';
 import { Product } from '../catalog/product.entity';
 import { price } from '../booking/schedule/pricing';
 import { DecisionRecord } from '../decisioning/decision-record.entity';
@@ -54,6 +56,8 @@ export class ApplicationService {
       throw new UnprocessableProblem(`Application is outside product ${product.code} limits.`, errors);
     }
 
+    await this.checkDocuments(product, dto.documentIds, actor);
+
     const id = await this.ds.transaction(async (m) => {
       const saved = await m.save(
         m.create(Application, {
@@ -66,6 +70,16 @@ export class ApplicationService {
           createdById: actor.id,
         }),
       );
+      // The affected-row check guards a race: a document attached by another submission since the check above.
+      const attached = await m
+        .createQueryBuilder()
+        .update(DocumentFile)
+        .set({ applicationId: saved.id })
+        .where('id IN (:...ids) AND application_id IS NULL', { ids: dto.documentIds })
+        .execute();
+      if (attached.affected !== dto.documentIds.length) {
+        throw new UnprocessableProblem('One or more documents are already attached to another application.');
+      }
       await recordHistory(m, saved.id, null, ApplicationStatus.SUBMITTED, actor, 'Application submitted');
       return saved.id;
     });
@@ -78,6 +92,24 @@ export class ApplicationService {
     }
     const { application, decision } = await this.get(id);
     return { ...application, decision };
+  }
+
+  /** Every document must exist, be unattached and be the actor's; together they must cover the product's required types. */
+  private async checkDocuments(product: Product, documentIds: string[], actor: AuthUser): Promise<void> {
+    const docs = await this.ds.getRepository(DocumentFile).findBy({ id: In(documentIds) });
+    const byId = new Map(docs.map((d) => [d.id, d]));
+    const errors: string[] = [];
+    for (const docId of documentIds) {
+      const d = byId.get(docId);
+      if (!d) errors.push(`Document ${docId} was not found.`);
+      else if (d.applicationId) errors.push(`Document ${docId} is already attached to an application.`);
+      else if (d.uploadedById !== actor.id) errors.push(`Document ${docId} was uploaded by another user.`);
+    }
+    const covered = new Set(docs.map((d) => d.type));
+    for (const req of product.requiredDocuments ?? []) {
+      if (!covered.has(req.type)) errors.push(`Missing required document: ${req.label}`);
+    }
+    if (errors.length) throw new UnprocessableProblem('The application documents are not acceptable.', errors);
   }
 
   async list(query: ListApplicationsQuery = {}): Promise<ApplicationView[]> {
@@ -120,8 +152,24 @@ export class ApplicationService {
       ? await this.ds.getRepository(InstallmentRow).find({ where: { loanAccountId: loanAccount.id }, order: { number: 'ASC' } })
       : [];
     const disbursement = loanAccount ? await this.ds.getRepository(DisbursementRecord).findOneBy({ loanAccountId: loanAccount.id }) : null;
+    const docs = await this.ds.getRepository(DocumentFile).find({
+      where: { applicationId: id },
+      relations: { uploadedBy: true },
+      order: { uploadedAt: 'ASC', id: 'ASC' },
+    });
+    const labels = new Map((app.product!.requiredDocuments ?? []).map((r) => [r.type, r.label]));
     return {
       application: toView(app),
+      documents: docs.map((d) => ({
+        id: d.id,
+        type: d.type,
+        label: labels.get(d.type as DocumentType) ?? d.type,
+        fileName: d.fileName,
+        sizeBytes: d.sizeBytes,
+        contentType: d.contentType,
+        uploadedBy: { id: d.uploadedById, name: d.uploadedBy?.name ?? null },
+        uploadedAt: d.uploadedAt,
+      })),
       approvedTerms: approvedTerms(app, decision),
       reviewActions: actions.map((a) => ({ ...a, actorName: names.get(a.actorId) ?? null })),
       applicant: app.applicant!,

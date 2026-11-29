@@ -1,4 +1,4 @@
-import { createTestApp, SEED, TestCtx, applicationCount, tokenFor, validApplication } from './helpers';
+import { createTestApp, SEED, TestCtx, applicationCount, tokenFor, applicationBody, createApplicationWithDocs } from './helpers';
 
 describe('staff-access', () => {
   let ctx: TestCtx;
@@ -76,11 +76,12 @@ describe('staff-access', () => {
   ])('Non-officer cannot create an application (%s)', async (_label, userId) => {
     const before = await applicationCount(ctx.ds);
     const token = await tokenFor(ctx, userId);
+    const officerToken = await tokenFor(ctx, SEED.staff.paolo);
     const res = await ctx
       .http()
       .post('/applications')
       .set('Authorization', `Bearer ${token}`)
-      .send(validApplication())
+      .send(await applicationBody(ctx, officerToken))
       .expect(403);
     // Forbidden response body
     expect(res.body).toMatchObject({ status: 403, title: 'Forbidden' });
@@ -91,7 +92,7 @@ describe('staff-access', () => {
 
   it('Officer can create an application', async () => {
     const token = await tokenFor(ctx, SEED.staff.paolo);
-    await ctx.http().post('/applications').set('Authorization', `Bearer ${token}`).send(validApplication()).expect(201);
+    await createApplicationWithDocs(ctx, token);
   });
 
   it('all four roles can list applications', async () => {

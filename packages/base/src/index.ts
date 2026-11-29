@@ -11,6 +11,11 @@ import { ReviewAction } from './review/review-action.entity';
 import { Booking1764600000000 } from './migrations/1764600000000-Booking';
 import { BookingRequest, DisbursementRecord, IdempotencyRecord, InstallmentRow, LoanAccount } from './booking/booking.entities';
 
+import { ApplicationDocuments1764700000000 } from './migrations/1764700000000-ApplicationDocuments';
+import { DocumentFile } from './documents/document.entity';
+
+export { DocumentFile };
+export * from './documents/document-type';
 export { Staff, Product, Applicant, Application, ActivityHistory, DecisionRecord, ReviewAction };
 export { BookingRequest, LoanAccount, InstallmentRow, DisbursementRecord, IdempotencyRecord };
 export * from './booking/simulators/simulators';
@@ -35,5 +40,6 @@ export * from './seed/seed';
 
 /** Later changes append their entities and migrations here. */
 export const ENTITIES = [Staff, Product, Applicant, Application, ActivityHistory, DecisionRecord, ReviewAction,
-  BookingRequest, LoanAccount, InstallmentRow, DisbursementRecord, IdempotencyRecord];
-export const MIGRATIONS = [Foundation1764300000000, Decisioning1764400000000, ReviewApproval1764500000000, Booking1764600000000];
+  BookingRequest, LoanAccount, InstallmentRow, DisbursementRecord, IdempotencyRecord, DocumentFile];
+export const MIGRATIONS = [Foundation1764300000000, Decisioning1764400000000, ReviewApproval1764500000000, Booking1764600000000,
+  ApplicationDocuments1764700000000];

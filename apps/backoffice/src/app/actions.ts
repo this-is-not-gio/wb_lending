@@ -1,10 +1,10 @@
 'use server';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { ApiError, apiFetch, demoLogin } from '@/lib/api';
+import { ApiError, apiFetch, apiUpload, demoLogin } from '@/lib/api';
 import { SESSION_COOKIE } from '@/lib/config';
 import { findStaffByCredentials } from '@/lib/credentials';
-import type { ApplicationView, ProblemDetails } from '@/lib/types';
+import type { ApplicationView, ProblemDetails, UploadedDocument } from '@/lib/types';
 
 export async function signIn(userId: string): Promise<ProblemDetails | void> {
   const result = await demoLogin(userId);
@@ -45,6 +45,7 @@ export async function createApplication(payload: {
   amount: number;
   tenorMonths: number;
   purpose: string;
+  documentIds: string[];
 }): Promise<CreateResult> {
   if (!Number.isSafeInteger(payload.amount)) {
     return { ok: false, problem: { status: 400, title: 'Invalid amount', detail: 'Amount must be integer centavos.' } };
@@ -55,6 +56,19 @@ export async function createApplication(payload: {
   } catch (e) {
     if (e instanceof ApiError) return { ok: false, problem: e.problem };
     throw e; // redirect() signals must propagate
+  }
+}
+
+export type UploadResult = { ok: true; document: UploadedDocument } | { ok: false; problem: ProblemDetails };
+
+/** Forwards one file (`file`) and its document `type` to POST /documents. The API checks type, size and role. */
+export async function uploadDocument(formData: FormData): Promise<UploadResult> {
+  try {
+    const document = await apiUpload<UploadedDocument>('/documents', formData);
+    return { ok: true, document };
+  } catch (e) {
+    if (e instanceof ApiError) return { ok: false, problem: e.problem };
+    throw e;
   }
 }
 

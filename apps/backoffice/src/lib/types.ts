@@ -12,6 +12,27 @@ export interface Product {
   maxTenorMonths: number;
   autoApproveLimitCentavos: number;
   configVersion: string | number;
+  requiredDocuments: RequiredDocument[];
+}
+
+export interface RequiredDocument {
+  type: string;
+  label: string;
+}
+
+/** Metadata returned by POST /documents. */
+export interface UploadedDocument {
+  id: string;
+  type: string;
+  fileName: string;
+  sizeBytes: number;
+  contentType: string;
+}
+
+export interface DocumentView extends UploadedDocument {
+  label: string;
+  uploadedBy: { id: string; name: string | null };
+  uploadedAt: string;
 }
 
 export interface Applicant {
@@ -141,6 +162,7 @@ export type SimulatorMode = 'NORMAL' | 'OUTAGE' | 'TIMEOUT';
 
 export interface ApplicationDetail {
   application: ApplicationView;
+  documents: DocumentView[];
   applicant: Applicant;
   product: Product;
   decision: DecisionRecord | null;

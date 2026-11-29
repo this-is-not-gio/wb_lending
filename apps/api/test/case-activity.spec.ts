@@ -1,6 +1,6 @@
 import { ActivityHistory, Application, transition } from '@wb-lending/base';
 import { Role } from '@wb-lending/core';
-import { createTestApp, resetCases, SEED, TestCtx, tokenFor, validApplication } from './helpers';
+import { createApplicationWithDocs, createTestApp, resetCases, SEED, TestCtx, tokenFor } from './helpers';
 
 describe('case-activity', () => {
   let ctx: TestCtx;
@@ -15,8 +15,7 @@ describe('case-activity', () => {
   afterAll(() => ctx.app.close());
 
   const create = async () =>
-    (await ctx.http().post('/applications').set('Authorization', `Bearer ${officer}`).send(validApplication()).expect(201))
-      .body;
+    (await createApplicationWithDocs(ctx, officer)).body;
   const view = async (id: string) =>
     (await ctx.http().get(`/applications/${id}`).set('Authorization', `Bearer ${officer}`).expect(200)).body;
 

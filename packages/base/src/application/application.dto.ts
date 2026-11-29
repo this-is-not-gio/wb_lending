@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsIn, IsInt, IsNotEmpty, IsOptional, IsPositive, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
+import { ArrayMaxSize, ArrayNotEmpty, ArrayUnique, IsArray, IsIn, IsInt, IsNotEmpty, IsOptional, IsPositive, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 import { ApplicationStatus } from './application.entity';
 
 export class CreateApplicationDto {
@@ -27,6 +27,14 @@ export class CreateApplicationDto {
   @IsNotEmpty()
   @MaxLength(200)
   purpose: string;
+
+  @ApiProperty({ type: [String], description: 'Ids of uploaded documents covering every type the product requires' })
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayMaxSize(10)
+  @ArrayUnique()
+  @IsUUID('4', { each: true })
+  documentIds: string[];
 }
 
 export class ListApplicationsQuery {

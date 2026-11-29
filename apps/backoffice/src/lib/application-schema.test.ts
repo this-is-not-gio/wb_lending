@@ -9,20 +9,20 @@ const product = {
   maxTenorMonths: 36,
 };
 const schema = buildApplicationSchema([product]);
-const valid = { applicantId: 'a1', productId: 'p1', amountPesos: '150000.50', tenorMonths: '12', purpose: 'Home renovation' };
+const valid = { applicantId: 'a1', productId: 'p1', amountPesos: '150000.50', tenorMonths: '12', purpose: 'Home renovation', documentIds: ['d1', 'd2'] };
 
 describe('application form schema', () => {
   it('accepts valid input and converts to centavos', () => {
     const r = schema.safeParse(valid);
     expect(r.success).toBe(true);
-    if (r.success) expect(toCreatePayload(r.data)).toEqual({ applicantId: 'a1', productId: 'p1', amount: 15000050, tenorMonths: 12, purpose: 'Home renovation' });
+    if (r.success) expect(toCreatePayload(r.data)).toEqual({ applicantId: 'a1', productId: 'p1', amount: 15000050, tenorMonths: 12, purpose: 'Home renovation', documentIds: ['d1', 'd2'] });
   });
 
   it('reports missing fields', () => {
-    const r = schema.safeParse({ applicantId: '', productId: '', amountPesos: '', tenorMonths: '', purpose: '' });
+    const r = schema.safeParse({ applicantId: '', productId: '', amountPesos: '', tenorMonths: '', purpose: '', documentIds: [] });
     expect(r.success).toBe(false);
     const paths = r.error!.issues.map((i) => i.path[0]);
-    expect(paths).toEqual(expect.arrayContaining(['applicantId', 'productId', 'amountPesos', 'tenorMonths', 'purpose']));
+    expect(paths).toEqual(expect.arrayContaining(['applicantId', 'productId', 'amountPesos', 'tenorMonths', 'purpose', 'documentIds']));
   });
 
   it('rejects more than 2 decimals', () => {

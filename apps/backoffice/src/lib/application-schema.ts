@@ -19,6 +19,7 @@ export function buildApplicationSchema(products: Pick<Product, 'id' | 'minAmount
         .min(1, 'Enter a tenor')
         .regex(/^\d+$/, 'Tenor must be a whole number of months'),
       purpose: z.string().trim().min(3, 'Describe the purpose').max(500),
+      documentIds: z.array(z.string().min(1)).min(1, 'Upload the required documents').max(10),
     })
     .superRefine((v, ctx) => {
       const p = products.find((x) => x.id === v.productId);
@@ -47,5 +48,6 @@ export function toCreatePayload(v: ApplicationFormValues) {
     amount: pesosToCentavos(v.amountPesos),
     tenorMonths: Number(v.tenorMonths),
     purpose: v.purpose.trim(),
+    documentIds: v.documentIds,
   };
 }

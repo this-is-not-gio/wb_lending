@@ -111,6 +111,7 @@ Grades: A ≥740, B ≥700, C ≥600, D ≥560, else E. PD = max(0.6, round((900
 - **Bureau outage** produces no score, lists other fired referral triggers alongside BUREAU_UNAVAILABLE; non-knockout cases refer with BUREAU_UNAVAILABLE.
 - Local DB: Docker is not installed on the dev machine, so `pnpm db:local` runs embedded Postgres 16 (same port/URLs); `docker-compose.yml` stays for machines with Docker.
 - Applicant list endpoint returns only id + name; full applicant facts are internal to decisioning.
+- **Documents (application-documents):** product PL requires a Government ID and the latest month's payslip; documents are synthetic PDF/JPG/PNG files up to 10 MB stored in Postgres, there is no OCR, virus scanning or consent capture, and uploads that are never attached stay in the table.
 - **Decision date is the UTC calendar date.** Before 08:00 Manila time it is the previous day; this only matters for the age knockout on an applicant's birthday.
 - **Core-banking and disbursement simulator switches are open to every signed-in staff member** (design D8), the same deliberate demo choice as the bureau switch; a real system would restrict them to an admin role or drop them.
 - **Bureau switch is open to every signed-in staff member** (`GET/PUT /simulators/credit-bureau`), a deliberate demo choice so an outage can be shown from any role; a real system would restrict it to an admin role or drop it.

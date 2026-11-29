@@ -9,19 +9,22 @@
     "test": "jest --passWithNoTests"
   },
   "dependencies": {
-    "@wb-lending/core": "workspace:*",
-    "@wb-lending/contracts": "workspace:*",
     "@nestjs/common": "^11.0.0",
-    "@nestjs/typeorm": "^11.0.0",
+    "@nestjs/core": "^11.0.0",
+    "@nestjs/jwt": "^11.0.0",
+    "@nestjs/platform-express": "^11.0.0",
     "@nestjs/swagger": "^11.0.0",
+    "@nestjs/typeorm": "^11.0.0",
+    "@wb-lending/contracts": "workspace:*",
+    "@wb-lending/core": "workspace:*",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
-    "typeorm": "^0.3.20",
     "reflect-metadata": "^0.2.2",
-    "@nestjs/jwt": "^11.0.0",
-    "@nestjs/core": "^11.0.0"
+    "rxjs": "^7.8.1",
+    "typeorm": "^0.3.20"
   },
   "devDependencies": {
+    "@types/express": "^5.0.0",
     "@types/jest": "^29.5.14",
     "jest": "^29.7.0",
     "ts-jest": "^29.2.5",

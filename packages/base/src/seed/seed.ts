@@ -1,6 +1,8 @@
 import { DataSource } from 'typeorm';
 import { AuthUser, Role } from '@wb-lending/core';
 import { Staff } from '../staff/staff.entity';
+import { DocumentType } from '../documents/document-type';
+import { DocumentFile } from '../documents/document.entity';
 import { Product } from '../catalog/product.entity';
 import { Applicant, BureauFile } from '../catalog/applicant.entity';
 import { Application } from '../application/application.entity';
@@ -54,6 +56,10 @@ export const PRODUCTS: Product[] = [
     maxTenorMonths: 36,
     autoApproveLimitCentavos: peso(300_000),
     configVersion: 'v6',
+    requiredDocuments: [
+      { type: DocumentType.GOVERNMENT_ID, label: 'Government ID' },
+      { type: DocumentType.PAYSLIP, label: 'Payslip (latest month)' },
+    ],
   },
 ];
 
@@ -108,6 +114,23 @@ export async function seedDemoCases(ds: DataSource, applications: ApplicationSer
   if ((await ds.getRepository(Application).count()) > 0) return;
   const paolo: AuthUser = { id: SEED.staff.paolo, name: 'Paolo Tan', role: Role.LOAN_OFFICER };
   for (const d of DEMO) {
+    // Synthetic placeholder files (a minimal PDF header), one per required document type.
+    const documentIds: string[] = [];
+    for (const req of PRODUCTS[0].requiredDocuments) {
+      const content = Buffer.from(`%PDF-1.4\n% synthetic ${req.type} for ${d.name}\n%%EOF\n`);
+      const doc = await ds.getRepository(DocumentFile).save(
+        ds.getRepository(DocumentFile).create({
+          type: req.type,
+          fileName: `${req.type.toLowerCase()}-${d.name.toLowerCase().replace(/\s+/g, '-')}.pdf`,
+          contentType: 'application/pdf',
+          sizeBytes: content.length,
+          content,
+          uploadedById: paolo.id,
+          applicationId: null,
+        }),
+      );
+      documentIds.push(doc.id);
+    }
     await applications.create(
       {
         applicantId: d.id,
@@ -115,6 +138,7 @@ export async function seedDemoCases(ds: DataSource, applications: ApplicationSer
         amount: d.fixture.application.amountCentavos,
         tenorMonths: d.fixture.application.tenorMonths,
         purpose: d.purpose,
+        documentIds,
       },
       paolo,
     );

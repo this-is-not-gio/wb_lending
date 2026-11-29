@@ -38,6 +38,26 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   return (await res.json()) as T;
 }
 
+/** Server-only multipart upload. Sends no Content-Type, so fetch writes the multipart boundary itself. */
+export async function apiUpload<T>(path: string, body: FormData): Promise<T> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!token) redirect('/login');
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { Authorization: `Bearer ${token}` },
+      body,
+    });
+  } catch {
+    throw new ApiError({ status: 503, title: 'API unavailable', detail: `Could not reach the lending API at ${API_URL}.` });
+  }
+  if (res.status === 401) redirect('/login?expired=1');
+  if (!res.ok) throw new ApiError(await toProblem(res));
+  return (await res.json()) as T;
+}
+
 export async function demoLogin(userId: string): Promise<{ accessToken: string; user: User } | ProblemDetails> {
   try {
     const res = await fetch(`${API_URL}/auth/demo-login`, {
