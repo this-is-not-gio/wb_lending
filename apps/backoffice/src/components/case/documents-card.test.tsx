@@ -29,6 +29,21 @@ describe('DocumentsCard', () => {
     expect(screen.queryAllByTestId('missing-document')).toHaveLength(0);
   });
 
+  it('a missing document changes to Requested while the request is open, then Received once complied', () => {
+    const asked = (status: InformationRequestSummary['status']) => ({ ...request(status), items: [{ label: 'Payslip' }] });
+    const { rerender } = render(<DocumentsCard documents={[]} suggested={suggested} requests={[asked('OPEN')]} />);
+    const payslip = () => screen.getAllByTestId('missing-document').find((el) => el.textContent?.includes('Payslip'))!;
+    expect(payslip().getAttribute('data-state')).toBe('requested');
+    expect(within(payslip()).getByText('Requested')).toBeTruthy();
+    rerender(<DocumentsCard documents={[]} suggested={suggested} requests={[asked('COMPLIED')]} />);
+    expect(payslip().getAttribute('data-state')).toBe('received');
+    expect(within(payslip()).getByText('Received')).toBeTruthy();
+    // The other suggested document was never asked for, and the item is not listed twice.
+    const other = screen.getAllByTestId('missing-document').find((el) => el.textContent?.includes('Valid ID'))!;
+    expect(other.getAttribute('data-state')).toBe('missing');
+    expect(screen.queryAllByTestId('requested-item')).toHaveLength(0);
+  });
+
   it('shows an open request item as pending', () => {
     render(<DocumentsCard documents={[]} requests={[request('OPEN')]} />);
     expect(within(screen.getByTestId('requested-item')).getByText('Pending')).toBeTruthy();

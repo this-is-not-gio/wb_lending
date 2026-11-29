@@ -25,15 +25,18 @@ function suggestedAction(score: number | null): 'APPROVE' | 'DECLINE' | null {
   return null;
 }
 
-const INFO_ITEMS = ['Proof of income', 'Proof of billing / address', 'Valid ID', 'Bank statements', 'Other document'];
+/** Always offered after the case's own needed documents. */
+const OTHER_ITEM = 'Other document';
 
 /** Officer's buttons at the review step. Each opens a modal; the recommendation form inside is the former inline form, unchanged. */
-export function OfficerActions({ applicationId, grade, score, requested, creditMemo }: {
+export function OfficerActions({ applicationId, grade, score, requested, creditMemo, documentOptions = [] }: {
   applicationId: string;
   grade: string | null;
   score: number | null;
   requested: Requested;
   creditMemo: string;
+  /** Labels of the product's needed documents that are not on file yet: what the officer can ask for. */
+  documentOptions?: string[];
 }) {
   const [open, setOpen] = useState<Which>(null);
   const close = (o: boolean) => { if (!o) setOpen(null); };
@@ -58,7 +61,7 @@ export function OfficerActions({ applicationId, grade, score, requested, creditM
       </div>
 
       <Dialog open={open === 'info'} onOpenChange={close}>
-        <DialogContent><RequestInfoForm applicationId={applicationId} onDone={() => setOpen(null)} /></DialogContent>
+        <DialogContent><RequestInfoForm applicationId={applicationId} options={[...documentOptions, OTHER_ITEM]} onDone={() => setOpen(null)} /></DialogContent>
       </Dialog>
       <Dialog open={open === 'recommend'} onOpenChange={close}>
         <DialogContent>
@@ -71,7 +74,7 @@ export function OfficerActions({ applicationId, grade, score, requested, creditM
 }
 
 /** Sends a real request. Nothing is required of the officer except at least one item or a message; no item is marked required. */
-function RequestInfoForm({ applicationId, onDone }: { applicationId: string; onDone: () => void }) {
+function RequestInfoForm({ applicationId, options, onDone }: { applicationId: string; options: string[]; onDone: () => void }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -103,7 +106,7 @@ function RequestInfoForm({ applicationId, onDone }: { applicationId: string; onD
       {error && <ProblemAlert detail={error} />}
       <fieldset className="space-y-2">
         <legend className="mb-1.5 text-xs font-semibold tracking-wide uppercase">What do you need? (optional)</legend>
-        {INFO_ITEMS.map((item) => (
+        {options.map((item) => (
           <label key={item} className="flex items-center gap-2 text-sm">
             <input type="checkbox" className="size-4 accent-primary" checked={items.includes(item)} onChange={() => toggle(item)} />
             {item}

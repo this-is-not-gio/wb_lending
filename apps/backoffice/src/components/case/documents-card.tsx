@@ -15,7 +15,18 @@ interface Props {
 
 export function DocumentsCard({ documents, suggested = [], requests = [] }: Props) {
   const missing = suggested.filter((s) => !documents.some((d) => d.type === s.type));
-  const asked = requests.filter((r) => r.status !== 'WITHDRAWN' && r.items.length > 0);
+  const missingLabels = new Set(missing.map((m) => m.label));
+  const live = requests.filter((r) => r.status !== 'WITHDRAWN');
+  /** The request form offers the needed documents by label, so a request item matches its row by label. A missing row changes state when the borrower was asked for it: Requested while open, Received once marked complied. */
+  const stateOf = (label: string): 'received' | 'requested' | 'missing' => {
+    const hits = live.filter((r) => r.items.some((i) => i.label === label));
+    if (hits.some((r) => r.status === 'COMPLIED')) return 'received';
+    return hits.length > 0 ? 'requested' : 'missing';
+  };
+  // Items already shown on a missing row are not listed a second time below.
+  const asked = live
+    .map((r) => ({ ...r, items: r.items.filter((i) => !missingLabels.has(i.label)) }))
+    .filter((r) => r.items.length > 0);
   const empty = documents.length === 0 && missing.length === 0 && asked.length === 0;
   return (
     <CaseCard title="Documents">
@@ -44,12 +55,25 @@ export function DocumentsCard({ documents, suggested = [], requests = [] }: Prop
             <div>
               <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Not on file</p>
               <ul className="divide-y divide-border">
-                {missing.map((m) => (
-                  <li key={m.type} data-testid="missing-document" className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
-                    <p className="text-sm">{m.label}</p>
-                    <span className="shrink-0 text-xs text-muted-foreground">Missing</span>
-                  </li>
-                ))}
+                {missing.map((m) => {
+                  const state = stateOf(m.label);
+                  return (
+                    <li key={m.type} data-testid="missing-document" data-state={state} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
+                      <p className="text-sm">{m.label}</p>
+                      {state === 'received' ? (
+                        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-success">
+                          <Check className="size-3.5" aria-hidden /> Received
+                        </span>
+                      ) : state === 'requested' ? (
+                        <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+                          <Clock className="size-3.5" aria-hidden /> Requested
+                        </span>
+                      ) : (
+                        <span className="shrink-0 text-xs text-muted-foreground">Missing</span>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           )}

@@ -31,6 +31,8 @@ interface Props {
   assignedOfficer?: { id: string; name: string | null } | null;
   /** Loan officers for the Reassign picker. */
   officers?: OfficerOption[];
+  /** Needed documents not on file yet; the request form offers these. */
+  documentOptions?: string[];
 }
 
 /**
@@ -39,7 +41,7 @@ interface Props {
  */
 export function NextActionCard({
   applicationId, role, status, grade, score = null, requested, bookingRequest, bookingChecklist = null, simulators, creditMemo = '',
-  openInformationRequest = null, assignedOfficer = null, officers = [],
+  openInformationRequest = null, assignedOfficer = null, officers = [], documentOptions = [],
 }: Props) {
   const showOfficerForm = role === 'LOAN_OFFICER' && status === 'REFERRED';
   const showRequestSent = role === 'LOAN_OFFICER' && status === 'INFO_REQUESTED';
@@ -60,7 +62,7 @@ export function NextActionCard({
           </p>
         )}
         {showRequestSent && <InformationRequestSent applicationId={applicationId} request={openInformationRequest} />}
-        {showOfficerForm && <OfficerActions applicationId={applicationId} grade={grade} score={score} requested={requested} creditMemo={creditMemo} />}
+        {showOfficerForm && <OfficerActions applicationId={applicationId} grade={grade} score={score} requested={requested} creditMemo={creditMemo} documentOptions={documentOptions} />}
         {showApproverButtons && <ApproverButtons applicationId={applicationId} />}
         <BookingActions applicationId={applicationId} role={role} status={status} bookingRequest={bookingRequest} simulators={simulators} checklist={bookingChecklist} />
       </div>

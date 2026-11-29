@@ -26,7 +26,7 @@ import type { Role } from '@/lib/types';
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
 
 const props = (role: Role, status: string) => ({
-  applicationId: 'app1', role, status, grade: 'C',
+  applicationId: 'app1', role, status, grade: 'C', documentOptions: ['Payslip (latest month)', 'Government ID'],
   requested: { amount: 20000000, tenorMonths: 36 },
   bookingRequest: null,
   simulators: { coreBanking: 'NORMAL' as const, disbursement: 'NORMAL' as const },
@@ -54,7 +54,10 @@ describe('NextActionCard', () => {
     render(<TooltipProvider><NextActionCard {...props('LOAN_OFFICER', 'REFERRED')} /></TooltipProvider>);
     await userEvent.click(screen.getByRole('button', { name: /Request information/ }));
     const dialog = await screen.findByRole('dialog');
-    expect(dialog.textContent).toContain('Proof of income');
+    expect(dialog.textContent).toContain('Payslip (latest month)');
+    expect(dialog.textContent).toContain('Government ID');
+    expect(dialog.textContent).toContain('Other document');
+    expect(dialog.textContent).not.toContain('Bank statements');
     expect(dialog.textContent).toContain('upload files');
   });
 
@@ -114,12 +117,12 @@ describe('NextActionCard: information request loop', () => {
     const send = await screen.findByRole('button', { name: 'Send request' });
     // Nothing picked and no message: nothing to send yet.
     expect((send as HTMLButtonElement).disabled).toBe(true);
-    await user.click(screen.getByRole('checkbox', { name: 'Proof of income' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Payslip (latest month)' }));
     expect((send as HTMLButtonElement).disabled).toBe(false);
     await user.click(send);
     await waitFor(() => expect(sendInformationRequest).toHaveBeenCalledTimes(1));
     // No message is sent, and the item carries a label only (no required flag).
-    expect(sendInformationRequest).toHaveBeenCalledWith('app1', { items: [{ label: 'Proof of income' }], message: undefined });
+    expect(sendInformationRequest).toHaveBeenCalledWith('app1', { items: [{ label: 'Payslip (latest month)' }], message: undefined });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(refresh).toHaveBeenCalled();
   });
@@ -140,7 +143,7 @@ describe('NextActionCard: information request loop', () => {
     const user = userEvent.setup();
     card('LOAN_OFFICER', 'REFERRED');
     await user.click(screen.getByRole('button', { name: /Request information/ }));
-    await user.click(await screen.findByRole('checkbox', { name: 'Valid ID' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Government ID' }));
     await user.click(screen.getByRole('button', { name: 'Send request' }));
     expect(await screen.findByText(/needs a REFERRED case/)).toBeTruthy();
     expect(screen.getByRole('dialog')).toBeTruthy();

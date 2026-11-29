@@ -188,7 +188,7 @@ async function moveDemoCase(ds: DataSource, applicationId: string, step: NonNull
       await m.save(
         m.create(InformationRequest, {
           applicationId,
-          items: [{ label: 'Proof of income' }, { label: 'Bank statements' }],
+          items: [{ label: 'Payslip (latest month)' }, { label: 'Government ID' }],
           message: 'Please send your latest proof of income.',
           status: 'OPEN',
           requestedBy: actor.id,

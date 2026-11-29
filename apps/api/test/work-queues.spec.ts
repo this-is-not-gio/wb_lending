@@ -178,7 +178,7 @@ describe('work-queues: backdated demo seed', () => {
     expect(teresa).toMatchObject({ status: 'INFO_REQUESTED', owner: 'Loan officers', slaDueAt: null, slaMinutesLeft: null });
     const [open] = await ctx.ds.query(`SELECT status, items, requested_by FROM information_request WHERE application_id = $1`, [teresa.id]);
     expect(open).toMatchObject({ status: 'OPEN', requested_by: SEED.staff.paolo });
-    expect(open.items).toEqual([{ label: 'Proof of income' }, { label: 'Bank statements' }]);
+    expect(open.items).toEqual([{ label: 'Payslip (latest month)' }, { label: 'Government ID' }]);
     const noel = rows.find((r) => r.applicant.fullName === 'Noel Garcia')!;
     expect(noel).toMatchObject({ status: 'WITHDRAWN', owner: null, slaDueAt: null });
     // Both moves are in the activity history, backdated like the case.

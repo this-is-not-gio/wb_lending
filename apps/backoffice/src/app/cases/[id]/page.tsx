@@ -63,6 +63,7 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
             openInformationRequest={openInformationRequest}
             assignedOfficer={assignedOfficer}
             officers={officers}
+            documentOptions={product.requiredDocuments.filter((r) => !documents.some((d) => d.type === r.type)).map((r) => r.label)}
           />
           <DocumentsCard documents={documents} suggested={product.requiredDocuments} requests={informationRequests} />
           <ActivityCard history={history} />
