@@ -9,6 +9,7 @@ interface Row {
   grade: string | null;
   reason: string | null;
   owner: string | null;
+  officer: { name: string; role: string } | null;
   stageEnteredAt: string;
   slaDueAt: string | null;
   slaMinutesLeft: number | null;
@@ -47,6 +48,7 @@ describe('work-queues: queue fields in GET /applications', () => {
     expect(row.grade).toBe('C');
     expect(row.reason).toBeTruthy();
     expect(row.owner).toBe('Loan officers');
+    expect(row.officer).toEqual({ name: 'Paolo Tan', role: 'LOAN_OFFICER' }); // the creating officer, shown in the Owner column
     expect(Date.parse(row.slaDueAt!) - Date.parse(row.stageEnteredAt)).toBe(8 * 3_600_000);
     expect(row.slaState).toBe('ON_TRACK');
     expect(row.slaMinutesLeft).toBeGreaterThan(7 * 60);
