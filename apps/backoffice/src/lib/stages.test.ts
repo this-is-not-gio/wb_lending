@@ -48,6 +48,17 @@ describe('stageTrack', () => {
     expect(t.stages.map((s) => s.label)).toEqual(['Submitted', 'Decision', 'Review', 'Approval']);
     expect(t.stop).toBe('Declined');
   });
+  it('INFO_REQUESTED: still the Review stage, current', () => {
+    const t = stageTrack('INFO_REQUESTED', h('SUBMITTED', 'REFERRED', 'INFO_REQUESTED'));
+    expect(t.stages.slice(0, 4).map((s) => `${s.label}:${s.state}`)).toEqual(['Submitted:done', 'Decision:done', 'Review:current', 'Approval:todo']);
+    expect(t.stop).toBeNull();
+  });
+  it('WITHDRAWN stops after Review with a Withdrawn marker', () => {
+    const t = stageTrack('WITHDRAWN', h('SUBMITTED', 'REFERRED', 'INFO_REQUESTED', 'WITHDRAWN'));
+    expect(t.stages.map((s) => s.label)).toEqual(['Submitted', 'Decision', 'Review']);
+    expect(t.stages.every((s) => s.state === 'done')).toBe(true);
+    expect(t.stop).toBe('Withdrawn');
+  });
   it('non-declined cases have no stop marker', () => {
     expect(stageTrack('REFERRED', h('REFERRED')).stop).toBeNull();
   });

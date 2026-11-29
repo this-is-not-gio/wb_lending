@@ -5,8 +5,10 @@ import { DocumentType } from '../documents/document-type';
 import { DocumentFile } from '../documents/document.entity';
 import { Product } from '../catalog/product.entity';
 import { Applicant, BureauFile } from '../catalog/applicant.entity';
-import { Application } from '../application/application.entity';
+import { Application, ApplicationStatus } from '../application/application.entity';
 import { ApplicationService } from '../application/application.service';
+import { transition } from '../application/transition';
+import { InformationRequest } from '../information-request/information-request.entity';
 import { SYSTEM_ACTOR } from '../decisioning/system-actor';
 import {
   ABOVE_LIMIT, F1_MARIA, F2_JOEL, F6_SANCTIONS, GREY_ZONE, HIGH_DTI,
@@ -31,6 +33,10 @@ export const SEED = {
     highDti: '20000000-0000-4000-8000-000000000004',
     greyZone: '20000000-0000-4000-8000-000000000005',
     aboveLimit: '20000000-0000-4000-8000-000000000006',
+    /** Referred, then the officer asked the borrower for more information (INFO_REQUESTED). */
+    infoRequested: '20000000-0000-4000-8000-000000000007',
+    /** Referred, then the officer withdrew the application (WITHDRAWN). */
+    withdrawn: '20000000-0000-4000-8000-000000000008',
   },
 } as const;
 
@@ -91,13 +97,28 @@ function applicantFrom(id: string, fullName: string, employer: string, input: De
  * the case entered its stage, so every SLA state shows (REFERRED target is 8h: Joel on track, Liza due soon,
  * Ana breached, Ramon way past; Maria is on track in APPROVED; Carlos is declined, so no SLA).
  */
-const DEMO = [
-  { id: SEED.applicant.maria, name: 'Maria Santos', employer: 'Lumen Health Systems', fixture: F1_MARIA, bureau: 'FULL' as const, purpose: 'Home renovation' , hoursAgo: 2 },
-  { id: SEED.applicant.joel, name: 'Joel Reyes', employer: 'Brightline BPO Services', fixture: F2_JOEL, bureau: 'THIN' as const, purpose: 'Small business inventory' , hoursAgo: 3 },
-  { id: SEED.applicant.sanctions, name: 'Carlos Mendoza', employer: 'Undisclosed trading company', fixture: F6_SANCTIONS, bureau: 'FULL' as const, purpose: 'Personal expenses' , hoursAgo: 0 },
-  { id: SEED.applicant.highDti, name: 'Ana Villanueva', employer: 'Sierra Telecom', fixture: HIGH_DTI, bureau: 'FULL' as const, purpose: 'Debt consolidation' , hoursAgo: 9 },
-  { id: SEED.applicant.greyZone, name: 'Ramon Cruz', employer: 'Gomez Hardware (owner)', fixture: GREY_ZONE, bureau: 'FULL' as const, purpose: 'Medical expenses' , hoursAgo: 20 },
-  { id: SEED.applicant.aboveLimit, name: 'Liza Fernandez', employer: 'Self-employed (architecture studio)', fixture: ABOVE_LIMIT, bureau: 'FULL' as const, purpose: 'Home extension' , hoursAgo: 7 },
+interface DemoCase {
+  id: string;
+  name: string;
+  employer: string;
+  fixture: DecisionInput;
+  bureau: BureauFile;
+  purpose: string;
+  hoursAgo: number;
+  /** A referred case the officer then moved on: when (hours ago), after the case was created. */
+  then?: { to: ApplicationStatus.INFO_REQUESTED | ApplicationStatus.WITHDRAWN; hoursAgo: number };
+}
+
+const DEMO: DemoCase[] = [
+  { id: SEED.applicant.maria, name: 'Maria Santos', employer: 'Lumen Health Systems', fixture: F1_MARIA, bureau: 'FULL', purpose: 'Home renovation' , hoursAgo: 2 },
+  { id: SEED.applicant.joel, name: 'Joel Reyes', employer: 'Brightline BPO Services', fixture: F2_JOEL, bureau: 'THIN', purpose: 'Small business inventory' , hoursAgo: 3 },
+  { id: SEED.applicant.sanctions, name: 'Carlos Mendoza', employer: 'Undisclosed trading company', fixture: F6_SANCTIONS, bureau: 'FULL', purpose: 'Personal expenses' , hoursAgo: 0 },
+  { id: SEED.applicant.highDti, name: 'Ana Villanueva', employer: 'Sierra Telecom', fixture: HIGH_DTI, bureau: 'FULL', purpose: 'Debt consolidation' , hoursAgo: 9 },
+  { id: SEED.applicant.greyZone, name: 'Ramon Cruz', employer: 'Gomez Hardware (owner)', fixture: GREY_ZONE, bureau: 'FULL', purpose: 'Medical expenses' , hoursAgo: 20 },
+  { id: SEED.applicant.aboveLimit, name: 'Liza Fernandez', employer: 'Self-employed (architecture studio)', fixture: ABOVE_LIMIT, bureau: 'FULL', purpose: 'Home extension' , hoursAgo: 7 },
+  // Waiting on the borrower for over a day: INFO_REQUESTED has no SLA clock, so it shows no overdue marker however long it waits.
+  { id: SEED.applicant.infoRequested, name: 'Teresa Lim', employer: 'Harbor Freight Logistics', fixture: F2_JOEL, bureau: 'THIN', purpose: 'Small business inventory', hoursAgo: 30, then: { to: ApplicationStatus.INFO_REQUESTED, hoursAgo: 26 } },
+  { id: SEED.applicant.withdrawn, name: 'Noel Garcia', employer: 'Garcia Family Bakery (owner)', fixture: GREY_ZONE, bureau: 'FULL', purpose: 'Medical expenses', hoursAgo: 6, then: { to: ApplicationStatus.WITHDRAWN, hoursAgo: 5 } },
 ];
 
 export const APPLICANTS: Applicant[] = DEMO.map((d) => applicantFrom(d.id, d.name, d.employer, d.fixture, d.bureau));
@@ -139,7 +160,7 @@ export async function seedDemoCases(ds: DataSource, applications: ApplicationSer
     }
     // Backdated at insert time: activity_history is append-only, so it is never updated afterwards.
     const at = d.hoursAgo ? new Date(now - d.hoursAgo * 3_600_000) : undefined;
-    await applications.create(
+    const created = await applications.create(
       {
         applicantId: d.id,
         productId: SEED.product.pl,
@@ -151,5 +172,32 @@ export async function seedDemoCases(ds: DataSource, applications: ApplicationSer
       paolo,
       at ? { at } : undefined,
     );
+    if (d.then) await moveDemoCase(ds, created.id, d.then, paolo, now);
   }
+}
+
+/**
+ * Moves a referred demo case to INFO_REQUESTED or WITHDRAWN through the same transition() the API uses, with the
+ * history row backdated like the case itself (history is append-only, so it is written once, never updated).
+ */
+async function moveDemoCase(ds: DataSource, applicationId: string, step: NonNullable<DemoCase['then']>, actor: AuthUser, now: number) {
+  const at = new Date(now - step.hoursAgo * 3_600_000);
+  await ds.transaction(async (m) => {
+    const app = await m.findOneByOrFail(Application, { id: applicationId });
+    if (step.to === ApplicationStatus.INFO_REQUESTED) {
+      await m.save(
+        m.create(InformationRequest, {
+          applicationId,
+          items: [{ label: 'Payslip (latest month)' }, { label: 'Government ID' }],
+          message: 'Please send your latest proof of income.',
+          status: 'OPEN',
+          requestedBy: actor.id,
+          requestedAt: at,
+        }),
+      );
+      await transition(m, app, ApplicationStatus.INFO_REQUESTED, actor, 'Information requested', { at });
+    } else {
+      await transition(m, app, ApplicationStatus.WITHDRAWN, actor, 'Application withdrawn: Borrower chose another lender', { at });
+    }
+  });
 }

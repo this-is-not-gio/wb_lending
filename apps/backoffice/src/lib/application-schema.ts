@@ -25,7 +25,8 @@ export function buildApplicationSchema(products: Pick<Product, 'id' | 'minAmount
         .min(1, 'Enter a tenor')
         .regex(/^\d+$/, 'Tenor must be a whole number of months'),
       purpose: z.string().trim().min(3, 'Describe the purpose').max(500),
-      documentIds: z.array(z.string().min(1)).min(1, 'Upload the required documents').max(10),
+      // Documents are optional: none, some or all may be uploaded.
+      documentIds: z.array(z.string().min(1)).max(10),
     })
     .superRefine((v, ctx) => {
       if (!v.applicantId) {

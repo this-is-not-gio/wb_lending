@@ -1,4 +1,4 @@
-import type { ProblemDetails } from './types';
+import type { ApprovedTerms, ProblemDetails, ReviewAction } from './types';
 
 export const REASON_LABELS: Record<string, string> = {
   RR_THIN_FILE_MITIGATED: 'Thin bureau file, mitigated by other evidence',
@@ -47,4 +47,21 @@ export function refusalMessage(problem: Pick<ProblemDetails, 'type' | 'reason' |
   }
   const detail = problem.detail ?? problem.title ?? 'The request was refused.';
   return problem.errors?.length ? `${detail} ${problem.errors.join('; ')}` : detail;
+}
+
+/**
+ * The terms the case is now on, when they replace what the borrower asked for: the approved terms once approved,
+ * otherwise the latest review action if it is a counter-offer. Null when nothing replaces the request.
+ * Display only: the API holds the real terms.
+ */
+export function replacedTerms(
+  actions: ReviewAction[],
+  approvedTerms: ApprovedTerms | null,
+): { amount: number; tenorMonths: number } | null {
+  if (approvedTerms) return { amount: approvedTerms.amount, tenorMonths: approvedTerms.tenorMonths };
+  const last = actions[actions.length - 1];
+  if (last?.action === 'COUNTER_OFFER' && last.amountCentavos != null && last.tenorMonths != null) {
+    return { amount: last.amountCentavos, tenorMonths: last.tenorMonths };
+  }
+  return null;
 }

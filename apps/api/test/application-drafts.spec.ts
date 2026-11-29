@@ -170,7 +170,23 @@ describe('application-drafts', () => {
       await ctx.http().get(`/applications/${res.body.id}`).set(auth(officer)).expect(200);
     });
 
+    it('Submit without documents', async () => {
+      const saved = await save({ applicantId, productId, amount, tenorMonths, purpose }).expect(201);
+      const res = await ctx
+        .http()
+        .post(`/applications/drafts/${saved.body.id}/submit`)
+        .set(auth(officer))
+        .send(validApplication())
+        .expect(201);
+      expect(res.body.reference).toMatch(/^APP-/);
+      expect(await draftCount()).toBe(0);
+      expect(await applicationCount(ctx.ds)).toBe(1);
+      const view = (await ctx.http().get(`/applications/${res.body.id}`).set(auth(officer)).expect(200)).body;
+      expect(view.documents).toEqual([]);
+    });
+
     it('Missing a required document', async () => {
+      // Documents are optional: submitting only one of the two listed documents (or none) succeeds.
       const documentIds = await uploadRequiredDocs(ctx, officer);
       const saved = await save({ applicantId, productId, documentIds }).expect(201);
       const res = await ctx
@@ -178,12 +194,11 @@ describe('application-drafts', () => {
         .post(`/applications/drafts/${saved.body.id}/submit`)
         .set(auth(officer))
         .send({ ...validApplication(), documentIds: [documentIds[0]] })
-        .expect(422);
-      expect(res.body.errors.join(' ')).toContain('Missing required document');
-      expect(await draftCount()).toBe(1);
-      expect(await applicationCount(ctx.ds)).toBe(0);
-      const [row] = await ctx.ds.query('SELECT count(*)::int AS n FROM document WHERE draft_id = $1', [saved.body.id]);
-      expect(row.n).toBe(2);
+        .expect(201);
+      expect(await draftCount()).toBe(0);
+      expect(await applicationCount(ctx.ds)).toBe(1);
+      const view = (await ctx.http().get(`/applications/${res.body.id}`).set(auth(officer)).expect(200)).body;
+      expect(view.documents).toHaveLength(1);
     });
 
     it('Submitted twice', async () => {

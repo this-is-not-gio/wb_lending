@@ -3,6 +3,7 @@ import type { Role } from './types';
 /** Who acts on a case at each status. Cosmetic only: the API enforces roles, authority and maker-checker. */
 const ACTOR: Record<string, { role: Role; label: string } | null> = {
   REFERRED: { role: 'LOAN_OFFICER', label: 'a loan officer' },
+  INFO_REQUESTED: { role: 'LOAN_OFFICER', label: 'a loan officer' },
   PENDING_APPROVAL: { role: 'APPROVER', label: 'an approver' },
   APPROVED: { role: 'LOAN_OPS', label: 'loan operations' },
   PENDING_CHECKER: { role: 'LOAN_OPS_SUPERVISOR', label: 'a loan operations supervisor' },

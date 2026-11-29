@@ -35,16 +35,17 @@ const ALL = STATUSES.map((s) => row(s));
 
 describe('QUEUE_ROLE', () => {
   it('covers exactly the open statuses in STATUSES', () => {
-    const open = STATUSES.filter((s) => s !== 'DECLINED' && s !== 'DISBURSED');
+    const open = STATUSES.filter((s) => s !== 'DECLINED' && s !== 'DISBURSED' && s !== 'WITHDRAWN');
     expect(Object.keys(QUEUE_ROLE).sort()).toEqual([...open].sort());
   });
 
   it('is pinned to the API SLA policy table', () => {
     const src = readFileSync(path.resolve(__dirname, '../../../../packages/base/src/application/sla.ts'), 'utf8');
     const api = Object.fromEntries(
-      [...src.matchAll(/\[ApplicationStatus\.(\w+)\]: \{ hours: \d+, owner: '[^']+', role: Role\.(\w+) \}/g)].map((m) => [m[1], m[2]]),
+      // `hours: null` is a status with an owner queue but no SLA clock (INFO_REQUESTED).
+      [...src.matchAll(/\[ApplicationStatus\.(\w+)\]: \{ hours: (?:\d+|null), owner: '[^']+', role: Role\.(\w+) \}/g)].map((m) => [m[1], m[2]]),
     );
-    expect(Object.keys(api).length).toBe(5);
+    expect(Object.keys(api).length).toBe(6);
     expect(QUEUE_ROLE).toEqual(api);
   });
 });
@@ -53,7 +54,7 @@ describe('queueTabs', () => {
   const statuses = (rows: ApplicationSummary[]) => rows.map((r) => r.status).sort();
 
   it.each<[Role, string[]]>([
-    ['LOAN_OFFICER', ['REFERRED', 'SUBMITTED']],
+    ['LOAN_OFFICER', ['INFO_REQUESTED', 'REFERRED', 'SUBMITTED']],
     ['APPROVER', ['PENDING_APPROVAL']],
     ['LOAN_OPS', ['APPROVED']],
     ['LOAN_OPS_SUPERVISOR', ['PENDING_CHECKER']],
@@ -63,10 +64,18 @@ describe('queueTabs', () => {
 
   it('partitions into open, closed and all', () => {
     const t = queueTabs(ALL, 'LOAN_OFFICER');
-    expect(statuses(t.open)).toEqual(['APPROVED', 'PENDING_APPROVAL', 'PENDING_CHECKER', 'REFERRED', 'SUBMITTED']);
-    expect(statuses(t.closed)).toEqual(['DECLINED', 'DISBURSED']);
+    expect(statuses(t.open)).toEqual(['APPROVED', 'INFO_REQUESTED', 'PENDING_APPROVAL', 'PENDING_CHECKER', 'REFERRED', 'SUBMITTED']);
+    expect(statuses(t.closed)).toEqual(['DECLINED', 'DISBURSED', 'WITHDRAWN']);
     expect(t.all).toHaveLength(ALL.length);
     expect(t.open.length + t.closed.length).toBe(t.all.length);
+  });
+
+  it('Officer sees waiting cases: an INFO_REQUESTED case is in My queue; a WITHDRAWN case is in no My queue', () => {
+    for (const role of ['LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'] as Role[]) {
+      expect(queueTabs([row('WITHDRAWN')], role).mine).toHaveLength(0);
+    }
+    expect(queueTabs([row('INFO_REQUESTED')], 'LOAN_OFFICER').mine).toHaveLength(1);
+    expect(queueTabs([row('INFO_REQUESTED')], 'APPROVER').mine).toHaveLength(0);
   });
 
   it('treats an unknown status as closed', () => {

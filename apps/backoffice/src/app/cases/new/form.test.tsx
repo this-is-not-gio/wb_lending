@@ -77,9 +77,9 @@ function setup(products: Product[] = [PL]) {
 }
 
 describe('new application page', () => {
-  it('lays out Customer, Loan request and Required documents on the left, Consent and Submit on the right', () => {
+  it('lays out Customer, Loan request and Documents (optional) on the left, Consent and Submit on the right', () => {
     setup();
-    for (const t of ['Customer', 'Loan request', 'Required documents', 'Consent', 'Submit']) {
+    for (const t of ['Customer', 'Loan request', 'Documents (optional)', 'Consent', 'Submit']) {
       expect(screen.getByText(t, { selector: '[data-slot="card-title"]' })).toBeTruthy();
     }
   });
@@ -113,23 +113,70 @@ describe('new application page', () => {
     await waitFor(() => expect(createApplication).toHaveBeenCalledTimes(1));
   });
 
-  it('no product selected: empty state asks to pick a product first and Submit is disabled', () => {
+  it('no product selected: empty state asks to pick a product first, and Submit is not blocked by documents', () => {
     setup();
     const empty = screen.getByTestId('documents-empty');
-    expect(empty.textContent).toMatch(/Pick a loan product first.*documents it needs/);
+    expect(empty.textContent).toMatch(/Pick a loan product first.*documents it suggests/);
     expect(empty.querySelector('svg')).toBeTruthy();
-    expect(submit().disabled).toBe(true);
+    expect(submit().disabled).toBe(false);
   });
 
-  it('selecting PL lists both documents with an upload action', async () => {
+  it('selecting PL lists both documents, each marked optional, with an upload action', async () => {
     const user = setup();
     await pick(user, 'Product', 'p-pl');
     expect(screen.getByText('Government ID')).toBeTruthy();
     expect(screen.getByText('Payslip (latest month)')).toBeTruthy();
     expect(screen.getAllByRole('button', { name: 'Upload' })).toHaveLength(2);
+    for (const type of ['GOVERNMENT_ID', 'PAYSLIP']) {
+      expect(screen.getByTestId(`doc-row-${type}`).textContent).toContain('Optional');
+    }
   });
 
-  it('uploading both enables Submit and the payload carries both document ids', async () => {
+  it('Submit enabled without documents: submitting with none uploaded sends an empty document list', async () => {
+    createApplication.mockResolvedValue({ ok: true, id: 'app-2' });
+    const user = setup();
+    await pick(user, 'Existing customer (from core)', 'a1');
+    await pick(user, 'Product', 'p-pl');
+    await user.type(screen.getByLabelText('Amount (₱)'), '150000');
+    await user.type(screen.getByLabelText('Tenor (months)'), '24');
+    await user.type(screen.getByLabelText('Purpose'), 'Home renovation');
+    await agree(user);
+    expect(submit().disabled).toBe(false);
+
+    await user.click(submit());
+    await waitFor(() => expect(createApplication).toHaveBeenCalledTimes(1));
+    expect(createApplication.mock.calls[0][0]).toEqual({
+      applicantId: 'a1',
+      productId: 'p-pl',
+      amount: 15000000,
+      tenorMonths: 24,
+      purpose: 'Home renovation',
+      documentIds: [],
+    });
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/cases/app-2'));
+  });
+
+  it('Only some documents: submitting with just the ID sends that one document id', async () => {
+    uploadDocument.mockImplementation(async (fd: FormData) => {
+      const type = fd.get('type') as string;
+      return okUpload(type, `doc-${type}`, (fd.get('file') as File).name);
+    });
+    createApplication.mockResolvedValue({ ok: true, id: 'app-3' });
+    const user = setup();
+    await pick(user, 'Existing customer (from core)', 'a1');
+    await pick(user, 'Product', 'p-pl');
+    await user.type(screen.getByLabelText('Amount (₱)'), '150000');
+    await user.type(screen.getByLabelText('Tenor (months)'), '24');
+    await user.type(screen.getByLabelText('Purpose'), 'Home renovation');
+    await user.upload(screen.getByLabelText('Government ID file'), pdf('id.pdf'));
+    await waitFor(() => expect(screen.getByText(/id\.pdf/)).toBeTruthy());
+    await agree(user);
+    await user.click(submit());
+    await waitFor(() => expect(createApplication).toHaveBeenCalledTimes(1));
+    expect(createApplication.mock.calls[0][0]).toMatchObject({ documentIds: ['doc-GOVERNMENT_ID'] });
+  });
+
+  it('uploading both keeps Submit enabled and the payload carries both document ids', async () => {
     uploadDocument.mockImplementation(async (fd: FormData) => {
       const type = fd.get('type') as string;
       return okUpload(type, `doc-${type}`, (fd.get('file') as File).name);
@@ -144,7 +191,7 @@ describe('new application page', () => {
 
     await user.upload(screen.getByLabelText('Government ID file'), pdf('id.pdf'));
     await waitFor(() => expect(screen.getByText(/id\.pdf/)).toBeTruthy());
-    expect(submit().disabled).toBe(true);
+    expect(submit().disabled).toBe(false);
     await user.upload(screen.getByLabelText('Payslip (latest month) file'), pdf('payslip.pdf'));
     await agree(user);
     await waitFor(() => expect(submit().disabled).toBe(false));
@@ -173,7 +220,7 @@ describe('new application page', () => {
     const row = await screen.findByTestId('doc-row-PAYSLIP');
     await waitFor(() => expect(row.textContent).toContain('Only PDF, JPG or PNG files are accepted.'));
     expect(row.textContent).toContain('Not uploaded');
-    expect(submit().disabled).toBe(true);
+    expect(submit().disabled).toBe(false);
   });
 
   it('a 12 MB file is refused in the browser without calling the action', async () => {
@@ -206,7 +253,7 @@ describe('new application page', () => {
     // Back to a product that needs the ID again: the dropped upload is gone.
     await pick(user, 'Product', 'p-id');
     expect(screen.getByTestId('doc-row-GOVERNMENT_ID').textContent).toContain('Not uploaded');
-    expect(submit().disabled).toBe(true);
+    expect(submit().disabled).toBe(false);
   });
 
   describe('customer card', () => {

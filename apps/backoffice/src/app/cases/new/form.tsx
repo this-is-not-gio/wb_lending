@@ -76,7 +76,6 @@ export function NewApplicationForm({
   const product = products.find((p) => p.id === watch('productId'));
   const required = product ? product.requiredDocuments ?? [] : null;
   const requiredTypes = (required ?? []).map((d) => d.type);
-  const allUploaded = required !== null && requiredTypes.every((t) => uploads[t]);
 
   // Picking an existing customer prefills their details from core; "New customer" clears them for typing.
   useEffect(() => {
@@ -318,7 +317,8 @@ export function NewApplicationForm({
               Submitting runs the checks and the automated decision. Most cases decide in under a minute.
             </p>
             <div className="flex flex-row flex-wrap items-center gap-2">
-              <Button type="submit" disabled={isSubmitting || saving || !allUploaded}>
+              {/* Documents are optional: Submit never waits for an upload. */}
+              <Button type="submit" disabled={isSubmitting || saving}>
                 {isSubmitting ? 'Submitting…' : 'Submit application'}
               </Button>
               <Button type="button" variant="outline" disabled={isSubmitting || saving} onClick={() => void saveForLater()}>
