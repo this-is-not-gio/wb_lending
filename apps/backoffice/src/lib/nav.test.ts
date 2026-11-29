@@ -14,6 +14,22 @@ describe('navItems', () => {
   });
 });
 
+describe('Closing and booking group', () => {
+  const group = (role: Parameters<typeof navItems>[0]) => navItems(role).filter((i) => i.group === 'Closing and booking');
+
+  it.each(['LOAN_OPS', 'LOAN_OPS_SUPERVISOR'] as const)('%s sees Booking, Booking exceptions and Disbursements', (role) => {
+    expect(group(role).map((i) => [i.label, i.href])).toEqual([
+      ['Booking', '/booking'],
+      ['Booking exceptions', '/booking/exceptions'],
+      ['Disbursements', '/disbursements'],
+    ]);
+  });
+
+  it.each(['LOAN_OFFICER', 'APPROVER'] as const)('%s does not see the group', (role) => {
+    expect(group(role)).toEqual([]);
+  });
+});
+
 describe('isActive', () => {
   it('marks New application active and Work queues not on /cases/new', () => {
     expect(isActive('/cases/new', '/cases/new')).toBe(true);
@@ -24,5 +40,13 @@ describe('isActive', () => {
     expect(isActive('/cases', '/cases')).toBe(true);
     expect(isActive('/cases', '/cases/abc')).toBe(true);
     expect(isActive('/cases/new', '/cases/abc')).toBe(false);
+  });
+
+  it('keeps Booking and Booking exceptions apart', () => {
+    expect(isActive('/booking', '/booking')).toBe(true);
+    expect(isActive('/booking', '/booking/exceptions')).toBe(false);
+    expect(isActive('/booking/exceptions', '/booking/exceptions')).toBe(true);
+    expect(isActive('/disbursements', '/disbursements')).toBe(true);
+    expect(isActive('/booking', '/cases')).toBe(false);
   });
 });

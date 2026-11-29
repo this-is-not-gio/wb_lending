@@ -80,7 +80,7 @@ function PrepareButton({ applicationId, checklist }: { applicationId: string; ch
       {error && <ProblemAlert detail={error} />}
       <p className="text-sm text-muted-foreground">Freezes the approved terms and sends them to the supervisor for checking.</p>
       {blocked && (
-        <p className="text-sm text-destructive" role="status">
+        <p className="text-sm text-danger" role="status">
           Complete the checklist first: {failedItems.map((i) => i.label).join(', ')}.
         </p>
       )}
@@ -151,7 +151,7 @@ export function RetryButton({ applicationId }: { applicationId: string }) {
       >
         {pending ? 'Retrying…' : 'Retry'}
       </Button>
-      {error && <span className="max-w-64 text-right text-xs text-destructive">{error}</span>}
+      {error && <span className="max-w-64 text-right text-xs text-danger">{error}</span>}
     </div>
   );
 }

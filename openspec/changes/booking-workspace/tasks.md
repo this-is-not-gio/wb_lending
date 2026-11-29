@@ -20,16 +20,16 @@
 - [x] 4.2 Move existing booking UI tests to `components/booking/booking-actions.test.tsx`; the existing "Booked case page" test keeps passing (moved with the code or left on the case page); add Scenario "Same actions on case page and booking screen" (both render prepare with the same disabled state for the same props)
 
 ## 5. Screens
-- [ ] 5.1 `lib/api.ts` `getBookingWorkspace()`; `lib/nav.ts` group and icons with `isActive` fix (design decision 9); update `app-sidebar.tsx` to render groups
-- [ ] 5.2 `components/booking/case-summary-card.tsx` and `checklist-card.tsx` (design decision 6)
-- [ ] 5.3 `app/booking/page.tsx` (design decision 6)
-- [ ] 5.4 `app/booking/exceptions/page.tsx` (design decision 7)
-- [ ] 5.5 `app/disbursements/page.tsx` (design decision 8)
+- [x] 5.1 `lib/api.ts` `getBookingWorkspace()`; `lib/nav.ts` group and icons with `isActive` fix (design decision 9); update `app-sidebar.tsx` to render groups
+- [x] 5.2 `components/booking/case-summary-card.tsx` and `checklist-card.tsx` (design decision 6)
+- [x] 5.3 `app/booking/page.tsx` (design decision 6)
+- [x] 5.4 `app/booking/exceptions/page.tsx` (design decision 7)
+- [x] 5.5 `app/disbursements/page.tsx` (design decision 8)
 
 ## 6. UI tests (Vitest, jsdom, API and server actions mocked)
-- [ ] 6.1 `lib/nav.test.ts` / `app-sidebar.test.tsx`: Scenario "Group by role" and `isActive` for `/booking` vs `/booking/exceptions`
-- [ ] 6.2 `app/booking/page.test.tsx`: Scenarios "Loan ops selects a case", "Checklist blocks prepare", "Supervisor checks from the workspace", "Nothing to book"
-- [ ] 6.3 `app/booking/exceptions/page.test.tsx`: Scenario "No exceptions" and Retry calls the confirm action with a new key; `app/disbursements/page.test.tsx`: Scenario "Disbursed loan listed"
+- [x] 6.1 `lib/nav.test.ts` / `app-sidebar.test.tsx`: Scenario "Group by role" and `isActive` for `/booking` vs `/booking/exceptions`
+- [x] 6.2 `app/booking/page.test.tsx`: Scenarios "Loan ops selects a case", "Checklist blocks prepare", "Supervisor checks from the workspace", "Nothing to book"
+- [x] 6.3 `app/booking/exceptions/page.test.tsx`: Scenario "No exceptions" and Retry calls the confirm action with a new key; `app/disbursements/page.test.tsx`: Scenario "Disbursed loan listed"
 
 ## 7. Verify
 - [ ] 7.1 `pnpm test` and `pnpm build` pass
