@@ -2,7 +2,9 @@
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { checkBooking, prepareBooking, setSimulatorMode } from '../../actions';
-import { Button, Card, Facts, Label, ProblemAlert, Select, Textarea } from '@/components/legacy';
+import { Card, Facts, Label, ProblemAlert, Select, Textarea } from '@/components/legacy';
+import { Button } from '@/components/ui/button';
+import { Mono } from '@/components/typography';
 import { IdempotencyKeys, isTransportFailure, scheduleRows } from '@/lib/booking';
 import { formatCentavos } from '@/lib/money';
 import { refusalMessage } from '@/lib/review';
@@ -63,11 +65,11 @@ export function BookingPanel({ applicationId, role, status, bookingRequest, loan
           <div className="space-y-3 border-t border-slate-200 pt-4">
             <h3 className="text-sm font-semibold">Loan account</h3>
             <Facts items={[
-              ['Account number', loanAccount.accountNumber],
+              ['Account number', <Mono key="acct">{loanAccount.accountNumber}</Mono>],
               ['Principal', formatCentavos(loanAccount.principalCentavos)],
               ['Total repayable', formatCentavos(loanAccount.totalRepayableCentavos)],
               ['First due date', loanAccount.firstDueDate],
-              ['Disbursement reference', disbursement?.reference ?? 'Not yet disbursed'],
+              ['Disbursement reference', disbursement ? <Mono key="disb">{disbursement.reference}</Mono> : 'Not yet disbursed'],
               ['Net disbursed', disbursement ? formatCentavos(disbursement.amountCentavos) : '—'],
             ]} />
             <ScheduleTable schedule={schedule} />

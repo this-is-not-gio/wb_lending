@@ -6,7 +6,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { buildApplicationSchema, toCreatePayload, type ApplicationFormValues } from '@/lib/application-schema';
 import { formatCentavos } from '@/lib/money';
 import { createApplication } from '../../actions';
-import { Button, Input, Label, ProblemAlert, Select, Textarea } from '@/components/legacy';
+import { Input, Label, ProblemAlert, Select, Textarea } from '@/components/legacy';
+import { Button } from '@/components/ui/button';
 import type { ProblemDetails, Product } from '@/lib/types';
 
 export function NewApplicationForm({ applicants, products }: { applicants: { id: string; fullName: string }[]; products: Product[] }) {
