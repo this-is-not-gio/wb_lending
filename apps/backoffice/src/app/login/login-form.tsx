@@ -69,14 +69,16 @@ export function LoginForm() {
                     const v = personaView(s);
                     return (
                       <SelectItem key={s.id} value={s.id}>
-                        <Avatar className="size-8">
-                          <AvatarFallback className="bg-primary text-xs font-extrabold text-primary-foreground">
-                            {v.initials}
-                          </AvatarFallback>
-                        </Avatar>
-                        <span className="min-w-0 text-left">
-                          <span className="block truncate text-sm font-semibold text-foreground">{s.name}</span>
-                          <span className="block truncate text-xs text-muted-foreground">{v.roleLabel}</span>
+                        <span className="flex flex-row items-center gap-3">
+                          <Avatar className="size-8">
+                            <AvatarFallback className="bg-primary text-xs font-extrabold text-primary-foreground">
+                              {v.initials}
+                            </AvatarFallback>
+                          </Avatar>
+                          <span className="flex min-w-0 flex-col text-left">
+                            <span className="truncate text-sm font-semibold text-foreground">{s.name}</span>
+                            <span className="truncate text-xs text-muted-foreground">{v.roleLabel}</span>
+                          </span>
                         </span>
                       </SelectItem>
                     );
