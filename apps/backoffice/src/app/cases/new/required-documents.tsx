@@ -68,7 +68,10 @@ function DocumentRow({
     <li className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0" data-testid={`doc-row-${doc.type}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-medium">{doc.label}</p>
+          <div className="flex items-center gap-2">
+            <p className="text-sm font-medium">{doc.label}</p>
+            <span className="text-xs text-muted-foreground">Optional</span>
+          </div>
           <p className="truncate text-xs text-muted-foreground">
             {busy ? 'Uploading…' : uploaded ? `${uploaded.fileName} · ${formatSize(uploaded.sizeBytes)}` : 'Not uploaded'}
           </p>
@@ -113,7 +116,7 @@ export function RequiredDocuments({
   return (
     <Card>
       <CardHeader className="gap-0 border-b">
-        <CardTitle className="text-sm font-semibold">Required documents</CardTitle>
+        <CardTitle className="text-sm font-semibold">Documents (optional)</CardTitle>
       </CardHeader>
       <CardContent>
         {required === null ? (
@@ -123,11 +126,11 @@ export function RequiredDocuments({
             </span>
             <div className="space-y-1">
               <h3 className="text-sm font-semibold">Pick a loan product first</h3>
-              <p className="max-w-xs text-xs text-muted-foreground">The documents it needs will show up here.</p>
+              <p className="max-w-xs text-xs text-muted-foreground">The documents it suggests will show up here.</p>
             </div>
           </div>
         ) : required.length === 0 ? (
-          <p className="text-sm text-muted-foreground">This product needs no documents.</p>
+          <p className="text-sm text-muted-foreground">This product suggests no documents.</p>
         ) : (
           <ul className="divide-y">
             {required.map((doc) => (

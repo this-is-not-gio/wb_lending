@@ -23,8 +23,18 @@ describe('application form schema', () => {
     expect(r.success).toBe(false);
     const paths = r.error!.issues.map((i) => i.path[0]);
     expect(paths).toEqual(
-      expect.arrayContaining(['fullName', 'dateOfBirth', 'incomePesos', 'obligationsPesos', 'productId', 'amountPesos', 'tenorMonths', 'purpose', 'documentIds']),
+      expect.arrayContaining(['fullName', 'dateOfBirth', 'incomePesos', 'obligationsPesos', 'productId', 'amountPesos', 'tenorMonths', 'purpose']),
     );
+    // Documents are optional: an empty list is never reported.
+    expect(paths).not.toContain('documentIds');
+  });
+
+  it('documents are optional: none or some are accepted', () => {
+    for (const documentIds of [[], ['d1']]) {
+      const r = schema.safeParse({ ...valid, documentIds });
+      expect(r.success).toBe(true);
+      if (r.success) expect(toCreatePayload(r.data).documentIds).toEqual(documentIds);
+    }
   });
 
   it('an existing customer needs no customer details', () => {

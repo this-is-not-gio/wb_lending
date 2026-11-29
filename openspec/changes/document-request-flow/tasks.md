@@ -18,7 +18,7 @@
 ## 3. Backoffice UI
 
 - [x] 3.1 Types, server actions and `next-action.ts` (`INFO_REQUESTED` → loan officer, `WITHDRAWN` closed), status labels and stage tracker handling. Verify: unit tests in `lib/*.test.ts`.
-- [ ] 3.0 New application form: label documents optional, remove the Submit-disabled-until-uploaded rule and required validation in `application-schema.ts`/`required-documents.tsx`. Verify: update `form.test.tsx` for "Submit enabled without documents".
+- [x] 3.0 New application form: label documents optional, remove the Submit-disabled-until-uploaded rule and required validation in `application-schema.ts`/`required-documents.tsx`. Verify: update `form.test.tsx` for "Submit enabled without documents".
 - [ ] 3.2 Wire the Request information modal to the API; enable Send with at least one item or a message; no message-required or required-item UI. Verify: component test "Send without a message".
 - [ ] 3.3 `CaseCard` footer slot; Next action card callout, "Borrower has complied" simulate button, and Withdraw (confirm, optional note) and Reassign (officer picker) in the footer for REFERRED/INFO_REQUESTED, officer only. Verify: page tests for the case-view scenarios, including "Other roles see no officer footer".
 
