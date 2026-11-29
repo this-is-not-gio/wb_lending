@@ -5,6 +5,7 @@ import type { KeyboardEvent } from 'react';
 import { StatusBadge } from '@/components/status-badge';
 import { Mono } from '@/components/typography';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { ROLE_LABELS } from '@/lib/config';
 import { formatCentavos } from '@/lib/money';
 import { initials } from '@/lib/initials';
 import type { ApplicationSummary } from '@/lib/types';
@@ -64,14 +65,17 @@ export function QueueRow({ app }: { app: ApplicationSummary }) {
         <SlaCell minutesLeft={app.slaMinutesLeft} state={app.slaState} />
       </td>
       <td className="whitespace-nowrap px-4 py-3">
-        {app.owner ? (
+        {app.officer ? (
           <div className="flex items-center gap-3">
             <Avatar className="size-8 rounded-md">
               <AvatarFallback className="rounded-md bg-primary text-xs font-extrabold text-primary-foreground">
-                {initials(app.owner)}
+                {initials(app.officer.name)}
               </AvatarFallback>
             </Avatar>
-            <span className="font-semibold text-foreground">{app.owner}</span>
+            <div className="min-w-0">
+              <div className="font-semibold text-foreground">{app.officer.name}</div>
+              <div className="text-xs text-muted-foreground">{ROLE_LABELS[app.officer.role] ?? app.officer.role}</div>
+            </div>
           </div>
         ) : (
           <span className="text-xs text-muted-foreground">—</span>

@@ -25,6 +25,8 @@ export interface QueueFields {
   reason: string | null;
   /** Owner queue of the current status; null for closed statuses. */
   owner: string | null;
+  /** The loan officer who created the case; null if the staff record is gone. */
+  officer: { name: string; role: string } | null;
   stageEnteredAt: Date;
   slaDueAt: string | null;
   slaMinutesLeft: number | null;
@@ -131,7 +133,12 @@ export class ApplicationService {
     const { entities, raw } = await qb.getRawAndEntities();
     const entered = new Map<string, Date>(raw.map((r) => [r.a_id as string, r.stage_entered_at as Date]));
     const now = new Date();
-    return entities.map((a) => toListView(a, (a as Application & { decision?: DecisionRecord | null }).decision ?? null, entered.get(a.id) ?? a.createdAt, now));
+    const creatorIds = [...new Set(entities.map((a) => a.createdById))];
+    const creators = creatorIds.length ? await this.ds.getRepository(Staff).findBy({ id: In(creatorIds) }) : [];
+    const officers = new Map(creators.map((c) => [c.id, { name: c.name, role: c.role as string }]));
+    return entities.map((a) =>
+      toListView(a, (a as Application & { decision?: DecisionRecord | null }).decision ?? null, entered.get(a.id) ?? a.createdAt, now, officers.get(a.createdById) ?? null),
+    );
   }
 
   async get(id: string) {
@@ -252,13 +259,20 @@ function toView(a: Application): ApplicationView {
   };
 }
 
-function toListView(a: Application, decision: DecisionRecord | null, stageEnteredAt: Date, now: Date): ApplicationListView {
+function toListView(
+  a: Application,
+  decision: DecisionRecord | null,
+  stageEnteredAt: Date,
+  now: Date,
+  officer: { name: string; role: string } | null,
+): ApplicationListView {
   const sla = slaFor(a.status, new Date(stageEnteredAt), now);
   return {
     ...toView(a),
     grade: decision?.grade ?? null,
     reason: decision?.reasons?.[0]?.staff ?? null,
     owner: policyFor(a.status)?.owner ?? null,
+    officer,
     stageEnteredAt: new Date(stageEnteredAt),
     slaDueAt: sla ? sla.dueAt.toISOString() : null,
     slaMinutesLeft: sla ? sla.minutesLeft : null,

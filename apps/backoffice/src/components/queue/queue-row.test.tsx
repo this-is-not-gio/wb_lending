@@ -23,6 +23,7 @@ const referred: ApplicationSummary = {
   grade: 'C',
   reason: 'Bureau file thin or no bureau hit.',
   owner: 'Loan officers',
+  officer: { name: 'Paolo Tan', role: 'LOAN_OFFICER' },
   stageEnteredAt: '2026-12-01T09:00:00.000Z',
   slaDueAt: '2026-12-01T17:00:00.000Z',
   slaMinutesLeft: 300,
@@ -35,6 +36,7 @@ const closed: ApplicationSummary = {
   status: 'DECLINED',
   grade: null,
   owner: null,
+  officer: null,
   slaDueAt: null,
   slaMinutesLeft: null,
   slaState: null,
@@ -69,7 +71,8 @@ describe('QueueRow', () => {
     expect(cells[4]).toBe('Bureau file thin or no bureau hit.');
     expect(cells[5]).toBe('C');
     expect(cells[6]).toBe('5h left');
-    expect(cells[7]).toContain('Loan officers');
+    expect(cells[7]).toContain('Paolo Tan');
+    expect(cells[7]).toContain('Loan Officer');
   });
 
   it('opens the case on click', async () => {

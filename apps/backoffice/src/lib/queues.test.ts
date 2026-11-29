@@ -22,6 +22,7 @@ function row(status: string, slaState: SlaState | null = null, extra: Partial<Ap
     grade: null,
     reason: null,
     owner: null,
+    officer: null,
     stageEnteredAt: '2026-12-01T00:00:00.000Z',
     slaDueAt: null,
     slaMinutesLeft: null,

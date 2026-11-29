@@ -41,6 +41,7 @@ export interface ApplicationSummary extends ApplicationView {
   grade: string | null;
   reason: string | null;
   owner: string | null;
+  officer: { name: string; role: Role } | null;
   stageEnteredAt: string;
   slaDueAt: string | null;
   slaMinutesLeft: number | null;

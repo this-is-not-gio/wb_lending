@@ -30,6 +30,7 @@ function row(name: string, status: string, over: Partial<ApplicationSummary> = {
     grade: 'B',
     reason: null,
     owner: 'Loan officers',
+    officer: { name: 'Paolo Tan', role: 'LOAN_OFFICER' },
     stageEnteredAt: '2026-12-01T00:00:00.000Z',
     slaDueAt: '2026-12-01T08:00:00.000Z',
     slaMinutesLeft: 300,
@@ -38,7 +39,7 @@ function row(name: string, status: string, over: Partial<ApplicationSummary> = {
   };
 }
 
-const NONE = { slaDueAt: null, slaMinutesLeft: null, slaState: null, owner: null };
+const NONE = { slaDueAt: null, slaMinutesLeft: null, slaState: null, owner: null, officer: null };
 
 async function render(tab?: string | string[]) {
   return renderToStaticMarkup(await CasesPage({ searchParams: Promise.resolve(tab === undefined ? {} : { tab }) }));
