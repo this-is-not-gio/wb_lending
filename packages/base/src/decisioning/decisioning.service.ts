@@ -3,7 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { CreditBureau } from '@wb-lending/contracts';
 import { Application, ApplicationStatus } from '../application/application.entity';
-import { transition } from '../application/transition';
+import { transition, type TransitionOptions } from '../application/transition';
 import { Applicant } from '../catalog/applicant.entity';
 import { Product } from '../catalog/product.entity';
 import { CREDIT_BUREAU, fetchBureauResult } from './bureau.simulator';
@@ -70,8 +70,9 @@ export function buildDecisionInput(
   };
 }
 
-function toRecord(app: Application, result: DecisionResult): DecisionRecord {
+function toRecord(app: Application, result: DecisionResult, at?: Date): DecisionRecord {
   const r = new DecisionRecord();
+  if (at) r.createdAt = at;
   r.id = recordId(app.reference);
   r.applicationId = app.id;
   r.outcome = result.outcome;
@@ -101,7 +102,7 @@ export class DecisioningService {
    * Runs the automated decision for a SUBMITTED application. Safe to call twice: an existing
    * record is returned unchanged (design D3).
    */
-  async decide(applicationId: string): Promise<DecideOutcome> {
+  async decide(applicationId: string, opts?: TransitionOptions): Promise<DecideOutcome> {
     const app = await this.ds
       .getRepository(Application)
       .findOne({ where: { id: applicationId }, relations: { applicant: true, product: true } });
@@ -128,8 +129,8 @@ export class DecisioningService {
       if (locked.status !== ApplicationStatus.SUBMITTED) {
         throw new ConflictException(`Application ${locked.reference} is ${locked.status} and cannot be decided.`);
       }
-      const record = await m.save(DecisionRecord, toRecord(locked, result));
-      await transition(m, locked, STATUS_FOR_OUTCOME[result.outcome], SYSTEM_ACTOR, `Automated decision: ${result.outcome}`);
+      const record = await m.save(DecisionRecord, toRecord(locked, result, opts?.at));
+      await transition(m, locked, STATUS_FOR_OUTCOME[result.outcome], SYSTEM_ACTOR, `Automated decision: ${result.outcome}`, opts);
       return { record, created: true };
     });
   }

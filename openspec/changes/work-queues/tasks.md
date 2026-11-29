@@ -1,17 +1,17 @@
 ## 1. SLA policy (backend)
-- [ ] 1.1 Confirm every status the API can set (grep `transition(` callers and the status CHECK constraint). Add `packages/base/src/application/sla.ts` with `SLA_POLICY` (design decision 1; any extra status added as open or closed, and the design table updated) and `slaFor(status, stageEnteredAt, now)`
-- [ ] 1.2 Add `sla.spec.ts` (Jest) covering every Scenario in "Stage SLA policy": on track, the 120/121-minute boundary, breached, the exactly-2×-target boundary, way past, closed statuses, clock restarts on a new status (REFERRED 10h then PENDING_APPROVAL 1h ago → 3h left, ON_TRACK), an unknown status treated as closed
+- [x] 1.1 Confirm every status the API can set (grep `transition(` callers and the status CHECK constraint). Add `packages/base/src/application/sla.ts` with `SLA_POLICY` (design decision 1; any extra status added as open or closed, and the design table updated) and `slaFor(status, stageEnteredAt, now)`
+- [x] 1.2 Add `sla.spec.ts` (Jest) covering every Scenario in "Stage SLA policy": on track, the 120/121-minute boundary, breached, the exactly-2×-target boundary, way past, closed statuses, clock restarts on a new status (REFERRED 10h then PENDING_APPROVAL 1h ago → 3h left, ON_TRACK), an unknown status treated as closed
 
 ## 2. List fields (backend)
-- [ ] 2.1 In `application.service.ts` `list`, add one grouped subquery for stage entry time (max `activity_history.created_at` where `to_status` = current status, fallback `created_at`) and a join to `decision_record` for `grade` and `reasons`. No N+1 queries
-- [ ] 2.2 Extend `ApplicationView` with `grade`, `reason` (first reason's label from `packages/base/src/decisioning/engine/reason-codes.ts`), `owner`, `stageEnteredAt`, `slaDueAt`, `slaMinutesLeft`, `slaState`, computed with `slaFor(…, new Date())`. Keep existing fields, order and filters
-- [ ] 2.3 Extend the e2e list tests (`apps/api/test/loan-application.spec.ts` or `application-search.spec.ts`) for the three "Queue fields" Scenarios: Joel's referred row, the declined row's nulls, and stage entry after a recommendation moves a case to `PENDING_APPROVAL`
+- [x] 2.1 In `application.service.ts` `list`, add one grouped subquery for stage entry time (max `activity_history.created_at` where `to_status` = current status, fallback `created_at`) and a join to `decision_record` for `grade` and `reasons`. No N+1 queries
+- [x] 2.2 Extend `ApplicationView` with `grade`, `reason` (first reason's label from `packages/base/src/decisioning/engine/reason-codes.ts`), `owner`, `stageEnteredAt`, `slaDueAt`, `slaMinutesLeft`, `slaState`, computed with `slaFor(…, new Date())`. Keep existing fields, order and filters
+- [x] 2.3 Extend the e2e list tests (`apps/api/test/loan-application.spec.ts` or `application-search.spec.ts`) for the three "Queue fields" Scenarios: Joel's referred row, the declined row's nulls, and stage entry after a recommendation moves a case to `PENDING_APPROVAL`
 
 ## 3. Demo seed
-- [ ] 3.1 Per design decision 9: add optional `at?: Date` to `transition()`/`recordHistory()`, thread `opts?: { at?: Date }` through `ApplicationService.create` and its decision call (no controller/DTO exposure), and have `seedDemoCases` create each case at its offset (Joel 3h, Ana 9h, Ramon 20h, Liza 7h, Maria 2h ago, Carlos now). Never UPDATE `activity_history`. Keep it idempotent (it only runs when no applications exist)
-- [ ] 3.1a Add an e2e/seed test: after seeding, list applications and assert SLA states Joel ON_TRACK, Ana BREACHED, Ramon WAY_PAST, Liza DUE_SOON, Maria ON_TRACK, Carlos null; and that `POST /applications` ignores any `at` field in the body (history time is server time)
-- [ ] 3.2 Add a line to `docs/CONTEXT.md` → Assumptions: SLA targets and owners (the table), wall-clock hours (no business calendar), and that the demo seed backdates stage entry so every SLA state is visible
-- [ ] 3.3 Check that existing e2e tests still pass with the backdated seed
+- [x] 3.1 Per design decision 9: add optional `at?: Date` to `transition()`/`recordHistory()`, thread `opts?: { at?: Date }` through `ApplicationService.create` and its decision call (no controller/DTO exposure), and have `seedDemoCases` create each case at its offset (Joel 3h, Ana 9h, Ramon 20h, Liza 7h, Maria 2h ago, Carlos now). Never UPDATE `activity_history`. Keep it idempotent (it only runs when no applications exist)
+- [x] 3.1a Add an e2e/seed test: after seeding, list applications and assert SLA states Joel ON_TRACK, Ana BREACHED, Ramon WAY_PAST, Liza DUE_SOON, Maria ON_TRACK, Carlos null; and that `POST /applications` ignores any `at` field in the body (history time is server time)
+- [x] 3.2 Add a line to `docs/CONTEXT.md` → Assumptions: SLA targets and owners (the table), wall-clock hours (no business calendar), and that the demo seed backdates stage entry so every SLA state is visible
+- [x] 3.3 Check that existing e2e tests still pass with the backdated seed
 
 ## 4. Backoffice data helpers
 - [ ] 4.1 Extend the backoffice `ApplicationSummary` type in `src/lib/types.ts` with the new fields
