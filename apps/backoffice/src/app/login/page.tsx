@@ -1,9 +1,7 @@
-import { Info } from 'lucide-react';
 import { Logo } from '@/components/brand/logo';
 import { LoginForm } from './login-form';
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ expired?: string }> }) {
-  const { expired } = await searchParams;
+export default function LoginPage() {
   return (
     <div className="grid min-h-screen grid-cols-1 min-[860px]:grid-cols-[minmax(320px,5fr)_7fr]">
       <aside className="flex flex-col justify-between gap-6 bg-sidebar px-6 py-5 text-white min-[860px]:px-12 min-[860px]:py-12">
@@ -25,15 +23,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               Sign in to review, approve and book loans. What you can do depends on your role.
             </p>
           </div>
-          {expired && (
-            <p
-              role="status"
-              className="flex items-start gap-2 rounded-md border border-info/30 bg-info-bg p-3 text-sm text-info"
-            >
-              <Info className="mt-0.5 size-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-              Your session timed out. Sign back in to pick up where you left off.
-            </p>
-          )}
           <LoginForm />
         </div>
       </main>

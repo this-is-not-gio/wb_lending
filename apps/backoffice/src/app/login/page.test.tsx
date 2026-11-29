@@ -7,8 +7,8 @@ import { DEMO_STAFF } from '@/lib/config';
 import { LOGO_PATHS } from '@/components/brand/logo';
 import LoginPage from './page';
 
-async function html(searchParams: { expired?: string } = {}) {
-  return renderToStaticMarkup(await LoginPage({ searchParams: Promise.resolve(searchParams) }));
+async function html() {
+  return renderToStaticMarkup(LoginPage());
 }
 
 describe('LoginPage', () => {
@@ -33,8 +33,7 @@ describe('LoginPage', () => {
     for (const s of DEMO_STAFF) expect(out).not.toContain(s.name);
   });
 
-  it('shows the expired notice only with ?expired', async () => {
-    expect(await html({ expired: '1' })).toContain('Your session timed out. Sign back in to pick up where you left off.');
-    expect(await html()).not.toContain('Your session timed out');
+  it('shows no callout above the form', async () => {
+    expect(await html()).not.toContain('role="status"');
   });
 });
