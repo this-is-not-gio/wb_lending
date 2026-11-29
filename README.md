@@ -37,6 +37,9 @@ The API end-to-end tests run against a real Postgres. They migrate the test data
 ## Worktrees
 Each worktree needs its own `.env` with its own database names, for example `wb_lending_booking` and `wb_test_booking`. Create those databases once. Parallel branches must never share a test database.
 
+## Previewing several worktrees
+`pnpm preview` (run inside any worktree) starts that worktree's API and console on free ports (3100+ / 3200+), registers them, and opens the **preview hub** at http://localhost:4000. The hub has one tab per running worktree (Alt+1..9 to switch, ↻ reload, ↗ pop out, ■ stop). Each worktree uses its own `.env` database. `pnpm preview:list` shows what is running; `pnpm preview:down` stops this worktree's stack. Logs and the registry live in `~/.wb-preview`. Needs `pnpm install` in the worktree and Postgres running. A `SessionStart` hook in `.claude/settings.json` runs this automatically when a Claude session starts on a `feat/*` branch (other branches are skipped).
+
 ## Demo users (Demo access, simulated: there are no passwords)
 | User | Role | id |
 |---|---|---|

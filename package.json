@@ -10,7 +10,11 @@
     "test": "turbo run test",
     "lint": "turbo run lint",
     "db:local": "node scripts/local-db.mjs",
-    "db:up": "docker compose up -d"
+    "db:up": "docker compose up -d",
+    "preview": "node scripts/preview.mjs up",
+    "preview:down": "node scripts/preview.mjs down",
+    "preview:list": "node scripts/preview.mjs list",
+    "preview:hub": "node scripts/preview.mjs hub"
   },
   "devDependencies": {
     "@fission-ai/openspec": "^2.2.0",

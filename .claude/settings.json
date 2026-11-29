@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/preview.mjs up --auto || exit 0",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

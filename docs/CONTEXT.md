@@ -27,14 +27,14 @@ Working app & UX 15 · Engineering correctness & tests 15 · Technical design 7 
 
 ## Required capabilities (acceptance checklist)
 **Roles / SoD**
-- [ ] Seeded demo sign-in for ≥3 roles: loan officer, approver, loan operations.
-- [ ] Backend-enforced permissions (officer can't approve, approver can't book; can't view/act outside role).
-- [ ] Maker-checker: preparer of an override or booking cannot approve it.
+- [x] Seeded demo sign-in for ≥3 roles: loan officer, approver, loan operations.
+- [x] Backend-enforced permissions (officer can't approve, approver can't book; can't view/act outside role).
+- [x] Maker-checker: preparer of an override or booking cannot approve it.
 
 **Application**
-- [ ] Officer creates application for a seeded applicant against seeded personal-loan product (amount + tenor limits).
-- [ ] Reject out-of-limit amount/tenor and incomplete applications (backend).
-- [ ] Persisted; consistent after refresh.
+- [x] Officer creates application for a seeded applicant against seeded personal-loan product (amount + tenor limits).
+- [x] Reject out-of-limit amount/tenor and incomplete applications (backend).
+- [x] Persisted; consistent after refresh.
 
 **Automated decision**
 - [x] Deterministic knockout rules first (age, sanctions flag, existing default); DTI cap is a referral trigger (rule set v4).
