@@ -13,6 +13,7 @@ import { Dialog, DialogBody, DialogClose, DialogContent, DialogDescription, Dial
 import { CheckCircle2, Undo2 } from 'lucide-react';
 import { canAct, nextActorText } from '@/lib/next-action';
 import { refusalMessage } from '@/lib/review';
+import { formatCentavos } from '@/lib/money';
 import type { BookingChecklist, BookingRequest, OfficerOption, OpenInformationRequest, ProblemDetails, ReviewAction, Role, SimulatorMode } from '@/lib/types';
 
 interface Props {
@@ -74,14 +75,32 @@ export function NextActionCard({
         )}
         {showRequestSent && <InformationRequestSent applicationId={applicationId} request={openInformationRequest} />}
         {showOfficerForm && <OfficerActions applicationId={applicationId} grade={grade} score={score} requested={requested} creditMemo={creditMemo} documentOptions={documentOptions} />}
-        {showApproverButtons && <ApproverButtons applicationId={applicationId} />}
+        {showApproverButtons && <ApproverButtons applicationId={applicationId} requested={requested} grade={grade} score={score} review={latestReview} />}
         <BookingActions applicationId={applicationId} role={role} status={status} bookingRequest={bookingRequest} simulators={simulators} checklist={bookingChecklist} />
       </div>
     </CaseCard>
   );
 }
 
-function ApproverButtons({ applicationId }: { applicationId: string }) {
+const RECOMMENDED_LABEL: Record<string, string> = { APPROVE: 'Approve', DECLINE: 'Decline', COUNTER_OFFER: 'Counter offer' };
+
+function ApproverButtons({ applicationId, requested, grade, score, review }: {
+  applicationId: string;
+  requested: { amount: number; tenorMonths: number };
+  grade: string | null;
+  score: number | null;
+  review: ReviewAction | null;
+}) {
+  // A counter offer changes the terms; otherwise the requested terms stand.
+  const counter = review?.kind === 'RECOMMENDATION' && review.action === 'COUNTER_OFFER' && review.amountCentavos != null && review.tenorMonths != null ? review : null;
+  const terms = counter ? { amount: counter.amountCentavos as number, tenorMonths: counter.tenorMonths as number } : requested;
+  const recommended = review?.kind === 'RECOMMENDATION' ? RECOMMENDED_LABEL[review.action] ?? review.action : null;
+  const rows: [string, string][] = [
+    [counter ? 'Counter-offer amount' : 'Amount', formatCentavos(terms.amount)],
+    ['Term', `${terms.tenorMonths} months`],
+    ...(grade ? [['Risk grade', score != null ? `${grade} · score ${score}` : grade] as [string, string]] : []),
+    ...(recommended ? [['Officer recommended', recommended] as [string, string]] : []),
+  ];
   const router = useRouter();
   const [pending, start] = useTransition();
   const [note, setNote] = useState('');
@@ -112,8 +131,23 @@ function ApproverButtons({ applicationId }: { applicationId: string }) {
         <DialogContent>
           <DialogHeader icon={<CheckCircle2 />}>
             <DialogTitle>Approve this application?</DialogTitle>
-            <DialogDescription>The application is approved on the terms recommended and moves on to booking. This is recorded in the activity history.</DialogDescription>
+            <DialogDescription>Check the terms below. Once confirmed, the decision is final for this review.</DialogDescription>
           </DialogHeader>
+          <DialogBody>
+            <dl className="divide-y rounded-md border text-sm" data-testid="approve-summary">
+              {rows.map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-4 px-3 py-2">
+                  <dt className="text-muted-foreground">{k}</dt>
+                  <dd className="font-medium tabular-nums">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-muted-foreground">
+              <li>The application moves to Approved and goes to Loan Operations for booking.</li>
+              <li>Your name and this decision are recorded in the activity history.</li>
+              <li>If anything looks off, cancel and use Return to officer instead.</li>
+            </ul>
+          </DialogBody>
           <DialogFooter>
             <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
             <Button type="button" disabled={pending} onClick={() => run('APPROVE')}>{pending ? 'Approving…' : 'Confirm approval'}</Button>

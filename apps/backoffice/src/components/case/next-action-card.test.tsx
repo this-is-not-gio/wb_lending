@@ -111,6 +111,9 @@ describe('NextActionCard', () => {
     const dialog = await screen.findByRole('dialog');
     expect(takeApproverAction).not.toHaveBeenCalled();
     expect(dialog.textContent).toContain('Approve this application?');
+    const summary = screen.getByTestId('approve-summary').textContent ?? '';
+    expect(summary).toContain('Amount');
+    expect(summary).toContain('Term');
     await user.click(screen.getByRole('button', { name: 'Confirm approval' }));
     await waitFor(() => expect(takeApproverAction).toHaveBeenCalledWith('app1', { action: 'APPROVE', note: undefined }));
   });
