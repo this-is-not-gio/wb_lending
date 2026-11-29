@@ -52,7 +52,7 @@ export class ApplicationController {
     @Body() dto: CreateApplicationDto,
     @CurrentUser() user: AuthUser,
   ) {
-    return this.service.create(dto, user, id);
+    return this.service.create(dto, user, undefined, id);
   }
 
   /** Visible to all four staff roles. */

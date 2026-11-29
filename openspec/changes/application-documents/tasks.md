@@ -25,7 +25,7 @@
 - [x] 5.5 Tests (Vitest, jsdom, server actions mocked): no product → hint and Submit disabled; PL → two rows; uploading both enables Submit and the submit payload includes both ids; a rejected upload shows the error on its row; a 12 MB file is refused client-side without calling the action; changing product clears uploads the new product does not need. Update `application-schema` tests for `documentIds`
 
 ## 6. Case page (after `case-view` is merged)
-- [ ] 6.1 Update `components/case/documents-card.tsx` per design decision 11 and its test in `cases/[id]/page.test.tsx` covering the `case-view` delta Scenarios "Documents listed" and "Case without documents" (use a mocked application with `documents: []` for the latter, since the API can no longer create one; assert no "Phase 2" label)
+- [x] 6.1 Update `components/case/documents-card.tsx` per design decision 11 and its test in `cases/[id]/page.test.tsx` covering the `case-view` delta Scenarios "Documents listed" and "Documents empty state" (use a mocked application with `documents: []` for the latter, since the API can no longer create one; assert no "Phase 2" label)
 
 ## 7. Verify
 - [x] 7.1 `pnpm test` (api e2e + backoffice) and `pnpm build` pass

@@ -1,111 +1,97 @@
 'use client';
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { checkBooking, prepareBooking, setSimulatorMode } from '../../actions';
-import { Card, Facts, Label, ProblemAlert, Select, Textarea } from '@/components/legacy';
+import { checkBooking, prepareBooking, setSimulatorMode, takeApproverAction } from '@/app/actions';
+import { OfficerActions } from '@/components/case/officer-actions';
+import { CaseCard } from '@/components/case/case-card';
+import { Label, ProblemAlert, Textarea } from '@/components/legacy';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { Mono } from '@/components/typography';
-import { IdempotencyKeys, isTransportFailure, scheduleRows } from '@/lib/booking';
-import { formatCentavos } from '@/lib/money';
+import { IdempotencyKeys, isTransportFailure } from '@/lib/booking';
+import { canAct, nextActorText } from '@/lib/next-action';
 import { refusalMessage } from '@/lib/review';
-import type {
-  BookingRequest, DisbursementView, InstallmentView, LoanAccount, ProblemDetails, Role, SimulatorMode,
-} from '@/lib/types';
+import type { BookingRequest, ProblemDetails, Role, SimulatorMode } from '@/lib/types';
 
 interface Props {
   applicationId: string;
   role: Role;
   status: string;
+  grade: string | null;
+  score?: number | null;
+  requested: { amount: number; tenorMonths: number };
   bookingRequest: BookingRequest | null;
-  loanAccount: LoanAccount | null;
-  schedule: InstallmentView[];
-  disbursement: DisbursementView | null;
   simulators: { coreBanking: SimulatorMode; disbursement: SimulatorMode };
+  /** Draft credit memo text for the officer's memo button. */
+  creditMemo?: string;
 }
 
 const MODES: SimulatorMode[] = ['NORMAL', 'OUTAGE', 'TIMEOUT'];
 
-/** Role gating here is cosmetic: the API enforces roles, maker-checker and idempotency. */
-export function BookingPanel({ applicationId, role, status, bookingRequest, loanAccount, schedule, disbursement, simulators }: Props) {
+/**
+ * The actions this role can take at this status. Role gating here is cosmetic: the API enforces roles,
+ * authority limits, maker-checker and idempotency. The forms are the former Review and Booking panel forms, unchanged.
+ */
+export function NextActionCard({ applicationId, role, status, grade, score = null, requested, bookingRequest, simulators, creditMemo = '' }: Props) {
+  const showOfficerForm = role === 'LOAN_OFFICER' && status === 'REFERRED';
+  const showApproverButtons = role === 'APPROVER' && status === 'PENDING_APPROVAL';
   const showPrepare = role === 'LOAN_OPS' && status === 'APPROVED';
   const showCheck = role === 'LOAN_OPS_SUPERVISOR' && status === 'PENDING_CHECKER';
-  const relevant = showPrepare || showCheck || bookingRequest || loanAccount || status === 'PENDING_CHECKER';
-  if (!relevant) return null;
+  const showSimulators = showPrepare || showCheck || status === 'PENDING_CHECKER';
+  const hasAction = canAct(role, status);
 
   return (
-    <Card title="Booking">
-      <div className="space-y-5">
-        {bookingRequest && bookingRequest.status !== 'REJECTED' && (
-          <Facts items={[
-            ['Booking amount', formatCentavos(bookingRequest.amount)],
-            ['Tenor', `${bookingRequest.tenorMonths} months`],
-            ['Grade', bookingRequest.grade],
-            ['Monthly rate', `${(bookingRequest.monthlyRateBps / 100).toFixed(2)}%`],
-            ['Total interest', formatCentavos(bookingRequest.totalInterestCentavos)],
-            ['Processing fee', formatCentavos(bookingRequest.processingFeeCentavos)],
-            ['Total repayable', formatCentavos(bookingRequest.totalRepayableCentavos)],
-            ['First due date', bookingRequest.firstDueDate],
-            ['Request status', bookingRequest.status],
-          ]} />
+    <CaseCard title="Next action">
+      <div className="space-y-4">
+        {!hasAction && (
+          <p className="text-sm text-muted-foreground">
+            No action for your role at this stage. {nextActorText(status)}
+          </p>
         )}
         {status === 'APPROVED' && bookingRequest?.status === 'REJECTED' && (
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted-foreground">
             The last booking was rejected{bookingRequest.rejectNote ? `: “${bookingRequest.rejectNote}”` : ''}. Loan ops can prepare it again.
           </p>
         )}
         {status === 'PENDING_CHECKER' && bookingRequest?.lastError && (
           <ProblemAlert title="Last booking attempt failed" detail={`${bookingRequest.lastError}. Retry when the service is back.`} />
         )}
+        {showOfficerForm && <OfficerActions applicationId={applicationId} grade={grade} score={score} requested={requested} creditMemo={creditMemo} />}
+        {showApproverButtons && <ApproverButtons applicationId={applicationId} />}
         {showPrepare && <PrepareButton applicationId={applicationId} />}
         {showCheck && bookingRequest && <CheckButtons applicationId={applicationId} failed={Boolean(bookingRequest.lastError)} />}
-        {(showPrepare || showCheck || status === 'PENDING_CHECKER') && (
-          <SimulatorSwitches simulators={simulators} />
-        )}
-        {loanAccount && (
-          <div className="space-y-3 border-t border-slate-200 pt-4">
-            <h3 className="text-sm font-semibold">Loan account</h3>
-            <Facts items={[
-              ['Account number', <Mono key="acct">{loanAccount.accountNumber}</Mono>],
-              ['Principal', formatCentavos(loanAccount.principalCentavos)],
-              ['Total repayable', formatCentavos(loanAccount.totalRepayableCentavos)],
-              ['First due date', loanAccount.firstDueDate],
-              ['Disbursement reference', disbursement ? <Mono key="disb">{disbursement.reference}</Mono> : 'Not yet disbursed'],
-              ['Net disbursed', disbursement ? formatCentavos(disbursement.amountCentavos) : '—'],
-            ]} />
-            <ScheduleTable schedule={schedule} />
-          </div>
-        )}
+        {showSimulators && <SimulatorSwitches simulators={simulators} />}
       </div>
-    </Card>
+    </CaseCard>
   );
 }
 
-function ScheduleTable({ schedule }: { schedule: InstallmentView[] }) {
-  const rows = scheduleRows(schedule);
+function ApproverButtons({ applicationId }: { applicationId: string }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [note, setNote] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const run = (action: 'APPROVE' | 'DECLINE' | 'RETURN') =>
+    start(async () => {
+      setError(null);
+      const res = await takeApproverAction(applicationId, { action, note: note.trim() || undefined });
+      if (res.ok) router.refresh();
+      else setError(refusalMessage(res.problem));
+    });
+
   return (
-    <div className="max-h-96 overflow-auto rounded-md border border-slate-200">
-      <table className="w-full text-sm" aria-label="Repayment schedule">
-        <thead className="sticky top-0 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-          <tr>
-            <th className="px-3 py-2">#</th>
-            <th className="px-3 py-2">Due</th>
-            <th className="px-3 py-2 text-right">Principal</th>
-            <th className="px-3 py-2 text-right">Interest</th>
-            <th className="px-3 py-2 text-right">Installment</th>
-          </tr>
-        </thead>
-        <tbody className="tabular-nums">
-          {rows.map((r) => (
-            <tr key={r.number} className="border-t border-slate-100">
-              <td className="px-3 py-1.5">{r.number}</td>
-              <td className="px-3 py-1.5">{r.dueDate}</td>
-              <td className="px-3 py-1.5 text-right">{r.principal}</td>
-              <td className="px-3 py-1.5 text-right">{r.interest}</td>
-              <td className="px-3 py-1.5 text-right font-medium">{r.total}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="space-y-3">
+      <h3 className="text-sm font-semibold">Decision on the recommendation</h3>
+      {error && <ProblemAlert detail={error} />}
+      <div>
+        <Label htmlFor="appr-note">Note (required to return)</Label>
+        <Textarea id="appr-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
+      </div>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button type="button" variant="outline" disabled={pending} onClick={() => run('RETURN')}>Return to officer</Button>
+        <Button type="button" variant="outline" disabled={pending} onClick={() => run('DECLINE')}>Decline</Button>
+        <Button type="button" disabled={pending} onClick={() => run('APPROVE')}>Approve</Button>
+      </div>
     </div>
   );
 }
@@ -133,10 +119,10 @@ function PrepareButton({ applicationId }: { applicationId: string }) {
   const keys = useRef(new IdempotencyKeys()).current;
   const { pending, error, run } = useBookingAction(keys);
   return (
-    <div className="space-y-3 border-t border-slate-200 pt-4">
+    <div className="space-y-3">
       <h3 className="text-sm font-semibold">Prepare booking</h3>
       {error && <ProblemAlert detail={error} />}
-      <p className="text-sm text-slate-600">Freezes the approved terms and sends them to the supervisor for checking.</p>
+      <p className="text-sm text-muted-foreground">Freezes the approved terms and sends them to the supervisor for checking.</p>
       <div className="flex justify-end">
         <Button type="button" disabled={pending} onClick={() => run('prepare', keys.keyFor('prepare'), (k) => prepareBooking(applicationId, k))}>
           {pending ? 'Preparing…' : 'Prepare booking'}
@@ -151,7 +137,7 @@ function CheckButtons({ applicationId, failed }: { applicationId: string; failed
   const { pending, error, run } = useBookingAction(keys);
   const [note, setNote] = useState('');
   return (
-    <div className="space-y-3 border-t border-slate-200 pt-4">
+    <div className="space-y-3">
       <h3 className="text-sm font-semibold">Check booking</h3>
       {error && <ProblemAlert detail={error} />}
       <div>
@@ -198,20 +184,22 @@ function SimulatorSwitches({ simulators }: { simulators: Props['simulators'] }) 
       else setError(refusalMessage(res.problem));
     });
   return (
-    <div className="space-y-2 border-t border-slate-200 pt-4">
+    <div className="space-y-2 border-t border-hairline pt-4">
       <h3 className="text-sm font-semibold">Simulated services (demo)</h3>
       {error && <ProblemAlert detail={error} />}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4">
         <div>
           <Label htmlFor="sim-core">Core banking</Label>
-          <Select id="sim-core" value={simulators.coreBanking} disabled={pending} onChange={(e) => set('core-banking', e.target.value as SimulatorMode)}>
-            {MODES.map((m) => <option key={m} value={m}>{m}</option>)}
+          <Select value={simulators.coreBanking} disabled={pending} onValueChange={(v) => set('core-banking', v as SimulatorMode)}>
+            <SelectTrigger id="sim-core" className="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>{MODES.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
           </Select>
         </div>
         <div>
           <Label htmlFor="sim-disb">Disbursement</Label>
-          <Select id="sim-disb" value={simulators.disbursement} disabled={pending} onChange={(e) => set('disbursement', e.target.value as SimulatorMode)}>
-            {MODES.map((m) => <option key={m} value={m}>{m}</option>)}
+          <Select value={simulators.disbursement} disabled={pending} onValueChange={(v) => set('disbursement', v as SimulatorMode)}>
+            <SelectTrigger id="sim-disb" className="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>{MODES.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
           </Select>
         </div>
       </div>

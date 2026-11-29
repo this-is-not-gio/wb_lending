@@ -2,7 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { API_URL, SESSION_COOKIE } from './config';
-import type { ApplicantOption, ApplicationDetail, ApplicationView, DraftDetail, DraftSummary, ProblemDetails, Product, SimulatorMode, User } from './types';
+import type { Applicant, ApplicantOption, ApplicationDetail, ApplicationSummary, ApplicationView, DraftDetail, DraftSummary, ProblemDetails, Product, SimulatorMode, User } from './types';
 
 export class ApiError extends Error {
   constructor(public problem: ProblemDetails) {
@@ -77,7 +77,7 @@ export const getMe = () => apiFetch<User>('/auth/me');
 export const listProducts = () => apiFetch<Product[]>('/products');
 export const listApplicants = () => apiFetch<ApplicantOption[]>('/applicants');
 export const listApplications = (status?: string) =>
-  apiFetch<ApplicationView[]>(`/applications${status ? `?status=${encodeURIComponent(status)}` : ''}`);
+  apiFetch<ApplicationSummary[]>(`/applications${status ? `?status=${encodeURIComponent(status)}` : ''}`);
 
 export const listDrafts = () => apiFetch<DraftSummary[]>('/applications/drafts');
 
@@ -106,4 +106,18 @@ export async function getSimulatorModes(): Promise<{ coreBanking: SimulatorMode;
     apiFetch<{ mode: SimulatorMode }>('/simulators/disbursement'),
   ]);
   return { coreBanking: core.mode, disbursement: payout.mode };
+}
+
+/**
+ * SLA for one case. `GET /applications/:id` does not carry the work-queue fields, so read them from the list
+ * row (matched by id). Best effort: the badge is optional, so any failure means "no badge", never a broken page.
+ */
+export async function getCaseSla(id: string, reference: string): Promise<Pick<ApplicationSummary, 'slaMinutesLeft' | 'slaState'> | null> {
+  try {
+    const rows = await apiFetch<ApplicationSummary[]>(`/applications?q=${encodeURIComponent(reference)}&limit=5`);
+    const row = rows.find((r) => r.id === id);
+    return row ? { slaMinutesLeft: row.slaMinutesLeft ?? null, slaState: row.slaState ?? null } : null;
+  } catch {
+    return null;
+  }
 }

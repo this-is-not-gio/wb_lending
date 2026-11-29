@@ -86,14 +86,18 @@ function applicantFrom(id: string, fullName: string, employer: string, input: De
   };
 }
 
-/** Demo cases in display order: applicant id, input fixture (amount, tenor, facts), bureau file. */
+/**
+ * Demo cases in display order: applicant id, input fixture (amount, tenor, facts), bureau file, and how long ago
+ * the case entered its stage, so every SLA state shows (REFERRED target is 8h: Joel on track, Liza due soon,
+ * Ana breached, Ramon way past; Maria is on track in APPROVED; Carlos is declined, so no SLA).
+ */
 const DEMO = [
-  { id: SEED.applicant.maria, name: 'Maria Santos', employer: 'Lumen Health Systems', fixture: F1_MARIA, bureau: 'FULL' as const, purpose: 'Home renovation' },
-  { id: SEED.applicant.joel, name: 'Joel Reyes', employer: 'Brightline BPO Services', fixture: F2_JOEL, bureau: 'THIN' as const, purpose: 'Small business inventory' },
-  { id: SEED.applicant.sanctions, name: 'Carlos Mendoza', employer: 'Undisclosed trading company', fixture: F6_SANCTIONS, bureau: 'FULL' as const, purpose: 'Personal expenses' },
-  { id: SEED.applicant.highDti, name: 'Ana Villanueva', employer: 'Sierra Telecom', fixture: HIGH_DTI, bureau: 'FULL' as const, purpose: 'Debt consolidation' },
-  { id: SEED.applicant.greyZone, name: 'Ramon Cruz', employer: 'Gomez Hardware (owner)', fixture: GREY_ZONE, bureau: 'FULL' as const, purpose: 'Medical expenses' },
-  { id: SEED.applicant.aboveLimit, name: 'Liza Fernandez', employer: 'Self-employed (architecture studio)', fixture: ABOVE_LIMIT, bureau: 'FULL' as const, purpose: 'Home extension' },
+  { id: SEED.applicant.maria, name: 'Maria Santos', employer: 'Lumen Health Systems', fixture: F1_MARIA, bureau: 'FULL' as const, purpose: 'Home renovation' , hoursAgo: 2 },
+  { id: SEED.applicant.joel, name: 'Joel Reyes', employer: 'Brightline BPO Services', fixture: F2_JOEL, bureau: 'THIN' as const, purpose: 'Small business inventory' , hoursAgo: 3 },
+  { id: SEED.applicant.sanctions, name: 'Carlos Mendoza', employer: 'Undisclosed trading company', fixture: F6_SANCTIONS, bureau: 'FULL' as const, purpose: 'Personal expenses' , hoursAgo: 0 },
+  { id: SEED.applicant.highDti, name: 'Ana Villanueva', employer: 'Sierra Telecom', fixture: HIGH_DTI, bureau: 'FULL' as const, purpose: 'Debt consolidation' , hoursAgo: 9 },
+  { id: SEED.applicant.greyZone, name: 'Ramon Cruz', employer: 'Gomez Hardware (owner)', fixture: GREY_ZONE, bureau: 'FULL' as const, purpose: 'Medical expenses' , hoursAgo: 20 },
+  { id: SEED.applicant.aboveLimit, name: 'Liza Fernandez', employer: 'Self-employed (architecture studio)', fixture: ABOVE_LIMIT, bureau: 'FULL' as const, purpose: 'Home extension' , hoursAgo: 7 },
 ];
 
 export const APPLICANTS: Applicant[] = DEMO.map((d) => applicantFrom(d.id, d.name, d.employer, d.fixture, d.bureau));
@@ -114,6 +118,7 @@ export async function seed(ds: DataSource): Promise<void> {
 export async function seedDemoCases(ds: DataSource, applications: ApplicationService): Promise<void> {
   if ((await ds.getRepository(Application).count()) > 0) return;
   const paolo: AuthUser = { id: SEED.staff.paolo, name: 'Paolo Tan', role: Role.LOAN_OFFICER };
+  const now = Date.now();
   for (const d of DEMO) {
     // Synthetic placeholder files (a minimal PDF header), one per required document type.
     const documentIds: string[] = [];
@@ -132,6 +137,8 @@ export async function seedDemoCases(ds: DataSource, applications: ApplicationSer
       );
       documentIds.push(doc.id);
     }
+    // Backdated at insert time: activity_history is append-only, so it is never updated afterwards.
+    const at = d.hoursAgo ? new Date(now - d.hoursAgo * 3_600_000) : undefined;
     await applications.create(
       {
         applicantId: d.id,
@@ -142,6 +149,7 @@ export async function seedDemoCases(ds: DataSource, applications: ApplicationSer
         documentIds,
       },
       paolo,
+      at ? { at } : undefined,
     );
   }
 }

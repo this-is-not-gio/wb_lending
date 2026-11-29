@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { stageTrack } from './stages';
+
+const h = (...to: string[]) => to.map((toStatus) => ({ toStatus }));
+const states = (status: string, history: ReturnType<typeof h>) => stageTrack(status, history).stages.map((s) => `${s.label}:${s.state}`);
+
+describe('stageTrack', () => {
+  it('SUBMITTED: Submitted is current', () => {
+    expect(states('SUBMITTED', h('SUBMITTED'))).toEqual([
+      'Submitted:current', 'Decision:todo', 'Review:todo', 'Approval:todo', 'Booking:todo', 'Pending checker:todo', 'Disbursed:todo',
+    ]);
+  });
+  it('REFERRED: Submitted and Decision done, Review current', () => {
+    const s = states('REFERRED', h('SUBMITTED', 'REFERRED'));
+    expect(s.slice(0, 4)).toEqual(['Submitted:done', 'Decision:done', 'Review:current', 'Approval:todo']);
+  });
+  it('PENDING_APPROVAL: Review done, Approval current', () => {
+    const s = states('PENDING_APPROVAL', h('SUBMITTED', 'REFERRED', 'PENDING_APPROVAL'));
+    expect(s.slice(2, 5)).toEqual(['Review:done', 'Approval:current', 'Booking:todo']);
+  });
+  it('APPROVED auto-approved: Review and Approval skipped, Booking current', () => {
+    const s = states('APPROVED', h('SUBMITTED', 'APPROVED'));
+    expect(s.slice(1, 5)).toEqual(['Decision:done', 'Review:skipped', 'Approval:skipped', 'Booking:current']);
+  });
+  it('APPROVED after referral: Review and Approval done', () => {
+    const s = states('APPROVED', h('SUBMITTED', 'REFERRED', 'PENDING_APPROVAL', 'APPROVED'));
+    expect(s.slice(2, 5)).toEqual(['Review:done', 'Approval:done', 'Booking:current']);
+  });
+  it('PENDING_CHECKER: Booking done, Pending checker current', () => {
+    const s = states('PENDING_CHECKER', h('SUBMITTED', 'APPROVED', 'PENDING_CHECKER'));
+    expect(s.slice(4)).toEqual(['Booking:done', 'Pending checker:current', 'Disbursed:todo']);
+  });
+  it('DISBURSED: all done, skips kept for an auto-approved case', () => {
+    const auto = states('DISBURSED', h('SUBMITTED', 'APPROVED', 'PENDING_CHECKER', 'DISBURSED'));
+    expect(auto).toEqual([
+      'Submitted:done', 'Decision:done', 'Review:skipped', 'Approval:skipped', 'Booking:done', 'Pending checker:done', 'Disbursed:done',
+    ]);
+    const referred = states('DISBURSED', h('SUBMITTED', 'REFERRED', 'PENDING_APPROVAL', 'APPROVED', 'PENDING_CHECKER', 'DISBURSED'));
+    expect(referred.every((x) => x.endsWith(':done'))).toBe(true);
+  });
+  it('DECLINED by knockout stops after Decision', () => {
+    const t = stageTrack('DECLINED', h('SUBMITTED', 'DECLINED'));
+    expect(t.stages.map((s) => s.label)).toEqual(['Submitted', 'Decision']);
+    expect(t.stop).toBe('Declined');
+  });
+  it('DECLINED by approver stops after Approval', () => {
+    const t = stageTrack('DECLINED', h('SUBMITTED', 'REFERRED', 'PENDING_APPROVAL', 'DECLINED'));
+    expect(t.stages.map((s) => s.label)).toEqual(['Submitted', 'Decision', 'Review', 'Approval']);
+    expect(t.stop).toBe('Declined');
+  });
+  it('non-declined cases have no stop marker', () => {
+    expect(stageTrack('REFERRED', h('REFERRED')).stop).toBeNull();
+  });
+});

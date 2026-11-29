@@ -82,6 +82,20 @@ export interface ApplicationView {
   product: { id: string; code: string; name: string };
 }
 
+export type SlaState = 'ON_TRACK' | 'DUE_SOON' | 'BREACHED' | 'WAY_PAST';
+
+/** A row of `GET /applications`: the application plus its work-queue fields (null where they do not apply). */
+export interface ApplicationSummary extends ApplicationView {
+  grade: string | null;
+  reason: string | null;
+  owner: string | null;
+  officer: { name: string; role: Role } | null;
+  stageEnteredAt: string;
+  slaDueAt: string | null;
+  slaMinutesLeft: number | null;
+  slaState: SlaState | null;
+}
+
 export interface HistoryEntry {
   actorId: string;
   actorName: string;
@@ -103,6 +117,28 @@ export interface RuleResult {
 
 export interface DecisionReason { code: string; staff: string; borrower: string }
 
+export type BureauFileType = 'FULL' | 'THIN' | 'NONE';
+export type BureauSnapshot = { status: 'OK'; fileType: BureauFileType } | { status: 'UNAVAILABLE' };
+
+/** What the engine saw (`DecisionInput` in packages/base). Money is integer centavos. */
+export interface DecisionInputSnapshot {
+  decisionDate: string;
+  application: { amountCentavos: number; tenorMonths: number };
+  applicant: {
+    dateOfBirth: string;
+    yearsAsCustomer: number;
+    declaredMonthlyIncomeCentavos: number;
+    verifiedMonthlyIncomeCentavos: number;
+    existingMonthlyObligationsCentavos: number;
+    sanctionsMatch: boolean;
+    existingDefault: boolean;
+    stableInflow: boolean;
+    recentMissedPayment: boolean;
+  };
+  bureau: BureauSnapshot;
+  product: { code: string; configVersion: string; autoApproveLimitCentavos: number };
+}
+
 /** Immutable decision record. Money inside `inputSnapshot` is integer centavos; PD is integer basis points. */
 export interface DecisionRecord {
   id: string;
@@ -117,6 +153,7 @@ export interface DecisionRecord {
   reasons: DecisionReason[];
   triggers: string[];
   dtiBasisPoints: number | null;
+  inputSnapshot: DecisionInputSnapshot;
   createdAt: string;
 }
 

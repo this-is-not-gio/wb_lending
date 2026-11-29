@@ -50,7 +50,7 @@ The backoffice case list SHALL be a "Work queues" screen with four KPI cards (Br
 
 #### Scenario: Column order and content
 - **WHEN** a referred case row renders
-- **THEN** the cells in order show the applicant name with initials and reference, the product with tenor, the amount, the status badge, the first decision reason, the grade tile, the SLA time ("Nh left" or "Nh over"), and the owner queue
+- **THEN** the cells in order show the applicant name with initials and reference, the product with tenor, the amount, the status badge, the first decision reason, the grade tile, the SLA time ("Nh left" or "Nh over"), and the Owner cell: the name and role of the officer who created the case
 
 #### Scenario: Row opens the case
 - **WHEN** a user clicks a row, or focuses it and presses Enter

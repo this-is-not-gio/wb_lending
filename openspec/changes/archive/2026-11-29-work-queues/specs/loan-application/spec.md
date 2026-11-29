@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Queue fields in the application list
-Each row of the application list SHALL also include the decision grade, the label of the first decision reason, the owner queue of the current status, the time the case entered its current status, its SLA due time, minutes left (negative when overdue) and SLA state. These fields SHALL be null where they do not apply (no decision yet, or a closed status). Existing fields, ordering and filters SHALL be unchanged.
+Each row of the application list SHALL also include the decision grade, the label of the first decision reason, the owner queue of the current status, the time the case entered its current status, its SLA due time, minutes left (negative when overdue), SLA state, and the name and role of the officer who created the case (`officer`). These fields SHALL be null where they do not apply (no decision yet, or a closed status). Existing fields, ordering and filters SHALL be unchanged.
 
 #### Scenario: Referred case row
 - **GIVEN** Joel Reyes's seeded referred case

@@ -1,6 +1,7 @@
 import { AppSidebar } from '@/components/app-sidebar';
 import { BreadcrumbTailProvider } from '@/components/site-header/breadcrumbs';
 import { SiteHeader } from '@/components/site-header/site-header';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { getMe } from '@/lib/api';
 
@@ -10,9 +11,11 @@ export default async function CasesLayout({ children }: { children: React.ReactN
     <SidebarProvider>
       <AppSidebar name={me.name} role={me.role} />
       <BreadcrumbTailProvider>
-        <SidebarInset className="h-svh min-h-0 overflow-hidden">
+        <SidebarInset className="h-svh min-w-0 overflow-hidden">
           <SiteHeader />
-          <main className="min-h-0 w-full flex-1 overflow-y-auto px-4 py-8">{children}</main>
+          <ScrollArea className="min-h-0 flex-1">
+            <div className="w-full px-4 py-8 md:px-6 lg:px-8">{children}</div>
+          </ScrollArea>
         </SidebarInset>
       </BreadcrumbTailProvider>
     </SidebarProvider>

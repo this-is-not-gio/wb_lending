@@ -17,8 +17,26 @@ import { ActivityHistory } from './activity-history.entity';
 import { CreateApplicationDto, ListApplicationsQuery, SaveDraftDto } from './application.dto';
 import { ApplicationDraft } from './draft.entity';
 import { productLimitErrors } from './product-limits';
-import { recordHistory } from './transition';
+import { recordHistory, type TransitionOptions } from './transition';
+import { policyFor, slaFor, type SlaState } from './sla';
 
+
+/** Extra fields of each list row (work queues). Null where they do not apply. */
+export interface QueueFields {
+  grade: string | null;
+  /** Staff label of the first decision reason. */
+  reason: string | null;
+  /** Owner queue of the current status; null for closed statuses. */
+  owner: string | null;
+  /** The loan officer who created the case; null if the staff record is gone. */
+  officer: { name: string; role: string } | null;
+  stageEnteredAt: Date;
+  slaDueAt: string | null;
+  slaMinutesLeft: number | null;
+  slaState: SlaState | null;
+}
+
+export type ApplicationListView = ApplicationView & QueueFields;
 
 export interface ApplicationView {
   id: string;
@@ -43,7 +61,12 @@ export class ApplicationService {
   ) {}
 
   /** Creates an application; with `draftId` it is the submission of that officer's draft (same checks, draft removed). */
-  async create(dto: CreateApplicationDto, actor: AuthUser, draftId?: string): Promise<ApplicationView & { decision: DecisionRecord | null }> {
+  async create(
+    dto: CreateApplicationDto,
+    actor: AuthUser,
+    opts?: TransitionOptions,
+    draftId?: string,
+  ): Promise<ApplicationView & { decision: DecisionRecord | null }> {
     if (draftId) await this.ownDraft(draftId, actor);
     const [applicant, product] = await Promise.all([
       this.ds.getRepository(Applicant).findOneBy({ id: dto.applicantId }),
@@ -76,6 +99,8 @@ export class ApplicationService {
           purpose: dto.purpose.trim(),
           status: ApplicationStatus.SUBMITTED,
           createdById: actor.id,
+          // Backdating is for the demo seed only: no controller or DTO passes `opts`.
+          ...(opts?.at ? { createdAt: opts.at } : {}),
         }),
       );
       // The affected-row check guards a race: a document attached by another submission since the check above.
@@ -88,13 +113,13 @@ export class ApplicationService {
       if (attached.affected !== dto.documentIds.length) {
         throw new UnprocessableProblem('One or more documents are already attached to another application.');
       }
-      await recordHistory(m, saved.id, null, ApplicationStatus.SUBMITTED, actor, 'Application submitted');
+      await recordHistory(m, saved.id, null, ApplicationStatus.SUBMITTED, actor, 'Application submitted', opts);
       return saved.id;
     });
     // The application is now saved as SUBMITTED. The decision runs in its own transaction (design D1);
     // if it fails the case stays SUBMITTED and the officer retries via POST /applications/:id/decision.
     try {
-      await this.decisioning.decide(id);
+      await this.decisioning.decide(id, opts);
     } catch (e) {
       this.logger.error(`Automated decision failed for application ${id}: ${(e as Error).message}`);
     }
@@ -222,12 +247,27 @@ export class ApplicationService {
     };
   }
 
-  async list(query: ListApplicationsQuery = {}): Promise<ApplicationView[]> {
+  async list(query: ListApplicationsQuery = {}): Promise<ApplicationListView[]> {
     const qb = this.ds
       .getRepository(Application)
       .createQueryBuilder('a')
       .innerJoinAndSelect('a.applicant', 'applicant')
       .innerJoinAndSelect('a.product', 'product')
+      // One grouped subquery for stage entry (latest history row into each status), not one query per row.
+      .leftJoin(
+        (sub) =>
+          sub
+            .select('h.applicationId', 'application_id')
+            .addSelect('h.toStatus', 'to_status')
+            .addSelect('MAX(h.createdAt)', 'entered_at')
+            .from(ActivityHistory, 'h')
+            .groupBy('h.applicationId')
+            .addGroupBy('h.toStatus'),
+        'stage',
+        'stage.application_id = a.id AND stage.to_status = a.status',
+      )
+      .addSelect('stage.entered_at', 'stage_entered_at')
+      .leftJoinAndMapOne('a.decision', DecisionRecord, 'd', 'd.applicationId = a.id')
       .orderBy('a.createdAt', 'DESC')
       .addOrderBy('a.reference', 'DESC');
     if (query.status) qb.andWhere('a.status = :status', { status: query.status });
@@ -237,7 +277,15 @@ export class ApplicationService {
       qb.andWhere('(applicant.fullName ILIKE :like OR a.reference ILIKE :like)', { like });
     }
     if (query.limit) qb.limit(query.limit);
-    return (await qb.getMany()).map(toView);
+    const { entities, raw } = await qb.getRawAndEntities();
+    const entered = new Map<string, Date>(raw.map((r) => [r.a_id as string, r.stage_entered_at as Date]));
+    const now = new Date();
+    const creatorIds = [...new Set(entities.map((a) => a.createdById))];
+    const creators = creatorIds.length ? await this.ds.getRepository(Staff).findBy({ id: In(creatorIds) }) : [];
+    const officers = new Map(creators.map((c) => [c.id, { name: c.name, role: c.role as string }]));
+    return entities.map((a) =>
+      toListView(a, (a as Application & { decision?: DecisionRecord | null }).decision ?? null, entered.get(a.id) ?? a.createdAt, now, officers.get(a.createdById) ?? null),
+    );
   }
 
   async get(id: string) {
@@ -384,5 +432,26 @@ function toDraftSummary(d: ApplicationDraft) {
     purpose: d.purpose,
     createdAt: d.createdAt,
     updatedAt: d.updatedAt,
+  };
+}
+
+function toListView(
+  a: Application,
+  decision: DecisionRecord | null,
+  stageEnteredAt: Date,
+  now: Date,
+  officer: { name: string; role: string } | null,
+): ApplicationListView {
+  const sla = slaFor(a.status, new Date(stageEnteredAt), now);
+  return {
+    ...toView(a),
+    grade: decision?.grade ?? null,
+    reason: decision?.reasons?.[0]?.staff ?? null,
+    owner: policyFor(a.status)?.owner ?? null,
+    officer,
+    stageEnteredAt: new Date(stageEnteredAt),
+    slaDueAt: sla ? sla.dueAt.toISOString() : null,
+    slaMinutesLeft: sla ? sla.minutesLeft : null,
+    slaState: sla ? sla.state : null,
   };
 }
