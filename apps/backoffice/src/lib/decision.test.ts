@@ -48,3 +48,46 @@ describe('console config', () => {
     expect(STATUSES).toEqual(expect.arrayContaining(['SUBMITTED', 'APPROVED', 'REFERRED', 'DECLINED']));
   });
 });
+
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { APPROVE_FROM, DECLINE_BELOW, SCORE_MAX, SCORE_MIN, formatRecordValue, notScoredReason, scorePosition } from './decision';
+
+describe('score bands', () => {
+  it('match the engine config', () => {
+    // Read as text: importing the engine would pull in @wb-lending/core, which the backoffice does not depend on.
+    const engine = readFileSync(path.resolve(__dirname, '../../../../packages/base/src/decisioning/engine/config.ts'), 'utf8');
+    const num = (re: RegExp) => Number(re.exec(engine)?.[1]);
+    expect(DECLINE_BELOW).toBe(num(/declineBelow:\s*(\d+)/));
+    expect(APPROVE_FROM).toBe(num(/approveFrom:\s*(\d+)/));
+    expect(SCORE_MIN).toBe(num(/\bmin:\s*(\d+),\s+max:/));
+    expect(SCORE_MAX).toBe(num(/\bmax:\s*(\d+),\s+grades:/));
+  });
+  it('positions a score along the scale', () => {
+    expect(scorePosition(450)).toBe(0);
+    expect(scorePosition(820)).toBe(100);
+    expect(scorePosition(612)).toBe(44); // (612-450)/370
+    expect(scorePosition(100)).toBe(0);
+    expect(scorePosition(900)).toBe(100);
+  });
+});
+
+describe('notScoredReason', () => {
+  it('names a knockout or the bureau', () => {
+    const ko = { ruleResults: [{ id: 'sanctions', type: 'KNOCKOUT', passed: false, value: true, threshold: 'none', reasonCode: 'X' }] } as never;
+    expect(notScoredReason(ko)).toMatch(/knockout/i);
+    expect(notScoredReason({ ruleResults: [] })).toMatch(/bureau/i);
+  });
+});
+
+describe('formatRecordValue', () => {
+  it('formats money with raw centavos in brackets', () => {
+    expect(formatRecordValue('amountCentavos', 15000000)).toBe('₱150,000.00 [15000000]');
+  });
+  it('formats booleans, nulls and plain values', () => {
+    expect(formatRecordValue('stableInflow', true)).toBe('Yes');
+    expect(formatRecordValue('stableInflow', false)).toBe('No');
+    expect(formatRecordValue('x', null)).toBe('—');
+    expect(formatRecordValue('tenorMonths', 24)).toBe('24');
+  });
+});

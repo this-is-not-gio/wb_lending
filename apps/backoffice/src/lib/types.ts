@@ -69,6 +69,28 @@ export interface RuleResult {
 
 export interface DecisionReason { code: string; staff: string; borrower: string }
 
+export type BureauFileType = 'FULL' | 'THIN' | 'NONE';
+export type BureauSnapshot = { status: 'OK'; fileType: BureauFileType } | { status: 'UNAVAILABLE' };
+
+/** What the engine saw (`DecisionInput` in packages/base). Money is integer centavos. */
+export interface DecisionInputSnapshot {
+  decisionDate: string;
+  application: { amountCentavos: number; tenorMonths: number };
+  applicant: {
+    dateOfBirth: string;
+    yearsAsCustomer: number;
+    declaredMonthlyIncomeCentavos: number;
+    verifiedMonthlyIncomeCentavos: number;
+    existingMonthlyObligationsCentavos: number;
+    sanctionsMatch: boolean;
+    existingDefault: boolean;
+    stableInflow: boolean;
+    recentMissedPayment: boolean;
+  };
+  bureau: BureauSnapshot;
+  product: { code: string; configVersion: string; autoApproveLimitCentavos: number };
+}
+
 /** Immutable decision record. Money inside `inputSnapshot` is integer centavos; PD is integer basis points. */
 export interface DecisionRecord {
   id: string;
@@ -83,6 +105,7 @@ export interface DecisionRecord {
   reasons: DecisionReason[];
   triggers: string[];
   dtiBasisPoints: number | null;
+  inputSnapshot: DecisionInputSnapshot;
   createdAt: string;
 }
 

@@ -64,7 +64,7 @@ const TONE: Record<SlaState, SlaTone> = { ON_TRACK: 'ok', DUE_SOON: 'warn', BREA
  * ceiled; under one hour shows minutes. Closed cases (no state) show a dash.
  */
 export function slaLabel(minutesLeft: number | null, state: SlaState | null): { text: string; tone: SlaTone } {
-  if (minutesLeft === null || state === null) return { text: '—', tone: 'none' };
+  if (minutesLeft == null || state == null || !Number.isFinite(minutesLeft)) return { text: '—', tone: 'none' };
   const tone = TONE[state];
   if (minutesLeft >= 0) {
     return { text: minutesLeft < 60 ? `${minutesLeft}m left` : `${Math.floor(minutesLeft / 60)}h left`, tone };
