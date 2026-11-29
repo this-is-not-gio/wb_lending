@@ -6,5 +6,5 @@ export default defineConfig({
   // Next's tsconfig uses `jsx: preserve`; compile TSX with the automatic runtime for tests.
   esbuild: { jsx: 'automatic' },
   // Default env is node; files that need a DOM declare `// @vitest-environment jsdom`.
-  test: { include: ['src/**/*.test.{ts,tsx}'], environment: 'node' },
+  test: { include: ['src/**/*.test.{ts,tsx}'], environment: 'node', setupFiles: ['./vitest.setup.ts'] },
 });

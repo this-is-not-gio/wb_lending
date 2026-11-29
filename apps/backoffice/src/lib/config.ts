@@ -19,3 +19,14 @@ export const DEMO_STAFF: { id: string; name: string; role: Role; blurb: string }
 ];
 
 export const STATUSES = ['SUBMITTED', 'APPROVED', 'REFERRED', 'PENDING_APPROVAL', 'DECLINED', 'PENDING_CHECKER', 'DISBURSED']; // later changes add statuses here, matching the API enum
+
+/** Synthetic bank name; single-tenant for now (staff-header design decision 7). */
+export const BANK_NAME = process.env.BANK_NAME ?? 'Kalinaw Bank';
+
+/** Uppercase first letter of the first two words; a one-word name uses its first two letters. */
+export function bankInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return '';
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return (words[0][0] + words[1][0]).toUpperCase();
+}
