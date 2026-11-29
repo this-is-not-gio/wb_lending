@@ -2,9 +2,9 @@
 
 ## 1. Backend search (packages/base, apps/api)
 
-- [ ] 1.1 Extend `ListApplicationsQuery` with `q` (trimmed string, 1–100) and `limit` (int 1–50) — verify: e2e "Overlong query" returns 400 problem details.
-- [ ] 1.2 Application service filter: `ILIKE` on applicant full name or reference with `%`, `_`, `\` escaped, newest first, honor `limit` — verify: e2e for "Filter by q", "Wildcards are literal", "Result cap".
-- [ ] 1.3 Confirm global JWT guard covers the filtered list — verify: e2e "Unauthenticated search".
+- [x] 1.1 Extend `ListApplicationsQuery` with `q` (trimmed string, 1–100) and `limit` (int 1–50) — verify: e2e "Overlong query" returns 400 problem details.
+- [x] 1.2 Application service filter: `ILIKE` on applicant full name or reference with `%`, `_`, `\` escaped, newest first, honor `limit` — verify: e2e for "Filter by q", "Wildcards are literal", "Result cap".
+- [x] 1.3 Confirm global JWT guard covers the filtered list — verify: e2e "Unauthenticated search".
 
 ## 2. Frontend foundations (apps/backoffice)
 

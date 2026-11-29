@@ -19,7 +19,7 @@ export class ApplicationController {
   /** Visible to all four staff roles. */
   @Get()
   list(@Query() query: ListApplicationsQuery) {
-    return this.service.list(query.status);
+    return this.service.list(query);
   }
 
   @Get(':id')
