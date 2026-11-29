@@ -6,6 +6,7 @@ import { QueueRow } from '@/components/queue/queue-row';
 import { QueueTabs } from '@/components/queue/queue-tabs';
 import { PageHeader } from '@/components/typography';
 import { Button } from '@/components/ui/button';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
 const COLUMNS = ['Applicant', 'Product', 'Amount', 'Status', 'Reason', 'Grade', 'SLA', 'Owner'];
 
@@ -51,7 +52,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
             <p className="mt-1 text-sm text-muted-foreground">Nothing here right now.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-lg border bg-card shadow-sm">
+          <ScrollArea className="rounded-lg border bg-card shadow-sm">
             <table className="min-w-full text-sm">
               <thead className="bg-muted text-left text-xs uppercase tracking-wider text-muted-foreground">
                 <tr>
@@ -68,7 +69,8 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
                 ))}
               </tbody>
             </table>
-          </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
         )}
       </div>
     </div>
