@@ -145,3 +145,9 @@ OpenSpec changes written and verified: `integrations-console` (T1), `screening-s
 - **T1b:** an AML outage refers (`AML_UNAVAILABLE`) and never approves; a low score or another knockout still declines. Rule-set version is not bumped. Known limitation: no "re-run screening" for referred cases.
 - **T2:** module flags are enforced by a route-prefix table in a global `ModuleGuard` (404 `/problems/module-disabled`, case-insensitive), not by decorators on the collections and intake controllers, so T2 does not depend on those merges. Enabled modules come from `GET /auth/me`. The 404 takes precedence over the 403 rules of those routes while a module is off.
 - Cut line is unchanged: T2 first, then T1b.
+
+## Product owner answers (30 Nov 2026)
+- **422 → 400 on core banking and disbursement unknown modes:** accepted.
+- **Collections clock switch (`/simulators/clock`):** build it under the same `TENANT_ADMIN` guard, but it is cosmetic only (a demo convenience, not a control the epic depends on or tests deeply).
+- **AML "no re-screening" limitation:** accepted for now; keep it recorded in `docs/CONTEXT.md` and `docs/AI_LOG.md` (screening-simulator task 5.3).
+- **Sidebar shell and sign-in list requirement text across the in-flight changes:** the merged wording may drift while branches land; clean it up once at the end, after all changes are merged.
