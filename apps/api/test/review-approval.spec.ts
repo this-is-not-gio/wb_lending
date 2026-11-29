@@ -1,4 +1,4 @@
-import { createTestApp, resetCases, SEED, TestCtx, tokenFor, validApplication } from './helpers';
+import { createApplicationWithDocs, createTestApp, resetCases, SEED, TestCtx, tokenFor } from './helpers';
 
 describe('referral-review', () => {
   let ctx: TestCtx;
@@ -10,14 +10,7 @@ describe('referral-review', () => {
   const pesos = (n: number) => n * 100;
 
   const create = async (applicantId: string, amountPesos: number, tenorMonths: number) =>
-    (
-      await ctx
-        .http()
-        .post('/applications')
-        .set(auth(paolo))
-        .send({ ...validApplication(), applicantId, amount: pesos(amountPesos), tenorMonths })
-        .expect(201)
-    ).body;
+    (await createApplicationWithDocs(ctx, paolo, { applicantId, amount: pesos(amountPesos), tenorMonths })).body;
   const recommend = (id: string, body: object, token = paolo) =>
     ctx.http().post(`/applications/${id}/recommendation`).set(auth(token)).send(body);
   const act = (id: string, body: object, token = rina) =>

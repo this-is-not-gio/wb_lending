@@ -11,6 +11,6 @@ The case page SHALL list activity history newest first, each entry showing the a
 - **WHEN** a user opens a case created with a Government ID and a payslip
 - **THEN** the Documents card lists both with download links
 
-#### Scenario: Case without documents
+#### Scenario: Documents empty state
 - **WHEN** a case with no attached documents renders
 - **THEN** the Documents card says no documents were captured and shows no "Phase 2" label

@@ -1,10 +1,10 @@
 'use server';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { ApiError, apiFetch, demoLogin } from '@/lib/api';
+import { ApiError, apiFetch, apiUpload, demoLogin } from '@/lib/api';
 import { SESSION_COOKIE } from '@/lib/config';
 import { findStaffByCredentials } from '@/lib/credentials';
-import type { ApplicationView, ProblemDetails } from '@/lib/types';
+import type { ApplicationView, ProblemDetails, UploadedDocument } from '@/lib/types';
 
 export async function signIn(userId: string): Promise<ProblemDetails | void> {
   const result = await demoLogin(userId);
@@ -39,22 +39,81 @@ export async function signOut() {
 
 export type CreateResult = { ok: true; id: string } | { ok: false; problem: ProblemDetails };
 
+export type CreateApplicantResult = { ok: true; id: string } | { ok: false; problem: ProblemDetails };
+
+/** Registers a walk-in customer (POST /applicants). The API checks the role and every field. */
+export async function createApplicant(payload: {
+  fullName: string;
+  dateOfBirth: string;
+  employer?: string;
+  declaredMonthlyIncome: number;
+  monthlyObligations: number;
+}): Promise<CreateApplicantResult> {
+  try {
+    const a = await apiFetch<{ id: string }>('/applicants', { method: 'POST', body: JSON.stringify(payload) });
+    return { ok: true, id: a.id };
+  } catch (e) {
+    if (e instanceof ApiError) return { ok: false, problem: e.problem };
+    throw e;
+  }
+}
+
+/** With `draftId` this submits that saved draft (same checks as a new application, the draft is removed). */
 export async function createApplication(payload: {
   applicantId: string;
   productId: string;
   amount: number;
   tenorMonths: number;
   purpose: string;
-}): Promise<CreateResult> {
+  documentIds: string[];
+}, draftId?: string): Promise<CreateResult> {
   if (!Number.isSafeInteger(payload.amount)) {
     return { ok: false, problem: { status: 400, title: 'Invalid amount', detail: 'Amount must be integer centavos.' } };
   }
   try {
-    const app = await apiFetch<ApplicationView>('/applications', { method: 'POST', body: JSON.stringify(payload) });
+    const path = draftId ? `/applications/drafts/${encodeURIComponent(draftId)}/submit` : '/applications';
+    const app = await apiFetch<ApplicationView>(path, { method: 'POST', body: JSON.stringify(payload) });
     return { ok: true, id: app.id };
   } catch (e) {
     if (e instanceof ApiError) return { ok: false, problem: e.problem };
     throw e; // redirect() signals must propagate
+  }
+}
+
+/** Saves (or, with `draftId`, replaces) a partly filled application. Only the customer is required. */
+export async function saveDraft(
+  payload: {
+    applicantId: string;
+    productId?: string;
+    amount?: number;
+    tenorMonths?: number;
+    purpose?: string;
+    documentIds?: string[];
+  },
+  draftId?: string,
+): Promise<CreateResult> {
+  try {
+    const d = await apiFetch<{ id: string }>(draftId ? `/applications/drafts/${encodeURIComponent(draftId)}` : '/applications/drafts', {
+      method: draftId ? 'PUT' : 'POST',
+      body: JSON.stringify(payload),
+    });
+    return { ok: true, id: d.id };
+  } catch (e) {
+    if (e instanceof ApiError) return { ok: false, problem: e.problem };
+    throw e;
+  }
+}
+
+export type UploadResult = { ok: true; document: UploadedDocument } | { ok: false; problem: ProblemDetails };
+
+/** Forwards one file (`file`) and its document `type` to POST /documents. The API checks type, size and role. */
+export async function uploadDocument(formData: FormData): Promise<UploadResult> {
+  try {
+    const document = await apiUpload<UploadedDocument>('/documents', formData);
+    return { ok: true, document };
+  } catch (e) {
+    if (e instanceof ApiError) return { ok: false, problem: e.problem };
+    throw e;
   }
 }
 

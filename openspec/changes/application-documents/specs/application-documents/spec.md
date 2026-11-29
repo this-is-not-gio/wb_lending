@@ -61,7 +61,7 @@ Viewing an application SHALL list its attached documents (id, type, label, file 
 - **THEN** the system responds 404
 
 ### Requirement: New application page with required documents
-The new application page SHALL show Customer and Loan request sections on the left and, on the right, a Required documents section for the selected product followed by a Submit section, with no consent section. Each document row SHALL allow uploading, replacing and removing a file and show its name and size. Submit application SHALL be disabled until every required document is uploaded.
+The new application page SHALL show Customer, Loan request and, below them, a Required documents section for the selected product on the left, and Consent and Submit sections on the right. The Consent section is a browser-side confirmation only (see application-drafts). Each document row SHALL allow uploading, replacing and removing a file and show its name and size. Submit application SHALL be disabled until every required document is uploaded.
 
 #### Scenario: No product selected
 - **WHEN** a loan officer opens the page and has not chosen a product

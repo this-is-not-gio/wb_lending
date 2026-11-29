@@ -1,10 +1,12 @@
-import { createTestApp, resetCases, SEED, TestCtx, applicationCount, tokenFor, validApplication } from './helpers';
+import { createTestApp, resetCases, SEED, TestCtx, applicationCount, tokenFor, uploadRequiredDocs, validApplication } from './helpers';
 
 describe('loan-application', () => {
   let ctx: TestCtx;
   let officer: string;
   const post = (body: unknown) =>
     ctx.http().post('/applications').set('Authorization', `Bearer ${officer}`).send(body as object);
+  /** validApplication() plus freshly uploaded required documents. */
+  const valid = async () => ({ ...validApplication(), documentIds: await uploadRequiredDocs(ctx, officer) });
   const get = (path: string) => ctx.http().get(path).set('Authorization', `Bearer ${officer}`);
 
   beforeAll(async () => {
@@ -33,11 +35,14 @@ describe('loan-application', () => {
     const names = res.body.map((a: { fullName: string }) => a.fullName);
     expect(names).toEqual(expect.arrayContaining(['Maria Santos', 'Joel Reyes']));
     expect(res.body).toHaveLength(6);
-    expect(Object.keys(res.body[0]).sort()).toEqual(['fullName', 'id']);
+    // Prefill fields only; never sanctions, default, bureau or verified income.
+    expect(Object.keys(res.body[0]).sort()).toEqual(
+      ['dateOfBirth', 'declaredMonthlyIncomeCentavos', 'employer', 'fullName', 'id', 'monthlyObligationsCentavos', 'yearsAsCustomer'],
+    );
   });
 
   it('Valid application is created', async () => {
-    const res = await post(validApplication()).expect(201);
+    const res = await post(await valid()).expect(201);
     expect(res.body).toMatchObject({
       status: 'APPROVED',
       amount: 15000000,
@@ -60,27 +65,27 @@ describe('loan-application', () => {
   };
 
   it('Amount below minimum', async () => {
-    const body = await rejected({ ...validApplication(), amount: 1999999 }, 422);
+    const body = await rejected({ ...await valid(), amount: 1999999 }, 422);
     expect(body.errors.join(' ')).toContain('amount must be between 2000000 and 50000000');
   });
 
   it('Amount above maximum', async () => {
-    await rejected({ ...validApplication(), amount: 50000001 }, 422);
+    await rejected({ ...await valid(), amount: 50000001 }, 422);
   });
 
   it.each([5, 37])('Tenor outside limits (%i)', async (tenorMonths) => {
-    const body = await rejected({ ...validApplication(), tenorMonths }, 422);
+    const body = await rejected({ ...await valid(), tenorMonths }, 422);
     expect(body.errors.join(' ')).toContain('tenorMonths must be between 6 and 36');
   });
 
   it.each([150000.5, 'abc', '15000000'])('Fractional or non-numeric amount (%p)', async (amount) => {
-    await rejected({ ...validApplication(), amount }, 400);
+    await rejected({ ...await valid(), amount }, 400);
   });
 
   it.each(['applicantId', 'productId', 'amount', 'tenorMonths', 'purpose'])(
     'Incomplete application (missing %s)',
     async (field) => {
-      const body = { ...validApplication() } as Record<string, unknown>;
+      const body = { ...await valid() } as Record<string, unknown>;
       delete body[field];
       const res = await rejected(body, 400);
       expect(res.errors.join(' ')).toContain(field);
@@ -98,11 +103,11 @@ describe('loan-application', () => {
     ['applicantId', '99999999-0000-4000-8000-000000000000'],
     ['productId', '99999999-0000-4000-8000-000000000000'],
   ])('Unknown applicant or product (%s)', async (field, value) => {
-    await rejected({ ...validApplication(), [field]: value }, 422);
+    await rejected({ ...await valid(), [field]: value }, 422);
   });
 
   it('Data survives refresh (re-fetch and app restart)', async () => {
-    const created = (await post(validApplication()).expect(201)).body;
+    const created = (await post(await valid()).expect(201)).body;
     const again = (await get(`/applications/${created.id}`).expect(200)).body.application;
     expect(again).toMatchObject({ status: 'APPROVED', amount: 15000000, tenorMonths: 24 });
 
@@ -114,9 +119,9 @@ describe('loan-application', () => {
   });
 
   it('List order and status filter', async () => {
-    const first = (await post(validApplication()).expect(201)).body;
+    const first = (await post(await valid()).expect(201)).body;
     const second = (
-      await post({ ...validApplication(), applicantId: SEED.applicant.joel, amount: 20000000, tenorMonths: 36 }).expect(201)
+      await post({ ...await valid(), applicantId: SEED.applicant.joel, amount: 20000000, tenorMonths: 36 }).expect(201)
     ).body;
     expect(first.status).toBe('APPROVED');
     expect(second.status).toBe('REFERRED');

@@ -1,5 +1,6 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 import { bigintCentavos } from '@wb-lending/core';
+import { RequiredDocument } from '../documents/document-type';
 
 @Entity('product')
 export class Product {
@@ -29,4 +30,8 @@ export class Product {
 
   @Column({ name: 'config_version' })
   configVersion: string;
+
+  /** Document types an application for this product must include. */
+  @Column({ name: 'required_documents', type: 'jsonb', default: () => `'[]'` })
+  requiredDocuments: RequiredDocument[];
 }

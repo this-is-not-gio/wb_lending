@@ -1,18 +1,11 @@
-import { createTestApp, resetCases, SEED, TestCtx, tokenFor, validApplication } from './helpers';
+import { createApplicationWithDocs, createTestApp, resetCases, SEED, TestCtx, tokenFor } from './helpers';
 
 describe('staff-header: application search (GET /applications?q=)', () => {
   let ctx: TestCtx;
   let officer: string;
   const get = (path: string) => ctx.http().get(path).set('Authorization', `Bearer ${officer}`);
   const create = async (applicantId: string) =>
-    (
-      await ctx
-        .http()
-        .post('/applications')
-        .set('Authorization', `Bearer ${officer}`)
-        .send({ ...validApplication(), applicantId })
-        .expect(201)
-    ).body;
+    (await createApplicationWithDocs(ctx, officer, { applicantId })).body;
 
   beforeAll(async () => {
     ctx = await createTestApp();
