@@ -84,7 +84,7 @@ export async function getCaseSla(id: string, reference: string): Promise<Pick<Ap
   try {
     const rows = await apiFetch<ApplicationSummary[]>(`/applications?q=${encodeURIComponent(reference)}&limit=5`);
     const row = rows.find((r) => r.id === id);
-    return row ? { slaMinutesLeft: row.slaMinutesLeft, slaState: row.slaState } : null;
+    return row ? { slaMinutesLeft: row.slaMinutesLeft ?? null, slaState: row.slaState ?? null } : null;
   } catch {
     return null;
   }

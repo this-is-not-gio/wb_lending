@@ -131,3 +131,10 @@ describe('queueDescription', () => {
     expect(queueDescription('LOAN_OFFICER')).toContain('referred to you for a recommendation');
   });
 });
+
+describe('slaLabel with missing fields', () => {
+  it('shows a dash, never NaN, when the API omits the SLA fields (undefined)', () => {
+    expect(slaLabel(undefined as never, undefined as never)).toEqual({ text: '—', tone: 'none' });
+    expect(slaLabel(NaN, 'BREACHED')).toEqual({ text: '—', tone: 'none' });
+  });
+});
