@@ -25,7 +25,7 @@
 - [x] 5.3 Add `src/components/queue/grade-tile.tsx` and `sla-cell.tsx`
 - [x] 5.4 Rewrite `src/app/cases/page.tsx`: one unfiltered `listApplications()` call; PageHeader "Work queues" with a role description and the officer's New application button; the 4 KPI cards; the tabs; the table with header `Applicant | Product | Amount | Status | Reason | Grade | SLA | Owner`; an empty state "Queue is clear". Remove the status dropdown
 - [x] 5.5 Change `navItems` to label `/cases` "Work queues" and update `nav.test.ts` and `app-sidebar.test.tsx`
-- [x] 5.6 Add `src/components/queue/queue-row.test.tsx` (`// @vitest-environment jsdom`, `next/navigation` mocked): cells render in column order for a referred row; click and Enter call `push('/cases/<id>')`; a closed row shows "—" for SLA and owner
+- [x] 5.6 Add `src/components/queue/queue-row.test.tsx` (`// @vitest-environment jsdom`, `next/navigation` mocked): cells render in column order for a referred row; click and Enter call `push('/cases/<id>')`; a closed row shows "—" for SLA; the Owner cell shows the creating officer
 - [x] 5.7 Add `src/app/cases/page.test.tsx`: mock `@/lib/api`, render the async page with react-dom/server, and assert the four KPI values, the tab counts, that the tabs link to `?tab=mine|open|closed|all`, that `?tab=` selects which rows show with `mine` as the default when absent or invalid, the column header order, and "Queue is clear" on an empty tab
 
 ## 6. Verify
