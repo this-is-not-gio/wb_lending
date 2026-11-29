@@ -48,22 +48,22 @@ export function QueueRow({ app }: { app: ApplicationSummary }) {
           </div>
         </div>
       </td>
-      <td className="px-4 py-3">
+      <td className="whitespace-nowrap px-4 py-3">
         <div>{app.product.name}</div>
         <div className="text-xs text-muted-foreground">{app.tenorMonths} mo</div>
       </td>
-      <td className="px-4 py-3 text-right font-bold tabular-nums">{formatCentavos(app.amount)}</td>
+      <td className="whitespace-nowrap px-4 py-3 text-right font-bold tabular-nums">{formatCentavos(app.amount)}</td>
       <td className="px-4 py-3">
         <StatusBadge status={app.status} />
       </td>
-      <td className="max-w-[16rem] px-4 py-3 text-xs text-muted-foreground">{app.reason ?? '—'}</td>
+      <td className="min-w-48 max-w-64 px-4 py-3 text-xs text-muted-foreground">{app.reason ?? '—'}</td>
       <td className="px-4 py-3">
         <GradeTile grade={app.grade} />
       </td>
-      <td className="px-4 py-3">
+      <td className="whitespace-nowrap px-4 py-3">
         <SlaCell minutesLeft={app.slaMinutesLeft} state={app.slaState} />
       </td>
-      <td className="px-4 py-3 text-xs text-muted-foreground">{app.owner ?? '—'}</td>
+      <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">{app.owner ?? '—'}</td>
     </tr>
   );
 }

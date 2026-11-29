@@ -21,7 +21,6 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-6">
       <PageHeader
-        className="mb-0"
         title="Work queues"
         description={queueDescription(me.role)}
         actions={

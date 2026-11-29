@@ -30,10 +30,10 @@
 
 ## 6. Verify
 - [x] 6.1 `pnpm --filter @wb-lending/base test`, the api e2e tests, and `pnpm --filter @wb-lending/backoffice test` and `build` all pass
-- [ ] 6.2 Manual: re-seed, sign in as each of the four roles, and check:
+- [x] 6.2 Manual: re-seed, sign in as each of the four roles, and check:
   - the KPI cards show non-zero breached, due soon and way past;
   - My queue contents per role, and the tab counts;
   - the columns, grade tiles and SLA colours;
   - clicking a row and pressing Enter on a focused row open the case;
   - the sidebar says Work queues.
-- [ ] 6.3 Add a `docs/AI_LOG.md` entry: seed backdating at insert time instead of updating append-only history (caught by the proposal verifier), plus any SLA boundary choices
+- [x] 6.3 Add a `docs/AI_LOG.md` entry: seed backdating at insert time instead of updating append-only history (caught by the proposal verifier), plus any SLA boundary choices
