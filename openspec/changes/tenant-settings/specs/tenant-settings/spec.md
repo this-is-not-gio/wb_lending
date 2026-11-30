@@ -36,7 +36,7 @@ The system SHALL keep one flag per optional module, `COLLECTIONS` and `EMAIL_INT
 - **THEN** the response is 404 for the key and 400 for the body, and no row is written
 
 ### Requirement: Disabled modules are enforced in the backend
-While a module is disabled, every route under its prefix (`/collections` for `COLLECTIONS`, `/intake` for `EMAIL_INTAKE`) SHALL respond 404 problem-details of type `/problems/module-disabled`, to every signed-in user whatever their role (a missing token is still 401). Stored records SHALL be kept and SHALL be available again when the module is turned back on. Other routes SHALL be unaffected.
+While a module is disabled, every route under its prefix (`/collections` for `COLLECTIONS`, `/intake` for `EMAIL_INTAKE`) SHALL respond 404 problem-details of type `/problems/module-disabled`, to every signed-in user whatever their role (a missing token is still 401). Stored records SHALL be kept and SHALL be available again when the module is turned back on. The restructuring and write-off routes (`/collections/restructures`, `/collections/write-offs`) sit under `/collections`, so they follow the `COLLECTIONS` flag. The clock and borrower simulators (`/simulators/clock`, `/simulators/borrower`) are deliberately outside the prefix table and stay available. Other routes SHALL be unaffected.
 
 #### Scenario: Collections off
 - **GIVEN** Leo turned `COLLECTIONS` off
@@ -47,6 +47,11 @@ While a module is disabled, every route under its prefix (`/collections` for `CO
 - **GIVEN** `COLLECTIONS` was turned off and then on again
 - **WHEN** Jun requests `GET /collections/queue`
 - **THEN** the response is 200 and the loans and their history are as before
+
+#### Scenario: Restructuring and write-offs follow Collections
+- **GIVEN** Leo turned `COLLECTIONS` off
+- **WHEN** Rina requests `GET /collections/restructures` and `GET /collections/write-offs`
+- **THEN** both responses are 404 with type `/problems/module-disabled` (Jun gets the same); with `COLLECTIONS` back on, both are 200 and the data is as before
 
 #### Scenario: Intake off
 - **GIVEN** Leo turned `EMAIL_INTAKE` off
@@ -59,7 +64,7 @@ While a module is disabled, every route under its prefix (`/collections` for `CO
 - **THEN** the response is 200
 
 ### Requirement: Module 404 precedence and path matching
-The module-disabled 404 SHALL take precedence over the role refusals (403) of those routes and of the tenant administrator's deny-by-default rule while the module is off; those refusals SHALL apply again when it is on. The path SHALL be matched without regard to letter case, query string, or repeated or trailing slashes.
+The module-disabled 404 SHALL take precedence over the role refusals (403) of those routes and of the tenant administrator's deny-by-default rule while the module is off; those refusals SHALL apply again when it is on. The path SHALL be matched without regard to letter case, query string, or repeated or trailing slashes. `apps/api/src/setup.ts` collapses repeated slashes before routing (Express does not route `//`), and the guard handles letter case, query string and the trailing slash.
 
 #### Scenario: Role refusals do not leak a disabled module
 - **GIVEN** Leo turned `COLLECTIONS` off
