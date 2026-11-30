@@ -2,7 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { API_URL, SESSION_COOKIE } from './config';
-import type { Applicant, ApplicantOption, ApplicationDetail, BookingWorkspace, CommitteeAgenda, ApplicationSummary, ApplicationView, CollectionAccountView, CollectionContact, CollectionsQueueRow, CollectionsSummary, ContactChannel, DraftDetail, DraftSummary, AdminAuditRow, IntegrationCallRow, IntegrationsOverview, OfficerOption, ProblemDetails, Product, PromiseView, RecordPromiseBody, User, CreateRestructureBody, ProposeRestructureBody, RestructureStatus, RestructureView, RecoveryBody, WriteOffStatus, WriteOffView } from './types';
+import type { Applicant, ApplicantOption, ApplicationDetail, BookingWorkspace, CommitteeAgenda, ApplicationSummary, ApplicationView, CollectionAccountView, CollectionContact, CollectionsQueueRow, CollectionsSummary, ContactChannel, DraftDetail, DraftSummary, EmailBundleBody, IntakeBatch, AdminAuditRow, IntegrationCallRow, IntegrationsOverview, OfficerOption, ProblemDetails, Product, PromiseView, RecordPromiseBody, User, CreateRestructureBody, ProposeRestructureBody, RestructureStatus, RestructureView, RecoveryBody, WriteOffStatus, WriteOffView } from './types';
 
 export class ApiError extends Error {
   constructor(public problem: ProblemDetails) {
@@ -82,6 +82,12 @@ export const listApplications = (status?: string) =>
 export const getCommitteeAgenda = () => apiFetch<CommitteeAgenda>('/committee');
 
 export const listDrafts = () => apiFetch<DraftSummary[]>('/applications/drafts');
+
+/** Email and file intake (loan officers; the API enforces the role). */
+export const listBatches = () => apiFetch<IntakeBatch[]>('/intake/batches');
+export const uploadSpreadsheet = (body: FormData) => apiUpload<IntakeBatch & { drafts: DraftSummary[] }>('/intake/spreadsheets', body);
+export const createEmailBundle = (body: EmailBundleBody) =>
+  apiFetch<DraftDetail>('/intake/email-bundles', { method: 'POST', body: JSON.stringify(body) });
 
 /** The officer's own draft, or notFound() (another officer's draft is a 404 too). */
 export async function getDraft(id: string): Promise<DraftDetail> {

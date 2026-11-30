@@ -16,7 +16,8 @@ export function DraftsList({ drafts }: { drafts: DraftSummary[] }) {
               <p className="font-medium">{d.applicant.fullName}</p>
               <p className="text-xs text-slate-500">
                 {d.product?.name ?? 'No product yet'}
-                {d.amount !== null && ` · ${formatCentavos(d.amount)}`} · saved {new Date(d.updatedAt).toLocaleString('en-PH')}
+                {d.amount !== null && ` · ${formatCentavos(d.amount)}`} · {d.source}
+                {d.flags.length > 0 && ` · ${d.flags.length} to check`} · saved {new Date(d.updatedAt).toLocaleString('en-PH')}
               </p>
             </div>
             <Button asChild variant="outline" size="sm">

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { DocumentType } from '@wb-lending/base';
 import { applicationCount, createTestApp, resetCases, SEED, TestCtx, tokenFor, uploadDocument, uploadRequiredDocs } from './helpers';
 
@@ -68,6 +70,13 @@ describe('email-file-intake', () => {
       await upload(Buffer.from('%PDF-1.4\n%%EOF\n'), paolo, 'payslip.pdf').expect(422);
       expect(await count('application_draft')).toBe(0);
       expect(await count('intake_batch')).toBe(0);
+    });
+
+    it('The demo sample file: 4 imported, 1 needs attention, 1 not imported', async () => {
+      const sample = readFileSync(join(__dirname, '../../../docs/samples/partner-salary-loans.csv'));
+      const res = await upload(sample, paolo, 'partner-salary-loans.csv').expect(201);
+      expect(res.body).toMatchObject({ imported: 4, needsAttention: 1, notImported: 1, rejected: [{ row: 3, reason: 'date of birth missing' }] });
+      expect(res.body.drafts.find((d: { applicant: { id: string } }) => d.applicant.id === SEED.applicant.maria)).toBeTruthy();
     });
 
     it('Not a loan officer', async () => {

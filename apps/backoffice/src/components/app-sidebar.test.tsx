@@ -55,16 +55,18 @@ describe('AppSidebar', () => {
     expect(screen.getByText('PT')).toBeTruthy();
   });
 
-  it('shows an officer both Work queues and New application', () => {
+  it('shows an officer Work queues, New application and Email and file intake', () => {
     renderSidebar('LOAN_OFFICER');
     expect(screen.getByRole('link', { name: 'Work queues' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'New application' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Email and file intake' }).getAttribute('href')).toBe('/intake');
   });
 
   it('shows an approver Work queues but not New application', () => {
     renderSidebar('APPROVER');
     expect(screen.getByRole('link', { name: 'Work queues' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'New application' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Email and file intake' })).toBeNull();
   });
 
   it('shows an approver Credit committee but not an officer', () => {

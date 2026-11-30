@@ -4,13 +4,14 @@ import { homeFor, isActive, navItems } from './nav';
 const labels = (role: Parameters<typeof navItems>[0]) => navItems(role).map((i) => i.label);
 
 describe('navItems', () => {
-  it('shows Work queues and New application to a loan officer', () => {
-    expect(labels('LOAN_OFFICER')).toEqual(['Work queues', 'New application']);
+  it('shows Work queues, New application and Email and file intake to a loan officer', () => {
+    expect(labels('LOAN_OFFICER')).toEqual(['Work queues', 'New application', 'Email and file intake']);
   });
 
   it.each(['APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'] as const)('shows %s Work queues but not New application', (role) => {
     expect(labels(role)).toContain('Work queues');
     expect(labels(role)).not.toContain('New application');
+    expect(labels(role)).not.toContain('Email and file intake');
   });
 });
 

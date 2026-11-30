@@ -4,6 +4,8 @@ import { activityMessage, statusChange } from './activity-message';
 describe('activityMessage', () => {
   it('words every action the API records', () => {
     expect(activityMessage('Application submitted')).toBe('submitted the application');
+    expect(activityMessage('Created from Partner spreadsheet, row 2')).toBe('created the application from Partner spreadsheet, row 2');
+    expect(activityMessage('Created from Form')).toBe('created the application from a saved draft');
     expect(activityMessage('Automated decision: REFER')).toBe('referred the application for manual review');
     expect(activityMessage('Automated decision: APPROVE')).toBe('approved the application automatically');
     expect(activityMessage('Recommended: COUNTER_OFFER')).toBe('recommended a counter-offer');
