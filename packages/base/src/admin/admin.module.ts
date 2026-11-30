@@ -1,6 +1,8 @@
 import { Module, OnModuleInit } from '@nestjs/common';
 import { SERVICE_MODES, BUREAU_MODES } from '@wb-lending/contracts';
 import { BookingModule } from '../booking/booking.module';
+import { ESignSimulator } from '../portal/esign.simulator';
+import { PortalModule } from '../portal/portal.module';
 import { CoreBankingSimulator, DisbursementSimulator } from '../booking/simulators/simulators';
 import { BureauSimulator } from '../decisioning/bureau.simulator';
 import { DecisioningModule } from '../decisioning/decisioning.module';
@@ -16,7 +18,7 @@ import { IntegrationRegistry } from './integration-registry';
 
 /** Admin console API and the three simulated adapters it can switch. */
 @Module({
-  imports: [AdminCoreModule, DecisioningModule, BookingModule, ScreeningCoreModule],
+  imports: [AdminCoreModule, DecisioningModule, BookingModule, ScreeningCoreModule, PortalModule],
   controllers: [AdminController, IntegrationStatusController],
 })
 export class AdminModule implements OnModuleInit {
@@ -28,6 +30,7 @@ export class AdminModule implements OnModuleInit {
     private readonly screener: ScreeningSimulator,
     private readonly screening: ScreeningService,
     @InjectDataSource() private readonly ds: DataSource,
+    private readonly esign: ESignSimulator,
   ) {}
 
   onModuleInit(): void {
@@ -63,6 +66,12 @@ export class AdminModule implements OnModuleInit {
       fallback: 'Queue and retry (idempotent)',
       banner: 'Disbursement unavailable. Booking confirmations fail as retryable and can be retried with the same key once restored.',
       modesAllowed: SERVICE_MODES, getMode: () => this.payout.getMode(), setMode: (m) => this.payout.setMode(m as never),
+    });
+    this.registry.register({
+      key: 'e-sign', category: 'E-signature', label: 'Simulated e-sign service', order: 4,
+      fallback: 'Borrowers cannot sign; booking waits until restored',
+      banner: 'E-signature unavailable. Borrowers cannot sign their agreements until it is restored.',
+      modesAllowed: SERVICE_MODES, getMode: () => this.esign.getMode(), setMode: (m) => this.esign.setMode(m as never),
     });
   }
 }

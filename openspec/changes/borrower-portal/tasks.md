@@ -3,8 +3,8 @@
 ## 1. Contracts and roles
 - [x] 1.1 Add `Role.BORROWER` to `packages/core/src/roles.ts` and make `RolesGuard` deny-by-default for it like `TENANT_ADMIN` (design D1). Guard unit tests: BORROWER refused on a route with no `@Roles()`, refused on a staff `@Roles()` route, allowed on `@Roles(Role.BORROWER)` and `@AnySignedIn()`.
 - [x] 1.2 Add `ESign` port to `packages/contracts/src/index.ts` (D8).
-- [ ] 1.3 API test: borrower token on `GET /applications` and `GET /applications/:id` → 403 with no data; route-enumeration test: every non-public, non-portal route → 403 for a borrower (staff-access: Borrower reaches only routes that name the role).
-- [ ] 1.4 `GET /auth/me` with a borrower token returns `{id: applicantId, name, role: BORROWER}` only, no staff lookup or staff data (test).
+- [x] 1.3 API test: borrower token on `GET /applications` and `GET /applications/:id` → 403 with no data; route-enumeration test: every non-public, non-portal route → 403 for a borrower (staff-access: Borrower reaches only routes that name the role).
+- [x] 1.4 `GET /auth/me` with a borrower token returns `{id: applicantId, name, role: BORROWER}` only, no staff lookup or staff data (test).
 
 ## 2. Database
 - [x] 2.1 Migration `1766100000000-BorrowerPortal`: statuses usable (`OFFER_ACCEPTED`, `OFFER_DECLINED`, `SIGNED`), `application.offer_decline_reason`, `application_consent`, `document.uploaded_by_applicant_id`, `information_request.borrower_responded_at` + `borrower_note`, `signature_certificate` with UPDATE/DELETE-reject trigger (D3, D4, D5, D7, D9).
@@ -15,21 +15,21 @@
 - [ ] 3.2 Tests: outage → 503, call log row `OUTAGE`; timeout → 503, row `TIMEOUT`; restore → success with the same idempotency key (spec: E-sign service outage).
 
 ## 4. Borrower auth and access
-- [ ] 4.1 `GET /portal/auth/applicants` and `POST /portal/auth/demo-login` (D1). Tests: Maria signs in; unknown applicant 401.
-- [ ] 4.2 `PortalAccessService.loadOwned` (D2). Tests: own list only, newest first; Joel's app by Maria → 404; staff token on portal route → 403; no token on portal route → 401.
+- [x] 4.1 `GET /portal/auth/applicants` and `POST /portal/auth/demo-login` (D1). Tests: Maria signs in; unknown applicant 401.
+- [x] 4.2 `PortalAccessService.loadOwned` (D2). Tests: own list only, newest first; Joel's app by Maria → 404; staff token on portal route → 403; no token on portal route → 401.
 
 ## 5. Self-service application
-- [ ] 5.1 Extract shared create path from `application.service.ts` (D3), no behaviour change for staff (existing tests stay green).
-- [ ] 5.2 `POST /portal/documents` upload with applicant ownership (D4). Tests: upload payslip 201; attach Joel's doc → 422.
-- [ ] 5.3 `POST /portal/applications` with consents. Tests: Maria applies → 201, borrower status "Offer ready", first history row actor Maria/BORROWER; `application_consent` row has time, terms version and channel `PORTAL`; consent missing → 422; above product max → 422; body applicant id ignored.
-- [ ] 5.4 `GET /portal/applications`, `GET /portal/applications/:id` with whitelist DTO (D6). Test: list items have exactly reference, product, amount, tenor, borrower status and submitted time.
+- [x] 5.1 Extract shared create path from `application.service.ts` (D3), no behaviour change for staff (existing tests stay green).
+- [x] 5.2 `POST /portal/documents` upload with applicant ownership (D4). Tests: upload payslip 201; attach Joel's doc → 422.
+- [x] 5.3 `POST /portal/applications` with consents. Tests: Maria applies → 201, borrower status "Offer ready", first history row actor Maria/BORROWER; `application_consent` row has time, terms version and channel `PORTAL`; consent missing → 422; above product max → 422; body applicant id ignored.
+- [x] 5.4 `GET /portal/applications`, `GET /portal/applications/:id` with whitelist DTO (D6). Test: list items have exactly reference, product, amount, tenor, borrower status and submitted time.
 
 ## 6. Status and privacy
 - [ ] 6.1 `toBorrowerStatus` unit test covering every row of the mapping table plus unmapped → "In progress"; committee case shows the "In review" next action text.
-- [ ] 6.2 Tests: committee-approved case response has no vote/voter/condition/minutes keys; declined shows fixed message and no reason code.
+- [x] 6.2 Tests: committee-approved case response has no vote/voter/condition/minutes keys; declined shows fixed message and no reason code.
 
 ## 7. Information request response
-- [ ] 7.1 `POST /portal/applications/:id/info-response` (D5). Tests: Joel responds → 200, doc attached, still `INFO_REQUESTED`, history "Borrower responded"; empty → 422; not open → 409.
+- [x] 7.1 `POST /portal/applications/:id/info-response` (D5). Tests: Joel responds → 200, doc attached, still `INFO_REQUESTED`, history "Borrower responded"; empty → 422; not open → 409.
 - [ ] 7.2 Backoffice case page shows borrower response time and note on the request card; API test that the staff case detail returns them, and a component test for the card.
 
 ## 8. Offer and signing

@@ -27,6 +27,8 @@ export class IdempotencyService {
     requestBody: unknown,
     url: string,
     fn: () => Promise<unknown>,
+    /** Problem statuses that are returned but not stored, so the same key can be retried (e.g. 503 from an outage). */
+    skipStoreStatuses: readonly number[] = [],
   ): Promise<IdempotentResult> {
     const hash = createHash('sha256').update(JSON.stringify({ actorId, body: requestBody ?? null })).digest('hex');
     const inserted: unknown[] = await this.ds.query(
@@ -39,7 +41,7 @@ export class IdempotencyService {
         `SELECT request_hash, state, status_code, response_body FROM idempotency_record WHERE key = $1 AND endpoint = $2`,
         [key, endpoint],
       );
-      if (!row) return this.run(key, endpoint, actorId, requestBody, url, fn); // deleted between the two statements
+      if (!row) return this.run(key, endpoint, actorId, requestBody, url, fn, skipStoreStatuses); // deleted between the two statements
       if (row.request_hash !== hash) {
         throw new ProblemException(422, '/problems/idempotency-key-reused', 'This Idempotency-Key was already used with a different request.', {
           title: 'Idempotency key reused',
@@ -73,6 +75,11 @@ export class IdempotencyService {
       }
       const problem = toProblem(e, url);
       result = { status: problem.status, body: problem };
+      if (skipStoreStatuses.includes(problem.status)) {
+        // Retryable failure: free the key instead of storing it as final.
+        await this.ds.query(`DELETE FROM idempotency_record WHERE key = $1 AND endpoint = $2`, [key, endpoint]);
+        return result;
+      }
     }
     await this.ds.query(
       `UPDATE idempotency_record SET state = 'DONE', status_code = $3, response_body = $4::jsonb, updated_at = now()

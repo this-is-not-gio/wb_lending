@@ -8,3 +8,4 @@ export { InformationRequestModule } from './information-request/information-requ
 export { CollectionsModule } from './collections/collections.module';
 export { IntakeModule } from './intake/intake.module';
 export { ScreeningModule } from './screening/screening.module';
+export { PortalModule } from './portal/portal.module';

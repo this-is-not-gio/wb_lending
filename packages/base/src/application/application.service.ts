@@ -12,6 +12,7 @@ import { InformationRequest } from '../information-request/information-request.e
 import { loadCommittee } from '../review/committee/committee.read';
 import { ReviewAction } from '../review/review-action.entity';
 import { Staff } from '../staff/staff.entity';
+import { SignatureCertificate } from '../portal/portal.entities';
 import { BookingRequest, DisbursementRecord, LoanAccount } from '../booking/booking.entities';
 import { bookingChecklist } from '../booking/booking-checklist';
 import { liveInstallmentsOf } from '../booking/installments';
@@ -75,6 +76,8 @@ export class ApplicationService {
     actor: AuthUser,
     opts?: TransitionOptions,
     draftId?: string,
+    /** Runs inside the creation transaction (the portal stores the borrower's consents with it). */
+    inTx?: (m: EntityManager, applicationId: string) => Promise<void>,
   ): Promise<ApplicationView & { decision: DecisionRecord | null }> {
     const draft = draftId ? await this.ownDraft(draftId, actor) : null;
     const [applicant, product] = await Promise.all([
@@ -132,6 +135,7 @@ export class ApplicationService {
         await recordHistory(m, saved.id, ApplicationStatus.SUBMITTED, ApplicationStatus.SUBMITTED, actor, `Created from ${draft.source}`, opts);
         await recordDraftHistory(m, { draftId: draft.id, intakeBatchId: draft.intakeBatchId, actor, action: 'Submitted', from: DRAFT_STATUS, to: ApplicationStatus.SUBMITTED });
       }
+      if (inTx) await inTx(m, saved.id);
       return saved.id;
     });
     // The application is now saved as SUBMITTED. The decision runs in its own transaction (design D1);
@@ -359,6 +363,7 @@ export class ApplicationService {
       bookingRequest: booking && { status: booking.status, preparedBy: booking.preparedBy, preparedByName: preparer?.name ?? null },
       viewerId: viewer.id,
     });
+    const certificate = await this.ds.getRepository(SignatureCertificate).findOneBy({ applicationId: id });
     const requests = await this.ds.getRepository(InformationRequest).find({ where: { applicationId: id }, order: { requestedAt: 'ASC', id: 'ASC' } });
     const openRequest = requests.find((r) => r.status === 'OPEN') ?? null;
     const peopleIds = [app.assignedOfficerId, openRequest?.requestedBy].filter((x): x is string => !!x);
@@ -375,9 +380,20 @@ export class ApplicationService {
         message: openRequest.message,
         requestedBy: { id: openRequest.requestedBy, name: personName(openRequest.requestedBy) },
         requestedAt: openRequest.requestedAt,
+        /** When and what the borrower answered through the portal (latest wins); null until they respond. */
+        borrowerRespondedAt: openRequest.borrowerRespondedAt,
+        borrowerNote: openRequest.borrowerNote,
       },
       /** Every request ever sent, oldest first. Display only: COMPLIED means the officer marked it so; nothing was checked. */
-      informationRequests: requests.map((r) => ({ id: r.id, items: r.items, message: r.message, status: r.status, requestedAt: r.requestedAt, closedAt: r.closedAt })),
+      informationRequests: requests.map((r) => ({ id: r.id, items: r.items, message: r.message, status: r.status, requestedAt: r.requestedAt, closedAt: r.closedAt, borrowerRespondedAt: r.borrowerRespondedAt, borrowerNote: r.borrowerNote })),
+      signatureCertificate: certificate && {
+        envelopeId: certificate.envelopeId,
+        signerName: certificate.signerName,
+        signedAt: certificate.signedAt,
+        documentHash: certificate.documentHash,
+        termsVersion: certificate.termsVersion,
+        channel: certificate.channel,
+      },
       documents: docs.map((d) => ({
         id: d.id,
         type: d.type,
@@ -448,6 +464,9 @@ export class ApplicationService {
   }
 }
 
+/** Statuses in which the approved terms are open or agreed but not yet booked: offer open, accepted, signed. */
+const TERMS_STATUSES: ApplicationStatus[] = [ApplicationStatus.APPROVED, ApplicationStatus.OFFER_ACCEPTED, ApplicationStatus.SIGNED];
+
 export interface ApprovedTerms {
   amount: number;
   tenorMonths: number;
@@ -460,7 +479,7 @@ export interface ApprovedTerms {
  * for a case the engine auto-approved. The monthly payment is derived by price(), never stored.
  */
 export function approvedTerms(app: Application, decision: DecisionRecord | null): ApprovedTerms | null {
-  if (app.status !== ApplicationStatus.APPROVED) return null;
+  if (!TERMS_STATUSES.includes(app.status as ApplicationStatus)) return null;
   const grade = (app.approvedGrade ?? decision?.grade) as Grade | null | undefined;
   if (!grade) return null;
   const amount = app.approvedAmountCentavos ?? app.amountCentavos;

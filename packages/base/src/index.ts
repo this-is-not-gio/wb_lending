@@ -117,3 +117,7 @@ export const MIGRATIONS = [Foundation1764300000000, Decisioning1764400000000, Re
   ApplicationDocuments1764700000000, ApplicantEmployer1764800000000, ApplicationDrafts1764900000000, InformationRequest1765000000000,
   CollectionsQueue1765100000000, CreditCommittee1765200000000, PromiseToPay1765300000000, Restructuring1765400000000, IntegrationsConsole1765500000000, WriteOff1765600000000,
   EmailFileIntake1765700000000, ScreeningCheck1765900000000, BorrowerPortal1766100000000];
+export * from './portal/borrower-status';
+export * from './portal/agreement';
+export * from './portal/esign.simulator';
+export * from './portal/portal.entities';
