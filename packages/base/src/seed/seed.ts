@@ -29,6 +29,8 @@ export const SEED = {
     maria: '00000000-0000-4000-8000-000000000007',
     /** Tenant administrator: configures the simulated integrations; cannot read cases. */
     leo: '00000000-0000-4000-8000-000000000009',
+    /** Compliance: read-only; sees AML escalations (PRD F6). */
+    diane: '00000000-0000-4000-8000-000000000010',
   },
   /** Non-login actor that owns automated status changes. A system actor, not a person: it is a `staff` row (needed for history foreign keys) with role SYSTEM, which can never sign in. */
   engine: SYSTEM_ACTOR.id,
@@ -60,6 +62,7 @@ export const STAFF: Staff[] = [
   { id: SEED.staff.maria, name: 'Maria Villareal', role: Role.APPROVER, approvalLimitCentavos: peso(1_000_000), allowedGrades: ['A', 'B', 'C'], committeeMember: true },
   { id: SEED.staff.jun, name: 'Jun Ramos', role: Role.COLLECTIONS, approvalLimitCentavos: null, allowedGrades: [], committeeMember: false },
   { id: SEED.staff.leo, name: 'Leo Santiago', role: Role.TENANT_ADMIN, approvalLimitCentavos: null, allowedGrades: [], committeeMember: false },
+  { id: SEED.staff.diane, name: 'Diane Yu', role: Role.COMPLIANCE, approvalLimitCentavos: null, allowedGrades: [], committeeMember: false },
 ];
 
 const ENGINE: Staff = { id: SYSTEM_ACTOR.id, name: SYSTEM_ACTOR.name, role: Role.SYSTEM, approvalLimitCentavos: null, allowedGrades: [], committeeMember: false };

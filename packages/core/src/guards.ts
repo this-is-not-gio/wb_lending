@@ -6,6 +6,8 @@ import { ANY_SIGNED_IN_KEY, AuthUser, IS_PUBLIC_KEY, Role, ROLES_KEY } from './r
  * Allows the request only if the signed-in user's role is listed in @Roles().
  * Routes without @Roles() are open to any signed-in user, except for TENANT_ADMIN, which is
  * deny-by-default: it reaches only routes whose @Roles() names it, or that carry @AnySignedIn().
+ * COMPLIANCE is read-only: it reaches a route that names it, carries @AnySignedIn(), or has no
+ * @Roles() and is a GET. Every other non-GET route (including routes added later) is refused.
  */
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -15,7 +17,17 @@ export class RolesGuard implements CanActivate {
     const targets = [ctx.getHandler(), ctx.getClass()];
     if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, targets)) return true;
     const roles = this.reflector.getAllAndOverride<Role[]>(ROLES_KEY, targets);
-    const user: AuthUser | undefined = ctx.switchToHttp().getRequest().user;
+    const request = ctx.switchToHttp().getRequest();
+    const user: AuthUser | undefined = request.user;
+    if (user?.role === Role.COMPLIANCE) {
+      if (this.reflector.getAllAndOverride<boolean>(ANY_SIGNED_IN_KEY, targets)) return true;
+      if (roles && roles.length > 0) {
+        if (roles.includes(Role.COMPLIANCE)) return true;
+      } else if (String(request.method ?? '').toUpperCase() === 'GET') {
+        return true;
+      }
+      throw new ForbiddenException('Your role is not permitted to perform this action.');
+    }
     if (user?.role === Role.TENANT_ADMIN) {
       if (this.reflector.getAllAndOverride<boolean>(ANY_SIGNED_IN_KEY, targets)) return true;
       if (!roles || !roles.includes(Role.TENANT_ADMIN)) {

@@ -97,6 +97,12 @@ export * from './screening/screening-checks';
 export * from './screening/circuit-breaker';
 export * from './screening/screening-check.entity';
 import { DraftHistory } from './application/draft-history.entity';
+import { AmlEscalation1766000000000 } from './migrations/1766000000000-AmlEscalation';
+import { AmlEscalation } from './compliance/aml-escalation.entity';
+
+export { AmlEscalation };
+export * from './compliance/aml-escalation';
+export * from './compliance/compliance.service';
 
 export { IntakeBatch, DraftHistory };
 export * from './application/draft-flags';
@@ -109,8 +115,8 @@ export * from './seed/intake-seed';
 export const ENTITIES = [Staff, Product, Applicant, Application, ActivityHistory, DecisionRecord, ReviewAction,
   BookingRequest, LoanAccount, InstallmentRow, DisbursementRecord, IdempotencyRecord, DocumentFile, ApplicationDraft, InformationRequest,
   CollectionActivity, CommitteeCase, CommitteeVote, CommitteeResolution, PromiseToPay, RestructureRequest, AdminAudit, IntegrationCall, WriteOffRequest, WriteOffRecovery,
-  IntakeBatch, DraftHistory, ScreeningCheck];
+  IntakeBatch, DraftHistory, ScreeningCheck, AmlEscalation];
 export const MIGRATIONS = [Foundation1764300000000, Decisioning1764400000000, ReviewApproval1764500000000, Booking1764600000000,
   ApplicationDocuments1764700000000, ApplicantEmployer1764800000000, ApplicationDrafts1764900000000, InformationRequest1765000000000,
   CollectionsQueue1765100000000, CreditCommittee1765200000000, PromiseToPay1765300000000, Restructuring1765400000000, IntegrationsConsole1765500000000, WriteOff1765600000000,
-  EmailFileIntake1765700000000, ScreeningCheck1765900000000];
+  EmailFileIntake1765700000000, ScreeningCheck1765900000000, AmlEscalation1766000000000];

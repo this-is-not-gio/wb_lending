@@ -4,7 +4,7 @@ import { Reflector } from '@nestjs/core';
 import { RolesGuard } from './guards';
 import { ANY_SIGNED_IN_KEY, Role, ROLES_KEY } from './roles';
 
-function run(role: Role, meta: { roles?: Role[]; anySignedIn?: boolean }) {
+function run(role: Role, meta: { roles?: Role[]; anySignedIn?: boolean; method?: string }) {
   const handler = () => undefined;
   class Ctl {}
   if (meta.roles) Reflect.defineMetadata(ROLES_KEY, meta.roles, handler);
@@ -12,7 +12,7 @@ function run(role: Role, meta: { roles?: Role[]; anySignedIn?: boolean }) {
   const ctx = {
     getHandler: () => handler,
     getClass: () => Ctl,
-    switchToHttp: () => ({ getRequest: () => ({ user: { id: 'u', name: 'U', role } }) }),
+    switchToHttp: () => ({ getRequest: () => ({ method: meta.method ?? 'GET', user: { id: 'u', name: 'U', role } }) }),
   } as unknown as ExecutionContext;
   return new RolesGuard(new Reflector()).canActivate(ctx);
 }
@@ -35,5 +35,27 @@ describe('RolesGuard and TENANT_ADMIN', () => {
     expect(run(Role.LOAN_OFFICER, {})).toBe(true);
     expect(run(Role.LOAN_OFFICER, { roles: [Role.LOAN_OFFICER] })).toBe(true);
     expect(() => run(Role.LOAN_OFFICER, { roles: [Role.TENANT_ADMIN] })).toThrow(ForbiddenException);
+  });
+});
+
+describe('RolesGuard and COMPLIANCE', () => {
+  it('Role-less GET is open to Compliance', () => {
+    expect(run(Role.COMPLIANCE, { method: 'GET' })).toBe(true);
+  });
+
+  it('Routes that name Compliance, or @AnySignedIn, are open', () => {
+    expect(run(Role.COMPLIANCE, { roles: [Role.COMPLIANCE], method: 'POST' })).toBe(true);
+    expect(run(Role.COMPLIANCE, { anySignedIn: true, method: 'POST' })).toBe(true);
+  });
+
+  it('Routes that list other roles are refused even for GET', () => {
+    expect(() => run(Role.COMPLIANCE, { roles: [Role.LOAN_OFFICER], method: 'GET' })).toThrow(ForbiddenException);
+  });
+
+  it('Routes added later stay closed', () => {
+    for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+      expect(() => run(Role.COMPLIANCE, { method })).toThrow(ForbiddenException);
+      expect(run(Role.LOAN_OFFICER, { method })).toBe(true);
+    }
   });
 });

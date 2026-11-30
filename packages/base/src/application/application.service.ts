@@ -7,6 +7,8 @@ import { DocumentType } from '../documents/document-type';
 import { DocumentFile } from '../documents/document.entity';
 import { Product } from '../catalog/product.entity';
 import { price } from '../booking/schedule/pricing';
+import { AmlEscalation } from '../compliance/aml-escalation.entity';
+import { toEscalationView } from '../compliance/compliance.service';
 import { DecisionRecord } from '../decisioning/decision-record.entity';
 import { InformationRequest } from '../information-request/information-request.entity';
 import { loadCommittee } from '../review/committee/committee.read';
@@ -330,6 +332,7 @@ export class ApplicationService {
       order: { id: 'ASC' },
     });
     const decision = await this.ds.getRepository(DecisionRecord).findOneBy({ applicationId: id });
+    const escalation = await this.ds.getRepository(AmlEscalation).findOneBy({ applicationId: id });
     const actions = await this.ds.getRepository(ReviewAction).find({ where: { applicationId: id }, order: { id: 'ASC' } });
     const actors = actions.length
       ? await this.ds.getRepository(Staff).findBy({ id: In([...new Set(actions.map((a) => a.actorId))]) })
@@ -394,6 +397,8 @@ export class ApplicationService {
       applicant: app.applicant!,
       product: app.product!,
       decision,
+      /** Read-only AML escalation to Compliance (PRD F6), or null. */
+      amlEscalation: escalation ? toEscalationView(escalation) : null,
       bookingRequest: booking && {
         id: booking.id,
         status: booking.status,
