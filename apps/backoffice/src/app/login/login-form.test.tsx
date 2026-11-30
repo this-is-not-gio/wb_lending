@@ -82,13 +82,13 @@ describe('LoginForm', () => {
     expect(demoSignIn).not.toHaveBeenCalled();
   });
 
-  it('employees: the same select lists all eight with initials and role, and Sign in uses the chosen one', async () => {
+  it('employees: the same select lists every employee with initials and role, and Sign in uses the chosen one', async () => {
     renderForm();
     await userEvent.click(employeeButton());
     const select = screen.getByRole('combobox', { name: 'Demo account' });
     expect(select.textContent).toContain('Choose an employee');
     await userEvent.click(select);
-    expect(await screen.findAllByRole('option')).toHaveLength(8);
+    expect(await screen.findAllByRole('option')).toHaveLength(DEMO_STAFF.length);
     const option = screen.getByRole('option', { name: new RegExp(DEMO_STAFF[1]!.name) });
     expect(option.textContent).toContain('RA');
     expect(option.textContent).toContain('Approver');

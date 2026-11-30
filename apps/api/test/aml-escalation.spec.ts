@@ -270,4 +270,4 @@ describe('aml-escalation', () => {
 });
 
 /** Non-GET routes that deliberately answer any caller (public or @AnySignedIn). */
-const allowedNonGet = ['POST /auth/demo-login'];
+const allowedNonGet = ['POST /auth/demo-login', 'POST /portal/auth/demo-login'];

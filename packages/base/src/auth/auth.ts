@@ -62,7 +62,9 @@ export class AuthController {
   @ApiBearerAuth()
   @AnySignedIn()
   @Get('me')
-  async me(@CurrentUser() user: AuthUser): Promise<MeUser> {
+  async me(@CurrentUser() user: AuthUser): Promise<MeUser | AuthUser> {
+    // Borrowers get identity only; module flags drive the staff backoffice navigation.
+    if (user.role === Role.BORROWER) return user;
     // Read through this controller's DataSource so AuthModule does not depend on AdminModule.
     const rows: { key: string }[] = await this.ds.query(`SELECT key FROM tenant_module WHERE enabled ORDER BY key`);
     return { ...user, enabledModules: rows.map((r) => r.key) };
