@@ -28,13 +28,19 @@ export function dtiBasisPoints(input: DecisionInput, rules: RuleSet = RULE_SET_V
   return Math.floor(((input.applicant.existingMonthlyObligationsCentavos + installmentCentavos) * 10000) / income);
 }
 
+export function screeningUnavailable(input: DecisionInput): boolean {
+  return input.screening?.status === 'UNAVAILABLE';
+}
+
 export function knockouts(input: DecisionInput, rules: RuleSet = RULE_SET_V4): RuleResult[] {
   const age = ageOn(input.applicant.dateOfBirth, input.decisionDate);
-  return [
+  const results: RuleResult[] = [
     { id: 'age', type: 'KNOCKOUT', passed: age >= rules.minAge && age <= rules.maxAge, value: age, threshold: `${rules.minAge}–${rules.maxAge}`, reasonCode: 'KO_AGE' },
     { id: 'sanctions', type: 'KNOCKOUT', passed: !input.applicant.sanctionsMatch, value: input.applicant.sanctionsMatch, threshold: 'no match', reasonCode: 'KO_SANCTIONS' },
     { id: 'default', type: 'KNOCKOUT', passed: !input.applicant.existingDefault, value: input.applicant.existingDefault, threshold: 'no default', reasonCode: 'KO_DEFAULT' },
   ];
+  // Unavailable screening cannot be evaluated: drop the sanctions knockout; the screening referral rule refers instead.
+  return screeningUnavailable(input) ? results.filter((r) => r.id !== 'sanctions') : results;
 }
 
 /** Data-driven referral triggers (the grey-zone trigger depends on the score and is added in decide()). */
@@ -49,6 +55,10 @@ export function referralRules(input: DecisionInput, dti: number | null, rules: R
   ];
   if (fileType !== null) {
     results.splice(2, 0, { id: 'thin', type: 'REFERRAL', passed: fileType === 'FULL', value: fileType, threshold: 'FULL', reasonCode: 'REF_THIN_FILE' });
+  }
+  // Only when screening is in the input, so records stored before this rule replay to exactly what they stored.
+  if (input.screening) {
+    results.push({ id: 'screening', type: 'REFERRAL', passed: input.screening.status === 'OK', value: input.screening.status, threshold: 'available', reasonCode: 'AML_UNAVAILABLE' });
   }
   return results;
 }

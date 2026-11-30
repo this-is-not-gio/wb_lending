@@ -6,9 +6,11 @@
 - The seeded flag: Carlos Mendoza (and the F6 fixture, Ramon Cruz) have `sanctions_match = true`.
 
 ## Goals / Non-Goals
-**Goals:** an `AmlScreening` port with a simulator and failure injection; an outage that refers and never auto-approves; the adapter staged from the console and logged.
+**Goals:** an `AmlScreening` port with a simulator and failure injection; an outage that refers, holds and never auto-approves; reviewer choices to release a held case (re-run, manual clearance, decline); screening before disbursement; retries and a circuit breaker; staff told when a service is down; the adapter staged from the console and logged.
 
-**Non-Goals:** real KYC or ID checks, PEP lists, monitoring, a "re-run screening" action, e-sign, a rule-set version bump, a new table.
+**Non-Goals:** real KYC or ID checks, PEP lists, monitoring, escalation to Compliance (owned by `compliance-escalation`), manual clearance at booking, a secondary provider, e-sign, a rule-set version bump.
+
+**Sources for the fallbacks.** PRD NFR-005 (outages degrade to referral, not rejection), IH-003 (timeouts, retries with backoff, circuit breakers), CMP-005 (screen at onboarding and before disbursement). Prototype Configuration > Integrations, column "If unavailable": AML and sanctions = **Hold case**.
 
 ## Decisions
 1. **Port.** `packages/contracts`: `interface AmlScreening { screen(applicantId: string): Promise<{ match: boolean }> }` and `ScreeningResult = { status: 'OK'; match: boolean } | { status: 'UNAVAILABLE'; kind: 'OUTAGE' | 'TIMEOUT' }`. Unavailability reuses `ServiceUnavailableError` with its `kind`. Token `AML_SCREENING` in `packages/base/src/screening/` so tests can swap it.
@@ -25,10 +27,35 @@
 6. **Reason code.** `AML_UNAVAILABLE`: staff "AML screening unavailable: routed to manual review."; borrower "Your application needs further review." (no mention of screening or watchlists, as for `KO_SANCTIONS`).
 7. **Console registration.** `ScreeningController` exposes `GET/PUT /simulators/aml-screening` with `@Roles(Role.TENANT_ADMIN)`, delegating to `AdminService.setMode('aml-screening', …)`. A fourth descriptor: key `aml-screening`, category "KYC / AML", label "Simulated screening", fallback "Route to manual review", banner "AML screening unavailable. New applications are routed to manual review and are never auto-approved." The Integrations screen is data driven, so no new UI beyond the banner text it receives. Registry order: bureau, screening, core banking, disbursement.
 8. **Case page.** `lib/decision.ts` and `lib/checks.ts` get the `screening` rule label ("AML screening") and render the sanctions check from `inputSnapshot.screening.status`: "Unavailable" when it is `UNAVAILABLE`, otherwise "Match" or "Clear" from the match flag (an old snapshot without `screening` falls back to `applicant.sanctionsMatch`). The outcome banner and reasons come from the stored reasons, so `AML_UNAVAILABLE` shows by itself. The "why no score" helper is unchanged: with screening alone unavailable a score exists.
-9. **Known limitation (recorded, not solved).** A case referred for `AML_UNAVAILABLE` can be approved by an approver without screening ever running; the reviewer sees the reason on the case. A "re-run screening" action is out of scope.
+9. **Hold until screened.** New append-only table `screening_check` (migration `1765900000000-ScreeningCheck`, a slot chosen away from the next round number so parallel worktrees do not collide; `compliance-escalation` uses `1766000000000`): `id`, `application_id` FK, `stage` (`DECISION | RESCREEN | MANUAL_CLEARANCE | PRE_DISBURSEMENT`), `status` (`OK | UNAVAILABLE`), `match boolean null`, `kind null`, `note text null`, `actor_id null` (null for the decision engine), `created_at`. Insert-only, no update or delete path. `DecisioningService.decide` inserts the `DECISION` row in the same transaction as the decision record.
+   A shared `assertScreened(m, applicationId, actorId)` reads the newest row and runs in `ReviewService.approve` and in the committee approval path before `transition(..., APPROVED)`:
+   - no row (a case decided before this change) -> allowed;
+   - newest `UNAVAILABLE` -> 422 `SCREENING_REQUIRED`, hint "Re-run AML screening or record a manual clearance";
+   - newest `OK` with `match = true` -> 422 `SANCTIONS_MATCH`, hint "Decline the case";
+   - newest `MANUAL_CLEARANCE` whose `actor_id` is the approver -> 422 `SAME_PERSON_CLEARANCE` (maker-checker: whoever clears cannot approve; on the committee path, the clearer cannot cast an approving vote);
+   - otherwise allowed.
+   Decline and return are never gated.
+10. **Reviewer choices on a held case.** Allowed for the loan officer and approver roles on referred, pending-approval and committee cases; any other role 403, other statuses 409. Each writes a `screening_check` row and an activity-history row (from = to = current status). Neither changes the case status nor the decision record; a human still decides.
+    - `POST /applications/:id/screening` re-runs `fetchScreeningResult` outside any transaction, logged by `CallRecorder` (`aml-screening` / `screen`). History: "AML screening re-run: clear | match | unavailable". The response returns the new check.
+    - `POST /applications/:id/screening/manual-clearance` `{ note }` (note required, 10-500 chars, else 400) writes stage `MANUAL_CLEARANCE`, status `OK`, match `false`. Allowed only while the newest check is `UNAVAILABLE` (otherwise 409: there is nothing to clear, and a match can never be cleared by hand). History: "AML manual clearance recorded: <note>".
+    - A match blocks approval (decision 9); the reviewer declines through the existing decline action. When `compliance-escalation` merges it can add "Escalate to Compliance" on a re-screen match; this change does not.
+11. **Screening before disbursement.** `BookingService.confirm` screens first in its `try`, on every attempt, before opening the account or paying, and inserts a `PRE_DISBURSEMENT` row.
+    - Unavailable -> rethrown as `ServiceUnavailableError('AML screening unavailable')`, so the existing path applies: `lastError`, history "Booking failed: AML screening unavailable", 503, the case is listed in booking exceptions, and a retry with a new idempotency key does not repeat completed steps (the same key replays the stored 503).
+    - Match -> 422 `SANCTIONS_MATCH`, history "Booking stopped: sanctions match before disbursement", the attempt marker is released; no account is opened and no money moves.
+    - No manual clearance at booking: the case waits for the service (money out stays safe).
+12. **Retry and circuit breaker** inside `fetchScreeningResult` (one breaker per process, in memory, like the modes):
+    - timeout per try `SCREENING_TIMEOUT_MS` (default **3000**, was 2000);
+    - `SCREENING_RETRIES` (default **2**) retries after an outage or timeout, backoff 200 ms then 400 ms;
+    - after **5** unavailable results in a row the breaker opens for **60 s**: calls return `UNAVAILABLE` (kind `OUTAGE`) without calling the simulator and are logged with outcome `OUTAGE`; the first call after 60 s is a trial, and a success closes it;
+    - setting the mode (any value) through `AdminService.setMode` resets the breaker, so a restore in the demo works at once.
+    Worst case per screen is about 3 x 3 s + 0.6 s, inside NFR-003 (60 s). The numbers are assumptions (the PRD gives none). The bureau keeps its current behaviour; the helper is generic so it can adopt it later.
+13. **Degraded-service banner.** `GET /integrations/status` (`@AnySignedIn()`) returns `[{ key, label, mode, banner }]` for services whose mode is not `NORMAL`, from the same registry. The backoffice shell fetches it on every page load (no polling) and shows **one** banner for all degraded services: with several it reads "N services degraded", shows one service's message with its mode, and the user steps through them with previous/next arrows ("2 of 3"), so outages never stack into a wall of alerts (e.g. "AML screening unavailable. New applications are routed to manual review and are never auto-approved."). Covers bureau, core banking and disbursement too.
+14. **After restore.** `GET /applications?awaiting=aml-screening` lists cases whose newest check is `UNAVAILABLE` and whose status is referred or pending approval; the referral queue has an "Awaiting AML screening" filter chip, and the `aml-screening` row in `GET /admin/integrations` carries `awaitingCount`. No automatic re-screen: a reviewer re-runs it, so every release has a named actor.
 
 ## Risks / Trade-offs
 - **Merge conflicts (named).**
+  - `review/review.service.ts`, `review/committee/committee.service.ts` (approval gate) and `booking/booking.service.ts` (pre-disbursement screen): any change to approval or booking. Re-run the `review-approval`, `credit-committee`, `booking` and `booking-workspace` e2e after merging; their fixtures need a `NORMAL` screen (the default).
+  - `compliance-escalation` reads `DecisionInput.screening` and merges after this change; tell it about `screening_check` and the re-screen match.
   - `packages/base/src/decisioning/engine/{decide,types,reason-codes}.ts` and `decisioning.service.ts`: `credit-committee` (its demo case relies on the bureau outage referral and `NO_GRADE`) and any change touching decisions. Re-run `decide.spec.ts` after merging.
   - `apps/backoffice/src/lib/nav.ts`, `roles.ts`, seed: not touched here. The console registry file is shared with `integrations-console` (this change adds one descriptor line) and with the collections clock if it registers there.
   - `apps/backoffice/src/lib/decision.ts` and the case page: `case-view` is merged; `booking-workspace` reads decisions for its case summary (decision outcome and score) and is unaffected because a score is still produced.
@@ -36,3 +63,6 @@
 - **Latency:** screening runs in parallel with the bureau, so submit time does not grow by a second timeout.
 - **Snapshot compatibility:** optional `screening` keeps old records readable; the engine never reads the clock or the database.
 - **Seeded decided cases** are created through the same decision path at seed time with screening `NORMAL`; the seed must not depend on an env override left in the shell (`AML_SCREENING_MODE`).
+- **Seeded referred cases** get a `DECISION` check row through the real decide path, so they are not held. Databases seeded before the table exists have no rows, and "no row means allowed" covers them.
+- **Breaker state is per process and in memory**, like the modes; a restart closes it.
+- **Manual clearance is a deliberate control weakness** (the business keeps moving during a long outage). It is mitigated by the required note, the named actor, maker-checker on approval, and the screen before disbursement, which a manual clearance cannot skip.

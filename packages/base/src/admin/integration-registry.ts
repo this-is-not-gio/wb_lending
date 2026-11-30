@@ -21,6 +21,8 @@ export interface AdapterDescriptor {
   invalidMessage?: string;
   getMode(): string;
   setMode(mode: string): void;
+  /** Extra figures for the console row (e.g. cases awaiting screening). */
+  stats?(): Promise<Record<string, unknown>>;
 }
 
 @Injectable()

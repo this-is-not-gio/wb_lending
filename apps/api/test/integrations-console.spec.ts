@@ -34,7 +34,7 @@ describe('integrations-console', () => {
   describe('Integration registry', () => {
     it('Leo sees every adapter', async () => {
       const body = await integrations();
-      expect(body.adapters.map((a: { key: string }) => a.key)).toEqual(['credit-bureau', 'core-banking', 'disbursement', 'clock']);
+      expect(body.adapters.map((a: { key: string }) => a.key)).toEqual(['credit-bureau', 'aml-screening', 'core-banking', 'disbursement', 'clock']);
       for (const a of body.adapters.filter((x: { key: string }) => x.key !== 'clock')) {
         expect(a).toMatchObject({ providerMode: 'SIMULATED', status: 'HEALTHY', mode: 'NORMAL', lastCall: null });
         expect(a.fallback).toBeTruthy();
@@ -133,7 +133,8 @@ describe('integrations-console', () => {
   describe('Every external call is logged', () => {
     it('Successful bureau call logged', async () => {
       const id = (await createApplicationWithDocs(ctx, paolo)).body.id as string;
-      const rows = await ctx.ds.query('SELECT * FROM integration_call');
+      // Screening runs alongside the bureau on every decision (screening-simulator), so filter to the bureau.
+      const rows = await ctx.ds.query(`SELECT * FROM integration_call WHERE service = 'credit-bureau'`);
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({ service: 'credit-bureau', operation: 'get-file', application_id: id, outcome: 'OK' });
     });

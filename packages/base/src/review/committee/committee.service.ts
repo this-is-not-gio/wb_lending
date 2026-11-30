@@ -8,6 +8,7 @@ import { recordHistory, transition } from '../../application/transition';
 import { DecisionRecord } from '../../decisioning/decision-record.entity';
 import { Staff } from '../../staff/staff.entity';
 import { assertMakerChecker, canApprove } from '../authority/authority';
+import { assertScreened } from '../../screening/screening-checks';
 import { ReviewAction } from '../review-action.entity';
 import { committeeMinutes, joinConditions } from './committee-minutes';
 import { QUORUM, resolve, isApproval, type CommitteeOutcome, type CommitteeVoteType } from './committee-policy';
@@ -137,6 +138,8 @@ export class CommitteeService {
       if (await m.existsBy(CommitteeVote, { applicationId: id, memberId: actor.id })) {
         throw new ConflictException('You have already voted on this case.');
       }
+      // Hold until screened (screening-simulator design 9): no approving vote on a held case, nor by whoever cleared it.
+      if (isApproval(dto.vote)) await assertScreened(m, id, actor.id);
 
       await m.insert(CommitteeVote, { applicationId: id, memberId: actor.id, vote: dto.vote, conditions, note });
       await recordHistory(
@@ -211,6 +214,7 @@ export class CommitteeService {
       tenorMonths: approved ? live.tenorMonths : null,
     });
     if (approved) {
+      await assertScreened(m, app.id);
       app.approvedAmountCentavos = live.amountCentavos;
       app.approvedTenorMonths = live.tenorMonths;
       app.approvedGrade = pricingGrade;

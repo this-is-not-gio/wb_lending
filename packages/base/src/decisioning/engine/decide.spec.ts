@@ -6,6 +6,7 @@ import {
   ABOVE_LIMIT, caseInput, F1_MARIA, F2_JOEL, F3_LIZA, F6_SANCTIONS, GREY_ZONE, HIGH_DTI,
 } from './fixtures';
 import { REASON_CODES } from './reason-codes';
+import type { DecisionInput } from './types';
 
 const codes = (r: ReturnType<typeof decide>) => r.reasons.map((x) => x.code).sort();
 
@@ -234,5 +235,79 @@ describe('Reproducible decision record payload', () => {
       const src = readFileSync(join(__dirname, f), 'utf8');
       expect(src).not.toMatch(/Date\.now|new Date\(\)|Math\.random/);
     }
+  });
+});
+
+describe('AML screening outage routes to manual review', () => {
+  const down = { status: 'UNAVAILABLE', kind: 'OUTAGE' } as const;
+  const unscreened = (input: DecisionInput): DecisionInput => ({
+    ...input,
+    applicant: { ...input.applicant, sanctionsMatch: null },
+    screening: down,
+  });
+
+  it('Outage on a clean applicant', () => {
+    const r = decide(unscreened(F1_MARIA));
+    expect(r.outcome).toBe('REFER');
+    expect(r.triggers).toEqual(['AML_UNAVAILABLE']);
+    expect(r.reasons[0].staff).toBe('AML screening unavailable: routed to manual review.');
+    expect(r.score!.score).toBe(746);
+    expect(r.ruleResults.find((x) => x.id === 'sanctions')).toBeUndefined();
+  });
+
+  it('Outage does not mask another knockout', () => {
+    const r = decide(unscreened(caseInput(50_000, 12, { dateOfBirth: '2010-01-01' })));
+    expect(r.outcome).toBe('DECLINE');
+    expect(codes(r)).toEqual(['KO_AGE']);
+  });
+
+  it('Outage with a low score', () => {
+    const r = decide(unscreened(caseInput(100_000, 12, {
+      yearsAsCustomer: 0, stableInflow: false, recentMissedPayment: true,
+      declaredMonthlyIncomeCentavos: 3_000_000, verifiedMonthlyIncomeCentavos: 3_000_000, existingMonthlyObligationsCentavos: 0,
+    })));
+    expect(r.outcome).toBe('DECLINE');
+    expect(codes(r)).toEqual(['SCORE_BELOW_CUTOFF']);
+  });
+
+  it('Both services unavailable', () => {
+    const r = decide({ ...unscreened(F1_MARIA), bureau: { status: 'UNAVAILABLE' } });
+    expect(r.outcome).toBe('REFER');
+    expect(r.triggers).toEqual(['BUREAU_UNAVAILABLE', 'AML_UNAVAILABLE']);
+    expect(r.score).toBeNull();
+  });
+
+  it('Sanctions match still declines', () => {
+    const r = decide({ ...F6_SANCTIONS, screening: { status: 'OK', match: true } });
+    expect(r.outcome).toBe('DECLINE');
+    expect(codes(r)).toEqual(['KO_SANCTIONS']);
+  });
+
+  it('A healthy screen changes no outcome', () => {
+    for (const input of [F1_MARIA, F2_JOEL, F3_LIZA, HIGH_DTI, GREY_ZONE, ABOVE_LIMIT]) {
+      const r = decide({ ...input, screening: { status: 'OK', match: false } });
+      expect(r.outcome).toBe(decide(input).outcome);
+      expect(r.triggers).toEqual(decide(input).triggers);
+    }
+  });
+
+  it('Property: unavailable screening never approves', () => {
+    const amounts = [10_000, 50_000, 150_000, 299_000, 400_000];
+    const tenors = [6, 12, 24, 36];
+    const years = [0, 2, 6, 10];
+    const files = ['FULL', 'THIN', 'NONE', 'UNAVAILABLE'] as const;
+    for (const a of amounts) for (const t of tenors) for (const y of years) for (const f of files) {
+      for (const inflow of [true, false]) {
+        const r = decide(unscreened(caseInput(a, t, { yearsAsCustomer: y, stableInflow: inflow }, f)));
+        expect(r.outcome).not.toBe('APPROVE');
+      }
+    }
+  });
+
+  it('Old snapshot without screening replays to its stored result', () => {
+    const stored = decide(F1_MARIA);
+    expect('screening' in stored.input).toBe(false);
+    expect(decide(stored.input)).toEqual(stored);
+    expect(stored.ruleResults.map((x) => x.id)).not.toContain('screening');
   });
 });

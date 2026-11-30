@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { FolderOpen } from 'lucide-react';
-import { getMe, listApplications, listDrafts } from '@/lib/api';
+import { getMe, listApplications, listAwaitingScreening, listDrafts } from '@/lib/api';
 import { DraftsList } from './drafts-list';
 import { kpis, parseTab, queueDescription, queueTabs } from '@/lib/queues';
 import { KpiCard } from '@/components/queue/kpi-card';
@@ -12,16 +12,18 @@ import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
 const COLUMNS = ['Applicant', 'Product', 'Amount', 'Status', 'Reason', 'Grade', 'SLA', 'Owner'];
 
-export default async function CasesPage({ searchParams }: { searchParams: Promise<{ tab?: string | string[] }> }) {
-  const { tab: tabParam } = await searchParams;
+export default async function CasesPage({ searchParams }: { searchParams: Promise<{ tab?: string | string[]; awaiting?: string | string[] }> }) {
+  const { tab: tabParam, awaiting: awaitingParam } = await searchParams;
+  const awaitingFilter = awaitingParam === 'aml-screening';
   const tab = parseTab(tabParam);
   // One unfiltered call, so the tab counts and KPI cards always agree.
-  const [me, apps] = await Promise.all([getMe(), listApplications()]);
+  const [me, apps, awaiting] = await Promise.all([getMe(), listApplications(), listAwaitingScreening()]);
   // Drafts are private to the officer who saved them; only a loan officer has any.
   const drafts = me.role === 'LOAN_OFFICER' ? await listDrafts() : [];
   const lists = queueTabs(apps, me.role);
   const k = kpis(apps);
-  const rows = lists[tab];
+  // The "Awaiting AML screening" chip replaces the tab's rows with the held cases (screening-simulator design 14).
+  const rows = awaitingFilter ? awaiting : lists[tab];
 
   return (
     <div className="space-y-6">
@@ -52,6 +54,15 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
           active={tab}
           counts={{ mine: lists.mine.length, open: lists.open.length, closed: lists.closed.length, all: lists.all.length }}
         />
+
+        {(awaiting.length > 0 || awaitingFilter) && (
+          <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="awaiting-screening-filter">
+            <Button asChild size="sm" variant={awaitingFilter ? 'default' : 'outline'}>
+              <Link href={awaitingFilter ? '/cases' : '/cases?awaiting=aml-screening'}>Awaiting AML screening ({awaiting.length})</Link>
+            </Button>
+            {awaitingFilter && <span className="text-muted-foreground">Held until AML screening completes. Re-run screening on each case once the service is back.</span>}
+          </div>
+        )}
 
         {rows.length === 0 ? (
           <div className="rounded-lg border bg-card px-4 py-12 text-center shadow-sm">

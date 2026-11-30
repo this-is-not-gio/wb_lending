@@ -1,6 +1,7 @@
 import {
   Applicant, ApplicationService, BureauSimulator, DecisioningService, manilaDate, ReviewService, SEED, seed, seedCollections, seedCommitteeDemoCase, seedDemoCases,
-  seedEdwinContacts, seedIntakeDemo, seedLornaPromise, seedTeresaRestructureRequest, CallRecorder,
+  seedEdwinContacts, seedIntakeDemo, seedLornaPromise, seedTeresaRestructureRequest, CallRecorder, CircuitBreaker, ScreeningService,
+  ScreeningSimulator,
 } from '@wb-lending/base';
 import { makeDataSource } from '../data-source';
 
@@ -13,7 +14,15 @@ import { makeDataSource } from '../data-source';
     undefined,
     'NORMAL',
   );
-  const applications = new ApplicationService(ds, new DecisioningService(ds, bureau, new CallRecorder(ds)));
+  // Screening likewise runs NORMAL regardless of AML_SCREENING_MODE, so seeded outcomes never depend on the shell.
+  const screener = new ScreeningSimulator(
+    async (id) => (await ds.getRepository(Applicant).findOneByOrFail({ id })).sanctionsMatch,
+    undefined,
+    'NORMAL',
+  );
+  const recorder = new CallRecorder(ds);
+  const screening = new ScreeningService(screener, new CircuitBreaker(), recorder);
+  const applications = new ApplicationService(ds, new DecisioningService(ds, bureau, recorder, screening));
   await seedDemoCases(ds, applications);
   await seedCommitteeDemoCase(ds, applications, new ReviewService(ds, applications), bureau);
   const today = manilaDate(new Date());

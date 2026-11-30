@@ -26,6 +26,7 @@ import type { RequiredDocument } from '../documents/document-type';
 import type { EntityManager } from 'typeorm';
 import { productLimitErrors } from './product-limits';
 import { recordHistory, type TransitionOptions } from './transition';
+import { AWAITING_SCREENING_SQL } from '../screening/screening-checks';
 import { policyFor, slaFor, type SlaState } from './sla';
 
 
@@ -299,6 +300,7 @@ export class ApplicationService {
       .orderBy('a.createdAt', 'DESC')
       .addOrderBy('a.reference', 'DESC');
     if (query.status) qb.andWhere('a.status = :status', { status: query.status });
+    if (query.awaiting === 'aml-screening') qb.andWhere(AWAITING_SCREENING_SQL);
     if (query.q) {
       // q is a literal substring: escape LIKE metacharacters (backslash first).
       const like = `%${query.q.replace(/[\\%_]/g, '\\$&')}%`;

@@ -17,6 +17,8 @@ import { BookingWorkspace, loadBookingWorkspace } from './booking-workspace';
 import { addMonths, buildSchedule, price, type PricingGrade } from './schedule/pricing';
 import { CallRecorder } from '../admin/call-recorder';
 import { callWithTimeout, CORE_BANKING, DISBURSEMENT } from './simulators/simulators';
+import { insertCheck, sanctionsMatchProblem } from '../screening/screening-checks';
+import { ScreeningService } from '../screening/screening.service';
 
 /** A confirm attempt with a marker younger than this is still considered running (design D5). */
 export const ATTEMPT_STALE_SECONDS = 30;
@@ -36,6 +38,7 @@ export class BookingService {
     @Inject(CORE_BANKING) private readonly core: CoreBanking,
     @Inject(DISBURSEMENT) private readonly payout: Disbursement,
     private readonly recorder: CallRecorder,
+    private readonly screening: ScreeningService,
   ) {}
 
   /** Loan ops (maker) prepares booking on an APPROVED case (design D1, D2). */
@@ -135,6 +138,9 @@ export class BookingService {
     const app = await this.ds.getRepository(Application).findOneByOrFail({ id });
     let account: LoanAccount | null = await this.ds.getRepository(LoanAccount).findOneBy({ applicationId: id });
     try {
+      // Step 1b: screen again before any money moves (CMP-005, screening-simulator design 11), on every attempt.
+      await this.screenBeforeDisbursement(app, actor);
+
       if (!account) {
         // Step 2: open the account (keyed by the application reference, so a repeat returns the same one).
         const pricing = price(req.amountCentavos, req.tenorMonths, req.grade as PricingGrade);
@@ -229,6 +235,22 @@ export class BookingService {
       throw e;
     }
     return this.applications.get(id, actor);
+  }
+
+  /** Stores a PRE_DISBURSEMENT check; unavailable -> retryable ServiceUnavailableError, match -> 422 with a history row. */
+  private async screenBeforeDisbursement(app: Application, actor: AuthUser): Promise<void> {
+    const result = await this.screening.screen(app.applicantId, app.id);
+    await this.ds.transaction(async (m) => {
+      await insertCheck(m, app.id, 'PRE_DISBURSEMENT', result, actor);
+      if (result.status === 'OK' && result.match) {
+        await recordHistory(
+          m, app.id, ApplicationStatus.PENDING_CHECKER, ApplicationStatus.PENDING_CHECKER, actor,
+          'Booking stopped: sanctions match before disbursement',
+        );
+      }
+    });
+    if (result.status === 'UNAVAILABLE') throw new ServiceUnavailableError('AML screening unavailable', result.kind);
+    if (result.match) throw sanctionsMatchProblem('AML screening before disbursement returned a sanctions match. No account was opened and no money moved.');
   }
 
   private unavailable(e: unknown, reason: string): unknown {

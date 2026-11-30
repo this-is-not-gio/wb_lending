@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApplicationDetail, DecisionRecord, HistoryEntry, Role } from '@/lib/types';
 
 const state: { detail: ApplicationDetail; role: Role; sla: { slaMinutesLeft: number | null; slaState: 'ON_TRACK' | 'DUE_SOON' | 'BREACHED' | 'WAY_PAST' | null } | null } = { detail: undefined as never, role: 'LOAN_OFFICER', sla: null };
@@ -10,10 +10,12 @@ vi.mock('@/lib/api', () => ({
   getCaseSla: async () => state.sla,
   getMe: async () => ({ id: 'u1', name: 'Test User', role: state.role }),
   getLoanOfficers: async () => [{ id: 'o1', name: 'Paolo Tan' }, { id: 'o2', name: 'Joel Reyes' }],
+  getCaseScreening: async () => (state as { screening?: unknown }).screening ?? null,
 }));
 vi.mock('@/app/actions', () => ({
   recommend: vi.fn(), takeApproverAction: vi.fn(), prepareBooking: vi.fn(), checkBooking: vi.fn(),
   sendInformationRequest: vi.fn(), completeInformationRequest: vi.fn(), withdrawApplication: vi.fn(), reassignApplication: vi.fn(),
+  rescreenCase: vi.fn(), recordManualClearance: vi.fn(),
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => '/cases/x' }));
 vi.mock('next/link', () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
@@ -347,5 +349,41 @@ describe('case page: documents card', () => {
     const html = await render(maria());
     expect(html).toContain('No documents were captured for this case.');
     expect(html).not.toContain('Phase 2');
+  });
+});
+
+describe('Screening hold on the case page', () => {
+  const held = {
+    hold: 'AWAITING_SCREENING',
+    latest: { id: 1, stage: 'DECISION', status: 'UNAVAILABLE', match: null, kind: 'OUTAGE', note: null, actorId: null, actorName: null, at: T(1) },
+    checks: [],
+  };
+  afterEach(() => {
+    (state as { screening?: unknown }).screening = undefined;
+  });
+
+  it('Held case: banner and both actions for the officer', async () => {
+    (state as { screening?: unknown }).screening = held;
+    const html = await render(detail({ name: 'Maria Santos', status: 'REFERRED', amount: 15000000, tenor: 24, decision: decision({ outcome: "REFER" }), history: [] }));
+    expect(html).toContain('Approval is on hold until AML screening completes');
+    expect(html).toContain('Re-run screening');
+    expect(html).toContain('Record manual clearance');
+  });
+
+  it('Manual clearance recorded', async () => {
+    (state as { screening?: unknown }).screening = {
+      hold: 'NONE',
+      latest: { ...held.latest, stage: 'MANUAL_CLEARANCE', status: 'OK', match: false, actorName: 'Paolo Tan', note: 'Checked OFAC and UN lists' },
+      checks: [],
+    };
+    const html = await render(detail({ name: 'Maria Santos', status: 'PENDING_APPROVAL', amount: 15000000, tenor: 24, decision: decision({ outcome: "REFER" }), history: [] }), 'APPROVER');
+    expect(html).toContain('Manually cleared by Paolo Tan');
+    expect(html).toContain('Checked OFAC and UN lists');
+    expect(html).not.toContain('Re-run screening');
+  });
+
+  it('No hold, no card', async () => {
+    const html = await render(maria());
+    expect(html).not.toContain('data-testid="screening-hold"');
   });
 });

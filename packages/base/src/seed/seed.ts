@@ -97,7 +97,7 @@ function applicantFrom(id: string, fullName: string, employer: string, input: De
     verifiedMonthlyIncomeCentavos: f.verifiedMonthlyIncomeCentavos,
     monthlyObligationsCentavos: f.existingMonthlyObligationsCentavos,
     yearsAsCustomer: f.yearsAsCustomer,
-    sanctionsMatch: f.sanctionsMatch,
+    sanctionsMatch: f.sanctionsMatch === true,
     existingDefault: f.existingDefault,
     bureauFile,
     stableInflow: f.stableInflow,

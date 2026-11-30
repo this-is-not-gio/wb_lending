@@ -41,6 +41,10 @@ export const REASON_CODES: Record<string, { staff: string; borrower: string }> =
     staff: 'Score in grey zone (600–699).',
     borrower: 'Your application needs further review.',
   },
+  AML_UNAVAILABLE: {
+    staff: 'AML screening unavailable: routed to manual review.',
+    borrower: 'Your application needs further review.',
+  },
   BUREAU_UNAVAILABLE: {
     staff: 'Credit bureau unavailable: routed to manual review.',
     borrower: 'Your application needs further review.',

@@ -29,6 +29,14 @@ export class ServiceUnavailableError extends Error {
   }
 }
 
+/** Port for sanctions / watchlist screening (ADR-0001 R6). Simulated in-app; never a real provider. Throws ServiceUnavailableError when it cannot answer. */
+export interface AmlScreening {
+  screen(applicantId: string): Promise<{ match: boolean }>;
+}
+
+/** Screening result as the decision engine sees it (outage/timeout => UNAVAILABLE). */
+export type ScreeningResult = { status: 'OK'; match: boolean } | { status: 'UNAVAILABLE'; kind: FailureKind };
+
 /** One repayment installment sent to core banking. Integer centavos only. */
 export interface CoreInstallment {
   number: number;

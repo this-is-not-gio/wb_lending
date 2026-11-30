@@ -10,6 +10,7 @@ import { Product } from '../catalog/product.entity';
 import { DecisionRecord } from '../decisioning/decision-record.entity';
 import { Staff } from '../staff/staff.entity';
 import { assertMakerChecker, canApprove } from './authority/authority';
+import { assertScreened } from '../screening/screening-checks';
 import { isReasonCode } from './reason-codes';
 import { ReviewAction } from './review-action.entity';
 import { ApprovalDto, RecommendationDto } from './review.dto';
@@ -115,6 +116,8 @@ export class ReviewService {
           'decline the case or return it to the officer',
         ]);
       }
+      // Hold until screened (screening-simulator design 9), before authority so the reason the reviewer sees is the hold.
+      await assertScreened(m, id, actor.id);
       const decision = await m.findOneByOrFail(DecisionRecord, { applicationId: id });
       const grade = decision.grade as Grade | null;
       if (!grade) {

@@ -1,4 +1,7 @@
 import type { Centavos, Grade } from '@wb-lending/core';
+import type { ScreeningResult } from '@wb-lending/contracts';
+
+export type { ScreeningResult };
 
 /** Moved to core; re-exported so existing imports keep working. */
 export type { Grade };
@@ -14,7 +17,8 @@ export interface ApplicantFacts {
   declaredMonthlyIncomeCentavos: Centavos;
   verifiedMonthlyIncomeCentavos: Centavos;
   existingMonthlyObligationsCentavos: Centavos;
-  sanctionsMatch: boolean;
+  /** null when AML screening was unavailable: unknown, never recorded as a false fact. */
+  sanctionsMatch: boolean | null;
   existingDefault: boolean;
   stableInflow: boolean;
   recentMissedPayment: boolean;
@@ -32,6 +36,8 @@ export interface DecisionInput {
   application: { amountCentavos: Centavos; tenorMonths: number };
   applicant: ApplicantFacts;
   bureau: BureauResult;
+  /** AML screening result. Absent (records made before screening was a service) means available. */
+  screening?: ScreeningResult;
   product: ProductConfig;
 }
 
