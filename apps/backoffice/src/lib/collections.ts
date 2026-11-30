@@ -1,4 +1,4 @@
-import type { BlockedReason, ContactChannel, ContactRules } from './types';
+import type { BlockedReason, ContactChannel, ContactRules, PromiseStatus } from './types';
 
 /** Outcomes a collector may log, by channel. Mirrors the API's table; the API is what enforces it. */
 export const CONTACT_OUTCOMES: Record<ContactChannel, { value: string; label: string }[]> = {
@@ -12,6 +12,8 @@ export const CONTACT_OUTCOMES: Record<ContactChannel, { value: string; label: st
 };
 
 export const NOTE_MAX_LENGTH = 500;
+
+export const PROMISE_STATUS_LABEL: Record<PromiseStatus, string> = { OPEN: 'Open', KEPT: 'Kept', BROKEN: 'Broken' };
 
 /** Plain-language reason a contact is blocked right now, or null when it is allowed. */
 export function blockedMessage(rules: ContactRules): string | null {

@@ -20,6 +20,8 @@ import { InformationRequest1765000000000 } from './migrations/1765000000000-Info
 import { CollectionsQueue1765100000000 } from './migrations/1765100000000-CollectionsQueue';
 import { InformationRequest } from './information-request/information-request.entity';
 import { CollectionActivity } from './collections/collection-activity.entity';
+import { PromiseToPay1765300000000 } from './migrations/1765300000000-PromiseToPay';
+import { PromiseToPay } from './collections/promise-to-pay.entity';
 
 export { DocumentFile, ApplicationDraft, InformationRequest, CommitteeCase, CommitteeVote, CommitteeResolution };
 export * from './information-request/information-request.entity';
@@ -57,17 +59,18 @@ export * from './auth/auth';
 export * from './modules';
 export * from './seed/seed';
 export * from './seed/collections-seed';
-export { CollectionActivity };
+export { CollectionActivity, PromiseToPay };
 export * from './collections/dpd';
 export * from './collections/strategy';
 export * from './collections/contact-rules';
+export * from './collections/promise-rules';
 export * from './collections/business-clock';
 export * from './collections/collections.service';
 
 /** Later changes append their entities and migrations here. */
 export const ENTITIES = [Staff, Product, Applicant, Application, ActivityHistory, DecisionRecord, ReviewAction,
   BookingRequest, LoanAccount, InstallmentRow, DisbursementRecord, IdempotencyRecord, DocumentFile, ApplicationDraft, InformationRequest,
-  CollectionActivity, CommitteeCase, CommitteeVote, CommitteeResolution];
+  CollectionActivity, CommitteeCase, CommitteeVote, CommitteeResolution, PromiseToPay];
 export const MIGRATIONS = [Foundation1764300000000, Decisioning1764400000000, ReviewApproval1764500000000, Booking1764600000000,
   ApplicationDocuments1764700000000, ApplicantEmployer1764800000000, ApplicationDrafts1764900000000, InformationRequest1765000000000,
-  CollectionsQueue1765100000000, CreditCommittee1765200000000];
+  CollectionsQueue1765100000000, CreditCommittee1765200000000, PromiseToPay1765300000000];

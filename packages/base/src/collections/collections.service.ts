@@ -1,15 +1,18 @@
 import { Injectable } from '@nestjs/common';
-import { ProblemException } from '@wb-lending/core';
+import { AuthUser, ProblemException } from '@wb-lending/core';
 import { DataSource } from 'typeorm';
 import { InstallmentRow, LoanAccount } from '../booking/booking.entities';
 import { Application } from '../application/application.entity';
 import { Applicant } from '../catalog/applicant.entity';
 import { Staff } from '../staff/staff.entity';
+import { ActivityHistory } from '../application/activity-history.entity';
 import { CollectionActivity, CollectionChannel } from './collection-activity.entity';
 import { ContactRules, contactRules, contactSummary } from './contact-rules';
 import { BusinessClock } from './business-clock';
 import { Bucket, BUCKETS, bucket, dpd, outstandingPrincipalCentavos, overdueCentavos } from './dpd';
 import { nextAction } from './strategy';
+import { PromiseToPay } from './promise-to-pay.entity';
+import { PromiseView, QueuePromise, PromiseRefusal, RecordPromiseBody, promiseRules, promiseStatus } from './promise-rules';
 
 export interface LatestActivity {
   occurredAt: string;
@@ -28,6 +31,8 @@ export interface CollectionsQueueRow {
   outstandingPrincipalCentavos: number;
   nextAction: string;
   latestActivity: LatestActivity | null;
+  promise: QueuePromise | null;
+  escalated: boolean;
 }
 
 export interface CollectionsSummary {
@@ -59,6 +64,7 @@ export interface CollectionAccountView {
   installments: { number: number; dueDate: string; totalCentavos: number; paidCentavos: number }[];
   history: CollectionContactView[];
   contactRules: ContactRules;
+  promises: PromiseView[];
 }
 
 /** Delinquency queue and summary (LND-CLX-001/004). DPD is computed on read from the schedule (design D1). */
@@ -96,6 +102,16 @@ export class CollectionsService {
       .getMany();
     const latestOf = new Map(latest.map((c) => [c.loanAccountId, c]));
 
+    const latestPromises: PromiseToPay[] = await this.ds.getRepository(PromiseToPay)
+      .createQueryBuilder('p')
+      .distinctOn(['p.loan_account_id'])
+      .where('p.loan_account_id IN (:...ids)', { ids })
+      .orderBy('p.loan_account_id')
+      .addOrderBy('p.recorded_at', 'DESC')
+      .addOrderBy('p.id', 'DESC')
+      .getMany();
+    const promiseOf = new Map(latestPromises.map((p) => [p.loanAccountId, p]));
+
     const rows: CollectionsQueueRow[] = [];
     for (const loan of loans) {
       const schedule = byLoan.get(loan.id) ?? [];
@@ -103,18 +119,25 @@ export class CollectionsService {
       const b = bucket(days);
       if (!b) continue;
       const act = latestOf.get(loan.id);
+      const overdue = overdueCentavos(schedule, businessDate);
+      const latestPromise = promiseOf.get(loan.id);
+      const promise: QueuePromise | null = latestPromise
+        ? { amountCentavos: latestPromise.amountCentavos, payBy: latestPromise.payBy, status: this.statusOf(latestPromise, overdue, businessDate) }
+        : null;
       rows.push({
         loanAccountId: loan.id,
         accountNumber: loan.accountNumber,
         borrowerName: nameOf.get(loan.id) ?? '',
         dpd: days,
         bucket: b,
-        overdueCentavos: overdueCentavos(schedule, businessDate),
+        overdueCentavos: overdue,
         outstandingPrincipalCentavos: outstandingPrincipalCentavos(schedule),
         nextAction: nextAction(b),
         latestActivity: act
           ? { occurredAt: act.occurredAt.toISOString(), channel: act.channel, summary: act.summary, automated: act.automated }
           : null,
+        promise,
+        escalated: promise?.status === 'BROKEN',
       });
     }
     return rows.sort((a, b) => b.dpd - a.dpd || a.accountNumber.localeCompare(b.accountNumber));
@@ -164,6 +187,24 @@ export class CollectionsService {
       .getRawMany();
 
     const contactsToday = await this.contactsOn(this.ds, id, businessDate);
+    const overdueNow = overdueCentavos(schedule, businessDate);
+    const promiseRows: {
+      id: string; amount: string; pay_by: string; overdue_at_promise: string; recorded_at: Date; recorder_name: string | null;
+    }[] = await this.ds.createQueryBuilder()
+      .select(['p.id AS id', 'p.amount_centavos AS amount', 'p.pay_by::text AS pay_by', 'p.overdue_at_promise_centavos AS overdue_at_promise', 'p.recorded_at AS recorded_at', 's.name AS recorder_name'])
+      .from(PromiseToPay, 'p')
+      .leftJoin(Staff, 's', 's.id = p.recorded_by')
+      .where('p.loan_account_id = :id', { id })
+      .orderBy('p.recorded_at', 'DESC')
+      .addOrderBy('p.id', 'DESC')
+      .getRawMany();
+    const promises: PromiseView[] = promiseRows.map((r) => {
+      const amount = Number(r.amount);
+      return {
+        id: r.id, amountCentavos: amount, payBy: r.pay_by, recordedAt: new Date(r.recorded_at).toISOString(), recordedByName: r.recorder_name,
+        status: promiseStatus({ amount, payBy: r.pay_by, overdueAtPromise: Number(r.overdue_at_promise), overdueNow, businessDate }),
+      };
+    });
     return {
       loanAccountId: loan.id,
       accountNumber: loan.accountNumber,
@@ -179,6 +220,7 @@ export class CollectionsService {
         summary: h.summary, automated: h.automated, actorName: h.actor_name,
       })),
       contactRules: contactRules({ now: this.clock.now(), contactsToday, dpd: days }),
+      promises,
     };
   }
 
@@ -217,6 +259,61 @@ export class CollectionsService {
         summary: row.summary, automated: false, actorName: actor?.name ?? null,
       };
     });
+  }
+
+  /**
+   * Records a promise to pay (LND-CLX-004). The loan row is locked first, like logContact, so two concurrent promises
+   * cannot both see no OPEN promise (design D3). A refused promise is not stored. Not a contact: contact hours and the
+   * daily limit are not consulted.
+   */
+  async recordPromise(id: string, actor: AuthUser, body: RecordPromiseBody): Promise<PromiseView> {
+    return this.ds.transaction(async (m) => {
+      const locked: { id: string; application_id: string }[] = await m.query(
+        'SELECT id, application_id FROM loan_account WHERE id = $1 FOR UPDATE', [id],
+      );
+      if (locked.length === 0) throw new ProblemException(404, '/problems/not-found', 'Loan account not found');
+      const now = this.clock.now();
+      const businessDate = this.clock.businessDate();
+      const schedule = await m.getRepository(InstallmentRow).find({ where: { loanAccountId: id } });
+      const overdue = overdueCentavos(schedule, businessDate);
+      const latest = await m.getRepository(PromiseToPay).findOne({ where: { loanAccountId: id }, order: { recordedAt: 'DESC', id: 'DESC' } });
+      const refusal = promiseRules({
+        dpd: dpd(schedule, businessDate), overdue, amount: body.amountCentavos, payBy: body.payBy, businessDate,
+        latestStatus: latest ? this.statusOf(latest, overdue, businessDate) : null,
+      });
+      if (refusal) throw this.promiseProblem(refusal);
+      const row = await m.save(PromiseToPay, m.create(PromiseToPay, {
+        loanAccountId: id, amountCentavos: body.amountCentavos, payBy: body.payBy, overdueAtPromiseCentavos: overdue,
+        recordedBy: actor.id, recordedAt: now,
+      }));
+      await m.insert(ActivityHistory, {
+        applicationId: locked[0].application_id, actorId: actor.id, actorName: actor.name, actorRole: actor.role,
+        action: 'PROMISE_RECORDED', fromStatus: null, toStatus: 'OPEN',
+      });
+      return {
+        id: row.id, amountCentavos: row.amountCentavos, payBy: row.payBy, status: 'OPEN', recordedAt: now.toISOString(),
+        recordedByName: actor.name,
+      };
+    });
+  }
+
+  private statusOf(p: PromiseToPay, overdueNow: number, businessDate: string) {
+    return promiseStatus({
+      amount: p.amountCentavos, payBy: p.payBy, overdueAtPromise: p.overdueAtPromiseCentavos, overdueNow, businessDate,
+    });
+  }
+
+  private promiseProblem(refusal: PromiseRefusal): ProblemException {
+    switch (refusal) {
+      case 'NOT_DELINQUENT':
+        return new ProblemException(422, '/problems/not-delinquent', 'The loan is current, so a promise to pay cannot be recorded.', { reason: 'NOT_DELINQUENT', title: 'Loan is not delinquent' });
+      case 'PROMISE_OPEN':
+        return new ProblemException(422, '/problems/promise-open', 'This loan already has an open promise to pay.', { reason: 'PROMISE_OPEN', title: 'Open promise exists' });
+      case 'PROMISE_AMOUNT':
+        return new ProblemException(422, '/problems/promise-amount', 'The promised amount must be above 0 and no more than the overdue amount.', { reason: 'PROMISE_AMOUNT', title: 'Invalid promise amount' });
+      default:
+        return new ProblemException(422, '/problems/promise-date', 'The pay-by date must be between today and 14 days from today (Manila).', { reason: 'PROMISE_DATE', title: 'Invalid pay-by date' });
+    }
   }
 
   /** Activities on a loan whose occurred_at falls on `businessDate` in Asia/Manila (automated reminders included). */
