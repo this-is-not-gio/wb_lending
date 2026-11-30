@@ -32,13 +32,16 @@ describe('email-file-intake', () => {
     paolo = await tokenFor(ctx, SEED.staff.paolo);
     await ctx.ds.query(`INSERT INTO staff (id, name, role, allowed_grades) VALUES ($1, 'Test Officer Intake', 'LOAN_OFFICER', '{}') ON CONFLICT (id) DO NOTHING`, [otherOfficerId]);
   });
+  // Customers registered here would be matched by later tests and counted by other suites' applicant lists.
+  const removeRegistered = () =>
+    ctx.ds.query(`DELETE FROM applicant WHERE full_name IN ('Lorenzo Dizon', 'Celia Bautista', 'Ramil Ocampo', 'Joy Salonga', 'Grace Villamor')`);
   beforeEach(async () => {
     await resetCases(ctx.ds);
-    // Customers registered by earlier imports in this file would be matched instead of registered.
-    await ctx.ds.query(`DELETE FROM applicant WHERE full_name IN ('Lorenzo Dizon', 'Celia Bautista', 'Ramil Ocampo', 'Joy Salonga', 'Grace Villamor')`);
+    await removeRegistered();
   });
   afterAll(async () => {
     await resetCases(ctx.ds);
+    await removeRegistered();
     await ctx.ds.query('DELETE FROM staff WHERE id = $1', [otherOfficerId]);
     await ctx.app.close();
   });
