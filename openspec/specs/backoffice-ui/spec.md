@@ -51,15 +51,15 @@ The backoffice SHALL display every application status as a badge with a plain-En
 - **THEN** a neutral badge shows the raw status value and the page still renders
 
 ### Requirement: Sidebar application shell
-Every authenticated backoffice page SHALL be wrapped in a sidebar shell that shows the WhiteBank logo, navigation (Work queues, plus New application for loan officers and Credit committee for approvers; for the tenant administrator a Configuration group with Integrations instead of Work queues) with the current page marked active, the signed-in user's name and role, and a Switch role action. Hiding navigation by role is cosmetic; the backend continues to enforce permissions.
+Every authenticated backoffice page SHALL be wrapped in a sidebar shell that shows the WhiteBank logo, navigation (Work queues, plus New application and Email and file intake for loan officers and Credit committee for approvers; for the tenant administrator a Configuration group with Integrations instead of Work queues) with the current page marked active, the signed-in user's name and role, and a Switch role action. Hiding navigation by role is cosmetic; the backend continues to enforce permissions.
 
 #### Scenario: Officer sees New application
 - **WHEN** a loan officer is signed in
-- **THEN** the nav items are Work queues and New application
+- **THEN** the nav items are Work queues, New application and Email and file intake
 
 #### Scenario: Approver does not see New application
 - **WHEN** an approver is signed in
-- **THEN** the nav items include Work queues but not New application
+- **THEN** the nav items include Work queues but not New application or Email and file intake
 
 #### Scenario: Tenant administrator sees Configuration
 - **WHEN** the tenant administrator is signed in
