@@ -38,7 +38,7 @@ The API end-to-end tests run against a real Postgres. They migrate the test data
 Each worktree needs its own `.env` with its own database names, for example `wb_lending_booking` and `wb_test_booking`. Create those databases once. Parallel branches must never share a test database.
 
 ## Previewing several worktrees
-`pnpm preview` (run inside any worktree) starts that worktree's API and console on free ports (3100+ / 3200+), registers them, and opens the **preview hub** at http://localhost:4000. The hub has one tab per running worktree (Alt+1..9 to switch, ↻ reload, ↗ pop out, ■ stop). Each worktree uses its own `.env` database. `pnpm preview:list` shows what is running; `pnpm preview:down` stops this worktree's stack. Logs and the registry live in `~/.wb-preview`. Needs `pnpm install` in the worktree and Postgres running. A `SessionStart` hook in `.claude/settings.json` runs this automatically when a Claude session starts on a `feat/*` branch (other branches are skipped).
+`pnpm preview` (run inside any worktree) starts that worktree's API, staff console and borrower portal on free ports (3100+ / 3200+ / 3300+), registers them, and opens the **preview hub** at http://localhost:4000. The hub has one tab per running worktree (Alt+1..9 to switch, ↻ reload, ↗ pop out, ■ stop). Each worktree uses its own `.env` database. `pnpm preview:list` shows what is running; `pnpm preview:down` stops this worktree's stack. Logs and the registry live in `~/.wb-preview`. Needs `pnpm install` in the worktree and Postgres running. A `SessionStart` hook in `.claude/settings.json` runs this automatically when a Claude session starts on a `feat/*` branch (other branches are skipped).
 
 ## Demo users (Demo access, simulated: there are no passwords)
 | User | Role | id |
@@ -76,6 +76,19 @@ When an approver's own approval is blocked (`ABOVE_AUTHORITY`, `GRADE_NOT_ALLOWE
 ## Money
 Every amount is integer centavos in the database, domain and API. `decimal.js` is used only for intermediate rate maths, rounded half-up. When an amount is split across installments, the remainder goes to the last one.
 
+## Borrower portal and e-sign (apps/web)
+
+`pnpm preview` also starts the **borrower portal** (a third process, free port from 3300; the hub's Portal button switches to it). Borrowers sign in by picking a seeded applicant (demo access, no password); borrower tokens reach only `/portal/*` and only their own applications, and every staff route answers them 403.
+
+Demo walkthrough:
+1. Portal: sign in as **Maria Santos** → New application (₱150,000.00, 24 months, upload Government ID and payslip, tick the three consents) → the application page shows **Offer ready**.
+2. Accept the offer → **Sign your agreement** → read the agreement, tick the disclosure, Sign → **Signed, preparing your loan**, with a signature certificate.
+3. Optional: as tenant administrator Leo, set the **E-signature** switch on the Integrations screen (or `PUT /simulators/e-sign`) to `OUTAGE` before step 2's Sign. The portal answers 503 "E-signature is unavailable. Please try again later."; restore to `NORMAL` and press Retry (the same `Idempotency-Key` is reused, so the retry signs once).
+4. Console: **Marco Bautista** prepares the booking (only `SIGNED` cases are bookable), **Ella Reyes** confirms it.
+5. **Joel Reyes** with an open information request: sign in to the portal, open the case, upload a document and send the response; the officer's case page shows when and what he sent.
+
+Start-up mode for the e-sign simulator: `ESIGN_MODE` (default `NORMAL`; same `NORMAL | OUTAGE | TIMEOUT` as the other simulators). The API's portal routes: `POST /portal/auth/demo-login`, `GET /portal/auth/applicants`, `POST /portal/documents`, `POST/GET /portal/applications`, `GET /portal/applications/:id`, `POST /portal/applications/:id/info-response`, `.../offer/accept`, `.../offer/decline`, `GET .../agreement`, `POST .../sign` (needs `Idempotency-Key`).
+
 ## Booking and the core banking / disbursement switches
 
 ## AML screening and what happens when it is down
@@ -88,6 +101,7 @@ Sanctions screening is a simulated service (`AmlScreening` port) that runs in pa
 - **Everyone sees it:** `GET /integrations/status` lists degraded services; the backoffice shows one banner on every page that counts the outages and steps through them with previous/next arrows. Held cases are listed by `GET /applications?awaiting=aml-screening` and the "Awaiting AML screening" chip on Work queues.
 
 Booking is maker-checker: loan ops (Marco Bautista) prepares, the ops supervisor (Ella Reyes) confirms or rejects. Both calls need an `Idempotency-Key` header; a repeat returns the original response. If core banking or disbursement fails, confirm returns 503, the case stays `PENDING_CHECKER` with the last error, and the supervisor retries with a new key. Completed steps (account, payout) are not repeated.
+Booking is maker-checker and starts only from a `SIGNED` case (the borrower accepted the offer and e-signed first): loan ops (Marco Bautista) prepares, the ops supervisor (Ella Reyes) confirms or rejects. Both calls need an `Idempotency-Key` header; a repeat returns the original response. If core banking or disbursement fails, confirm returns 503, the case stays `PENDING_CHECKER` with the last error, and the supervisor retries with a new key. Completed steps (account, payout) are not repeated.
 
 Core banking and disbursement are simulated; each has its own failure mode `NORMAL`, `OUTAGE` or `TIMEOUT`.
 - Start-up modes: `CORE_BANKING_MODE`, `DISBURSEMENT_MODE` (default `NORMAL`). Wait before giving up: `CORE_TIMEOUT_MS` (default `2000`, used for both services).
