@@ -29,7 +29,7 @@ A loan officer SHALL be able to create an application by giving an applicant, a 
 - **THEN** the system responds 201 with amount 15000000, status `APPROVED`, and history starting with "Application submitted" to `SUBMITTED`
 
 ### Requirement: Validate against product limits and completeness
-The system SHALL reject, on the server, an application whose amount or tenor is outside the product's limits, whose amount is not a whole number of centavos, that is missing a required field, that references an unknown applicant or product, or that does not include every document the product requires. Rejected input SHALL NOT be stored.
+The system SHALL reject, on the server, an application whose amount or tenor is outside the product's limits, whose amount is not a whole number of centavos, that is missing a required field, or that references an unknown applicant or product. Documents are optional: the document id list MAY be omitted or empty, and a missing document SHALL NOT cause rejection. Rejected input SHALL NOT be stored.
 
 #### Scenario: Amount below minimum
 - **WHEN** a loan officer submits amount 1999999 for product PL
@@ -48,7 +48,7 @@ The system SHALL reject, on the server, an application whose amount or tenor is 
 - **THEN** the system responds 400 and nothing is stored
 
 #### Scenario: Incomplete application
-- **WHEN** a loan officer omits the applicant, product, amount, tenor, purpose or document ids
+- **WHEN** a loan officer omits the applicant, product, amount, tenor or purpose
 - **THEN** the system responds 400 listing the missing fields, and nothing is stored
 
 #### Scenario: Unknown applicant or product
@@ -57,10 +57,10 @@ The system SHALL reject, on the server, an application whose amount or tenor is 
 
 #### Scenario: Required document missing
 - **WHEN** a loan officer submits a PL application without a payslip document
-- **THEN** the system responds 422 naming the missing document, and nothing is stored
+- **THEN** the system responds 201 and the application is stored without that document
 
 ### Requirement: Persistence and viewing
-Applications SHALL persist across restarts. Signed-in staff SHALL be able to list applications (newest first, filterable by any status: `SUBMITTED`, `APPROVED`, `REFERRED`, `PENDING_APPROVAL`, `DECLINED`, `PENDING_CHECKER`, `DISBURSED`) and view one application with its applicant, product, amount, tenor, status, decision record, review actions, approved terms, booking request, loan account, schedule, disbursement and activity history.
+Applications SHALL persist across restarts. Signed-in staff SHALL be able to list applications (newest first, filterable by any status: `SUBMITTED`, `APPROVED`, `REFERRED`, `PENDING_APPROVAL`, `PENDING_COMMITTEE`, `DECLINED`, `PENDING_CHECKER`, `DISBURSED`) and view one application with its applicant, product, amount, tenor, status, decision record, review actions, approved terms, booking request, loan account, schedule, disbursement and activity history.
 
 #### Scenario: Data survives refresh
 - **GIVEN** an application was created

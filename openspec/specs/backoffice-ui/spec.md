@@ -51,7 +51,7 @@ The backoffice SHALL display every application status as a badge with a plain-En
 - **THEN** a neutral badge shows the raw status value and the page still renders
 
 ### Requirement: Sidebar application shell
-Every authenticated backoffice page SHALL be wrapped in a sidebar shell that shows the WhiteBank logo, navigation (Work queues, plus New application for loan officers) with the current page marked active, the signed-in user's name and role, and a Switch role action. Hiding navigation by role is cosmetic; the backend continues to enforce permissions.
+Every authenticated backoffice page SHALL be wrapped in a sidebar shell that shows the WhiteBank logo, navigation (Work queues, plus New application for loan officers and Credit committee for approvers; for the tenant administrator a Configuration group with Integrations instead of Work queues) with the current page marked active, the signed-in user's name and role, and a Switch role action. Hiding navigation by role is cosmetic; the backend continues to enforce permissions.
 
 #### Scenario: Officer sees New application
 - **WHEN** a loan officer is signed in
@@ -61,13 +61,25 @@ Every authenticated backoffice page SHALL be wrapped in a sidebar shell that sho
 - **WHEN** an approver is signed in
 - **THEN** the nav items include Work queues but not New application
 
+#### Scenario: Tenant administrator sees Configuration
+- **WHEN** the tenant administrator is signed in
+- **THEN** the nav shows a Configuration group with Integrations, and no Work queues or New application; for every other role there is no Configuration group
+
 #### Scenario: Current page is active
 - **WHEN** the user is on `/cases/new`
 - **THEN** the New application item is marked active and Work queues is not
 
+#### Scenario: Integrations is active
+- **WHEN** the tenant administrator is on `/admin/integrations`
+- **THEN** the Integrations item is marked active
+
 #### Scenario: Switch role
 - **WHEN** the user selects Switch role
 - **THEN** the session is cleared and the sign-in page is shown
+
+#### Scenario: Approver sees Credit committee
+- **WHEN** an approver is signed in
+- **THEN** the nav includes Credit committee; for a loan officer, loan operations or the ops supervisor it does not
 
 ### Requirement: Branded sign-in page
 The sign-in page SHALL present the WhiteBank logo and product name on an ink brand panel, label the environment as simulated with synthetic data only, and show a sign-in form in a card. The backend sign-in mechanism SHALL remain the existing demo login.
@@ -124,3 +136,29 @@ The sign-in form SHALL be keyboard operable. While a sign-in is in progress it S
 #### Scenario: Server unreachable
 - **WHEN** the sign-in call fails for a reason other than a redirect
 - **THEN** a danger-styled alert says the server couldn't be reached and the form is enabled again
+
+### Requirement: Collections navigation
+For the `COLLECTIONS` role, the sidebar SHALL show a single "Collections" item linking to `/collections`. That role sees neither "Work queues" nor "New application", and lands on `/collections` after sign-in. Hiding items is cosmetic; the API enforces access.
+
+#### Scenario: Collections sidebar
+- **WHEN** the sidebar is built for the role `COLLECTIONS`
+- **THEN** it contains only "Collections", linking to `/collections`
+
+#### Scenario: Other roles unchanged
+- **WHEN** the sidebar is built for the role `LOAN_OFFICER`
+- **THEN** it does not contain "Collections"
+
+### Requirement: Landing page by role
+After sign-in, and when the root path is opened, the backoffice SHALL send the tenant administrator to `/admin/integrations` and every other role to `/cases`.
+
+#### Scenario: Leo lands on Integrations
+- **WHEN** Leo signs in with `WB-1009` and the demo password
+- **THEN** he lands on `/admin/integrations`
+
+#### Scenario: Others land on work queues
+- **WHEN** Rina signs in
+- **THEN** she lands on `/cases`
+
+#### Scenario: Root path
+- **WHEN** a signed-in tenant administrator opens `/`
+- **THEN** he is sent to `/admin/integrations`
