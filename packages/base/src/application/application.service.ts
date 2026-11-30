@@ -8,9 +8,11 @@ import { DocumentFile } from '../documents/document.entity';
 import { Product } from '../catalog/product.entity';
 import { price } from '../booking/schedule/pricing';
 import { DecisionRecord } from '../decisioning/decision-record.entity';
+import { InformationRequest } from '../information-request/information-request.entity';
 import { ReviewAction } from '../review/review-action.entity';
 import { Staff } from '../staff/staff.entity';
 import { BookingRequest, DisbursementRecord, InstallmentRow, LoanAccount } from '../booking/booking.entities';
+import { bookingChecklist } from '../booking/booking-checklist';
 import { DecisioningService } from '../decisioning/decisioning.service';
 import { Application, ApplicationStatus } from './application.entity';
 import { ActivityHistory } from './activity-history.entity';
@@ -82,7 +84,9 @@ export class ApplicationService {
       throw new UnprocessableProblem(`Application is outside product ${product.code} limits.`, errors);
     }
 
-    await this.checkDocuments(product, dto.documentIds, actor, draftId);
+    // Documents are optional: omitted or empty is fine, and a missing document never rejects the application.
+    const documentIds = dto.documentIds ?? [];
+    await this.checkDocuments(documentIds, actor, draftId);
 
     const id = await this.ds.transaction(async (m) => {
       if (draftId) {
@@ -103,15 +107,17 @@ export class ApplicationService {
           ...(opts?.at ? { createdAt: opts.at } : {}),
         }),
       );
-      // The affected-row check guards a race: a document attached by another submission since the check above.
-      const attached = await m
-        .createQueryBuilder()
-        .update(DocumentFile)
-        .set({ applicationId: saved.id, draftId: null })
-        .where('id IN (:...ids) AND application_id IS NULL', { ids: dto.documentIds })
-        .execute();
-      if (attached.affected !== dto.documentIds.length) {
-        throw new UnprocessableProblem('One or more documents are already attached to another application.');
+      if (documentIds.length) {
+        // The affected-row check guards a race: a document attached by another submission since the check above.
+        const attached = await m
+          .createQueryBuilder()
+          .update(DocumentFile)
+          .set({ applicationId: saved.id, draftId: null })
+          .where('id IN (:...ids) AND application_id IS NULL', { ids: documentIds })
+          .execute();
+        if (attached.affected !== documentIds.length) {
+          throw new UnprocessableProblem('One or more documents are already attached to another application.');
+        }
       }
       await recordHistory(m, saved.id, null, ApplicationStatus.SUBMITTED, actor, 'Application submitted', opts);
       return saved.id;
@@ -123,12 +129,13 @@ export class ApplicationService {
     } catch (e) {
       this.logger.error(`Automated decision failed for application ${id}: ${(e as Error).message}`);
     }
-    const { application, decision } = await this.get(id);
+    const { application, decision } = await this.get(id, actor);
     return { ...application, decision };
   }
 
-  /** Every document must exist, be unattached and be the actor's; together they must cover the product's required types. */
-  private async checkDocuments(product: Product, documentIds: string[], actor: AuthUser, draftId?: string): Promise<void> {
+  /** Every document given must exist, be unattached and be the actor's. Coverage of the product's listed types is not checked: documents are optional. */
+  private async checkDocuments(documentIds: string[], actor: AuthUser, draftId?: string): Promise<void> {
+    if (!documentIds.length) return;
     const docs = await this.ds.getRepository(DocumentFile).findBy({ id: In(documentIds) });
     const byId = new Map(docs.map((d) => [d.id, d]));
     const errors: string[] = [];
@@ -137,10 +144,6 @@ export class ApplicationService {
       if (!d) errors.push(`Document ${docId} was not found.`);
       else if (d.applicationId || (d.draftId && d.draftId !== draftId)) errors.push(`Document ${docId} is already attached to an application.`);
       else if (d.uploadedById !== actor.id) errors.push(`Document ${docId} was uploaded by another user.`);
-    }
-    const covered = new Set(docs.map((d) => d.type));
-    for (const req of product.requiredDocuments ?? []) {
-      if (!covered.has(req.type)) errors.push(`Missing required document: ${req.label}`);
     }
     if (errors.length) throw new UnprocessableProblem('The application documents are not acceptable.', errors);
   }
@@ -288,7 +291,8 @@ export class ApplicationService {
     );
   }
 
-  async get(id: string) {
+  /** Full case view; `viewer` is the signed-in user, for the viewer-relative booking checklist. */
+  async get(id: string, viewer: AuthUser) {
     const app = await this.ds.getRepository(Application).findOne({
       where: { id },
       relations: { applicant: true, product: true },
@@ -316,8 +320,37 @@ export class ApplicationService {
       order: { uploadedAt: 'ASC', id: 'ASC' },
     });
     const labels = new Map((app.product!.requiredDocuments ?? []).map((r) => [r.type, r.label]));
+    const terms = approvedTerms(app, decision);
+    const preparer = booking ? await this.ds.getRepository(Staff).findOneBy({ id: booking.preparedBy }) : null;
+    const checklist = bookingChecklist({
+      status: app.status,
+      // Once a request is prepared the case leaves APPROVED; its frozen terms are the approved terms.
+      approvedTerms: terms ?? (booking ? { amount: booking.amountCentavos, tenorMonths: booking.tenorMonths, grade: booking.grade as Grade } : null),
+      decision,
+      requiredDocuments: app.product!.requiredDocuments ?? [],
+      documents: docs,
+      bookingRequest: booking && { status: booking.status, preparedBy: booking.preparedBy, preparedByName: preparer?.name ?? null },
+      viewerId: viewer.id,
+    });
+    const requests = await this.ds.getRepository(InformationRequest).find({ where: { applicationId: id }, order: { requestedAt: 'ASC', id: 'ASC' } });
+    const openRequest = requests.find((r) => r.status === 'OPEN') ?? null;
+    const peopleIds = [app.assignedOfficerId, openRequest?.requestedBy].filter((x): x is string => !!x);
+    const people = peopleIds.length ? await this.ds.getRepository(Staff).findBy({ id: In(peopleIds) }) : [];
+    const personName = (staffId: string) => people.find((p) => p.id === staffId)?.name ?? null;
     return {
       application: toView(app),
+      bookingChecklist: checklist,
+      /** Informational: the officer the case was last reassigned to, or null. It never restricts who can act. */
+      assignedOfficer: app.assignedOfficerId ? { id: app.assignedOfficerId, name: personName(app.assignedOfficerId) } : null,
+      openInformationRequest: openRequest && {
+        id: openRequest.id,
+        items: openRequest.items,
+        message: openRequest.message,
+        requestedBy: { id: openRequest.requestedBy, name: personName(openRequest.requestedBy) },
+        requestedAt: openRequest.requestedAt,
+      },
+      /** Every request ever sent, oldest first. Display only: COMPLIED means the officer marked it so; nothing was checked. */
+      informationRequests: requests.map((r) => ({ id: r.id, items: r.items, message: r.message, status: r.status, requestedAt: r.requestedAt, closedAt: r.closedAt })),
       documents: docs.map((d) => ({
         id: d.id,
         type: d.type,
@@ -328,7 +361,7 @@ export class ApplicationService {
         uploadedBy: { id: d.uploadedById, name: d.uploadedBy?.name ?? null },
         uploadedAt: d.uploadedAt,
       })),
-      approvedTerms: approvedTerms(app, decision),
+      approvedTerms: terms,
       reviewActions: actions.map((a) => ({ ...a, actorName: names.get(a.actorId) ?? null })),
       applicant: app.applicant!,
       product: app.product!,

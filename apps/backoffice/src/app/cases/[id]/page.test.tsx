@@ -10,9 +10,11 @@ vi.mock('@/lib/api', () => ({
   getCaseSla: async () => state.sla,
   getMe: async () => ({ id: 'u1', name: 'Test User', role: state.role }),
   getSimulatorModes: async () => ({ coreBanking: 'NORMAL', disbursement: 'NORMAL' }),
+  getLoanOfficers: async () => [{ id: 'o1', name: 'Paolo Tan' }, { id: 'o2', name: 'Joel Reyes' }],
 }));
 vi.mock('@/app/actions', () => ({
   recommend: vi.fn(), takeApproverAction: vi.fn(), prepareBooking: vi.fn(), checkBooking: vi.fn(), setSimulatorMode: vi.fn(),
+  sendInformationRequest: vi.fn(), completeInformationRequest: vi.fn(), withdrawApplication: vi.fn(), reassignApplication: vi.fn(),
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => '/cases/x' }));
 vi.mock('next/link', () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
@@ -54,7 +56,9 @@ function detail(over: { name: string; status: string; amount: number; tenor: num
     },
     applicant: { id: 'p', fullName: over.name, dateOfBirth: '1990-01-01' },
     product: { id: 'pr', code: 'PL', name: 'Personal loan', minAmountCentavos: 2000000, maxAmountCentavos: 50000000, minTenorMonths: 6, maxTenorMonths: 36, autoApproveLimitCentavos: 30000000, configVersion: 'v6', requiredDocuments: [] },
+    bookingChecklist: { items: [], readyToPrepare: true },
     decision: over.decision, approvedTerms: null, reviewActions: [], bookingRequest: null, loanAccount: null, schedule: [], disbursement: null, history: over.history, documents: over.documents ?? [],
+    assignedOfficer: null, openInformationRequest: null,
   };
 }
 
@@ -100,6 +104,23 @@ const outage = () => detail({
   }),
   history: [hist('Application submitted', null, 'SUBMITTED', 1), hist('Automated decision: REFER', 'SUBMITTED', 'REFERRED', 2)],
 });
+/** Joel after the officer sent a request for "Proof of income" (no message). */
+const infoRequested = () => {
+  const d = joel();
+  d.application.status = 'INFO_REQUESTED';
+  d.history = [...d.history, hist('Information requested', 'REFERRED', 'INFO_REQUESTED', 3)];
+  d.openInformationRequest = {
+    id: 'ir1', items: [{ label: 'Proof of income' }], message: null, requestedBy: { id: 'o1', name: 'Paolo Tan' }, requestedAt: '2026-11-23T03:00:00.000Z',
+  };
+  return d;
+};
+/** Joel after the officer withdrew the application. */
+const withdrawn = () => {
+  const d = joel();
+  d.application.status = 'WITHDRAWN';
+  d.history = [...d.history, hist('Application withdrawn', 'REFERRED', 'WITHDRAWN', 3)];
+  return d;
+};
 const submitted = () => detail({
   name: 'New Applicant', status: 'SUBMITTED', amount: 10000000, tenor: 12, decision: null, history: [hist('Application submitted', null, 'SUBMITTED', 1)],
 });
@@ -249,6 +270,60 @@ describe('case page: next action by role', () => {
     const html = await render(joel(), 'APPROVER');
     expect(html).toContain('No action for your role at this stage.');
     expect(html).toMatch(/A loan officer acts next/);
+  });
+
+  it('Officer on a referred case: Request information and Recommend decision, with Withdraw and Reassign in the footer', async () => {
+    const html = await render(joel(), 'LOAN_OFFICER');
+    expect(html).toContain('Request information');
+    expect(html).toContain('Recommend decision');
+    expect(html).toContain('data-slot="card-footer"');
+    expect(html).toContain('>Withdraw<');
+    expect(html).toContain('>Reassign<');
+    expect(html).toContain('Not assigned to an officer yet');
+    expect(html).not.toContain('Borrower has complied');
+  });
+
+  it('Sent callout and compliance trigger: items, then Borrower has complied, with the footer', async () => {
+    const html = await render(infoRequested(), 'LOAN_OFFICER');
+    expect(html).toContain('Information request sent');
+    expect(html).toContain('Proof of income');
+    expect(html).toContain('by Paolo Tan');
+    expect(html.indexOf('Information request sent')).toBeLessThan(html.indexOf('Borrower has complied'));
+    expect(html).toContain('>Withdraw<');
+    expect(html).toContain('>Reassign<');
+    // The recommendation actions are not offered while the case waits on the borrower.
+    expect(html).not.toContain('Recommend decision');
+    expect(html).not.toContain('No action for your role');
+  });
+
+  it('shows the assigned officer in the footer', async () => {
+    const d = joel();
+    d.assignedOfficer = { id: 'o2', name: 'Joel Reyes' };
+    const html = await render(d, 'LOAN_OFFICER');
+    expect(html).toMatch(/Assigned to <span[^>]*>Joel Reyes<\/span>/);
+  });
+
+  it.each(['APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'] as Role[])('Other roles see no officer footer on an info-requested case (%s)', async (role) => {
+    const html = await render(infoRequested(), role);
+    expect(html).toContain('No action for your role at this stage.');
+    expect(html).toMatch(/A loan officer acts next/);
+    for (const text of ['Borrower has complied', '>Withdraw<', '>Reassign<', 'Information request sent']) expect(html).not.toContain(text);
+    expect(html).not.toContain('data-slot="card-footer"');
+  });
+
+  it('Withdrawn: the card says the case is closed, with no controls and the stage tracker stops after Review', async () => {
+    const html = await render(withdrawn(), 'LOAN_OFFICER');
+    expect(html).toContain('This case is closed.');
+    for (const text of ['Borrower has complied', '>Withdraw<', '>Reassign<', 'Recommend decision']) expect(html).not.toContain(text);
+    expect(stageState(html, 'Review')).toBe('done');
+    expect(stageState(html, 'Withdrawn')).toBe('stop');
+    expect(html).toContain('Withdrawn');
+  });
+
+  it('an info-requested case stays in the Review stage and shows its status label', async () => {
+    const html = await render(infoRequested(), 'LOAN_OFFICER');
+    expect(stageState(html, 'Review')).toBe('current');
+    expect(html).toContain('Info requested');
   });
 });
 

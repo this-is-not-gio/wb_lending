@@ -76,7 +76,7 @@ export class ReviewService {
       await transition(m, app, ApplicationStatus.PENDING_APPROVAL, actor, `Recommended: ${dto.action}`);
       return saved;
     });
-    return { ...(await this.applications.get(id)), recommendation };
+    return { ...(await this.applications.get(id, actor)), recommendation };
   }
 
   /** Approver action on a PENDING_APPROVAL case (design D1, D2, D5, D5b, D6). */
@@ -139,7 +139,7 @@ export class ReviewService {
       app.approvedGrade = grade;
       await transition(m, app, ApplicationStatus.APPROVED, actor, 'Approved');
     });
-    return this.applications.get(id);
+    return this.applications.get(id, actor);
   }
 
   private async lock(m: EntityManager, id: string): Promise<Application> {

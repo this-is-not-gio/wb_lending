@@ -34,7 +34,7 @@ afterEach(() => {
   pathname = '/cases';
 });
 
-function renderSidebar(role: 'LOAN_OFFICER' | 'APPROVER') {
+function renderSidebar(role: 'LOAN_OFFICER' | 'APPROVER' | 'LOAN_OPS' | 'LOAN_OPS_SUPERVISOR') {
   return render(
     <SidebarProvider>
       <AppSidebar name="Paolo Tan" role={role} />
@@ -72,6 +72,28 @@ describe('AppSidebar', () => {
     renderSidebar('LOAN_OFFICER');
     expect(screen.getByRole('link', { name: 'New application' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('link', { name: 'Work queues' }).getAttribute('aria-current')).toBeNull();
+  });
+
+  it.each(['LOAN_OPS', 'LOAN_OPS_SUPERVISOR'] as const)('shows %s the Closing and booking group with its three entries', (role) => {
+    renderSidebar(role);
+    expect(screen.getByText('Closing and booking')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Booking' }).getAttribute('href')).toBe('/booking');
+    expect(screen.getByRole('link', { name: 'Booking exceptions' }).getAttribute('href')).toBe('/booking/exceptions');
+    expect(screen.getByRole('link', { name: 'Disbursements' }).getAttribute('href')).toBe('/disbursements');
+  });
+
+  it.each(['LOAN_OFFICER', 'APPROVER'] as const)('hides the Closing and booking group from %s', (role) => {
+    renderSidebar(role);
+    expect(screen.queryByText('Closing and booking')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Booking' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Disbursements' })).toBeNull();
+  });
+
+  it('marks only Booking exceptions active on /booking/exceptions', () => {
+    pathname = '/booking/exceptions';
+    renderSidebar('LOAN_OPS');
+    expect(screen.getByRole('link', { name: 'Booking exceptions' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('link', { name: 'Booking' }).getAttribute('aria-current')).toBeNull();
   });
 
   it('submits the Switch role form wired to signOut', async () => {

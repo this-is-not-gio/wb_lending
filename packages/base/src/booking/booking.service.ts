@@ -6,10 +6,14 @@ import { AuthUser, ProblemException, UnprocessableProblem } from '@wb-lending/co
 import { Application, ApplicationStatus } from '../application/application.entity';
 import { ApplicationService, approvedTerms } from '../application/application.service';
 import { recordHistory, transition } from '../application/transition';
+import { Product } from '../catalog/product.entity';
+import { DocumentFile } from '../documents/document.entity';
 import { DecisionRecord } from '../decisioning/decision-record.entity';
 import { assertMakerChecker, MakerCheckerError } from '../review/authority/authority';
 import { DisbursementRecord, BookingRequest, InstallmentRow, LoanAccount } from './booking.entities';
 import { CheckBookingDto } from './booking.dto';
+import { bookingChecklist } from './booking-checklist';
+import { BookingWorkspace, loadBookingWorkspace } from './booking-workspace';
 import { addMonths, buildSchedule, price, type PricingGrade } from './schedule/pricing';
 import { callWithTimeout, CORE_BANKING, DISBURSEMENT } from './simulators/simulators';
 
@@ -43,6 +47,22 @@ export class BookingService {
       if (open) throw new ConflictException('This case already has an open booking request.');
       const decision = await m.findOneBy(DecisionRecord, { applicationId: id });
       const terms = approvedTerms(app, decision);
+      // The backend enforces the preparer-side checklist; the UI only mirrors it (design D2).
+      const product = await m.findOneByOrFail(Product, { id: app.productId });
+      const documents = await m.find(DocumentFile, { where: { applicationId: id } });
+      const checklist = bookingChecklist({
+        status: app.status,
+        approvedTerms: terms,
+        decision,
+        requiredDocuments: product.requiredDocuments ?? [],
+        documents,
+        bookingRequest: null,
+        viewerId: actor.id,
+      });
+      if (!checklist.readyToPrepare) {
+        const failed = checklist.items.filter((i) => !i.passed).map((i) => `${i.label}: ${i.detail}`);
+        throw new UnprocessableProblem('Booking checklist incomplete.', failed);
+      }
       if (!terms) throw new UnprocessableProblem('This case has no approved terms to book.');
       const p = price(terms.amount, terms.tenorMonths, terms.grade);
       await m.save(
@@ -66,7 +86,12 @@ export class BookingService {
       );
       await transition(m, app, ApplicationStatus.PENDING_CHECKER, actor, 'Booking prepared');
     });
-    return this.applications.get(id);
+    return this.applications.get(id, actor);
+  }
+
+  /** Lists for the booking, exceptions and disbursements screens, with counts and reconciliation (design D4). */
+  workspace(): Promise<BookingWorkspace> {
+    return loadBookingWorkspace(this.ds, manilaToday());
   }
 
   /** Supervisor (checker) confirms or rejects a pending booking (design D1, D3, D5). */
@@ -88,7 +113,7 @@ export class BookingService {
       await m.save(BookingRequest, req);
       await transition(m, app, ApplicationStatus.APPROVED, actor, 'Booking rejected');
     });
-    return this.applications.get(id);
+    return this.applications.get(id, actor);
   }
 
   private async confirm(id: string, actor: AuthUser) {
@@ -197,7 +222,7 @@ export class BookingService {
       await this.ds.getRepository(BookingRequest).update({ id: req.id }, { attemptStartedAt: null });
       throw e;
     }
-    return this.applications.get(id);
+    return this.applications.get(id, actor);
   }
 
   private unavailable(e: unknown, reason: string): unknown {

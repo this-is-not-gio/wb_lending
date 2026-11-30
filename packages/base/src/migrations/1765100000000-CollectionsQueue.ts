@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class CollectionsQueue1765000000000 implements MigrationInterface {
-  name = 'CollectionsQueue1765000000000';
+export class CollectionsQueue1765100000000 implements MigrationInterface {
+  name = 'CollectionsQueue1765100000000';
 
   async up(q: QueryRunner): Promise<void> {
     await q.query(`ALTER TABLE installment ADD COLUMN paid_centavos bigint NOT NULL DEFAULT 0 CHECK (paid_centavos >= 0)`);

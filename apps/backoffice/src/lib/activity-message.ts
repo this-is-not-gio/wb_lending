@@ -22,12 +22,20 @@ const EXACT: Record<string, string> = {
   'Booking prepared': 'prepared the loan booking for checking',
   'Booking rejected': 'rejected the booking and sent it back',
   'Loan booked and disbursed': 'confirmed the booking and released the funds',
+  'Information requested': 'requested information from the borrower',
+  'Borrower marked as complied': 'recorded that the borrower complied',
+  'Application withdrawn': 'withdrew the application',
 };
 
 /** Plain-English sentence for an activity entry, completing "<actor> …". Unknown actions fall back to the stored text. */
 export function activityMessage(action: string): string {
   const exact = EXACT[action];
   if (exact) return exact;
+  // "Application withdrawn: <note>": the optional note follows the first colon and may itself contain one.
+  const withdrawn = /^Application withdrawn: (.+)$/s.exec(action);
+  if (withdrawn) return `withdrew the application: ${withdrawn[1]}`;
+  const reassigned = /^Reassigned from (.+) to (.+)$/.exec(action);
+  if (reassigned) return `reassigned the case from ${reassigned[1]} to ${reassigned[2]}`;
   const [prefix, value] = action.split(': ');
   if (value && prefix === 'Recommended') return RECOMMENDED[value] ?? `recommended ${value.toLowerCase().replace(/_/g, ' ')}`;
   if (value && prefix === 'Automated decision') return OUTCOME[value] ?? `made an automated decision: ${value.toLowerCase()}`;

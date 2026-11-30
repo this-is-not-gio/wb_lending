@@ -222,10 +222,85 @@ export interface DisbursementView {
   createdAt: string;
 }
 
+export interface ChecklistItem {
+  code: 'APPROVED_TERMS' | 'DECISION_RECORD' | 'REQUIRED_DOCUMENTS' | 'DIFFERENT_CHECKER';
+  label: string;
+  passed: boolean;
+  detail: string;
+}
+
+/** Pre-booking checklist computed by the API for the signed-in viewer (GET /applications/:id). */
+export interface BookingChecklist {
+  items: ChecklistItem[];
+  readyToPrepare: boolean;
+}
+
+/** A row of GET /booking/workspace. Amounts are integer centavos. */
+export interface WorkspaceRow {
+  applicationId: string;
+  reference: string;
+  applicantName: string;
+  productCode: string;
+  amount: number;
+  tenorMonths: number;
+  grade: string | null;
+  enteredStageAt: string;
+  booking: { preparedBy: { id: string; name: string }; createdAt: string; lastError: string | null; attemptStartedAt: string | null } | null;
+}
+
+export interface DisbursedRow {
+  applicationId: string;
+  reference: string;
+  applicantName: string;
+  accountNumber: string;
+  amount: number;
+  disbursementReference: string;
+  disbursedAt: string;
+}
+
+export interface BookingWorkspace {
+  counts: { readyToBook: number; waitingForChecker: number; exceptions: number; disbursedToday: number };
+  readyToBook: WorkspaceRow[];
+  waitingForChecker: WorkspaceRow[];
+  exceptions: WorkspaceRow[];
+  disbursed: DisbursedRow[];
+  reconciliation: { sentToCore: number; accountsConfirmed: number; openExceptions: number; duplicateAccounts: number };
+}
+
 export type SimulatorMode = 'NORMAL' | 'OUTAGE' | 'TIMEOUT';
+
+/** One thing the officer asked the borrower for. Every item is optional: there is no required flag. */
+export interface InformationRequestItem { label: string }
+
+/** The OPEN request on an INFO_REQUESTED case (GET /applications/:id). */
+export interface OpenInformationRequest {
+  id: string;
+  items: InformationRequestItem[];
+  message: string | null;
+  requestedBy: { id: string; name: string | null };
+  requestedAt: string;
+}
+
+/** Any request ever sent on the case; COMPLIED means the officer marked it so (nothing is checked). */
+export interface InformationRequestSummary {
+  id: string;
+  items: InformationRequestItem[];
+  message: string | null;
+  status: 'OPEN' | 'COMPLIED' | 'WITHDRAWN';
+  requestedAt: string;
+  closedAt: string | null;
+}
+
+/** A loan officer a case can be reassigned to (GET /staff?role=LOAN_OFFICER). */
+export interface OfficerOption { id: string; name: string }
 
 export interface ApplicationDetail {
   application: ApplicationView;
+  bookingChecklist: BookingChecklist;
+  /** Informational only (set by Reassign); null until first assigned. */
+  assignedOfficer: { id: string; name: string | null } | null;
+  openInformationRequest: OpenInformationRequest | null;
+  informationRequests?: InformationRequestSummary[];
   documents: DocumentView[];
   applicant: Applicant;
   product: Product;

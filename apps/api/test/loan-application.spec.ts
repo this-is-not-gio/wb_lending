@@ -33,8 +33,8 @@ describe('loan-application', () => {
   it('Applicants are listed', async () => {
     const res = await get('/applicants').expect(200);
     const names = res.body.map((a: { fullName: string }) => a.fullName);
-    expect(names).toEqual(expect.arrayContaining(['Maria Santos', 'Joel Reyes']));
-    expect(res.body).toHaveLength(6);
+    expect(names).toEqual(expect.arrayContaining(['Maria Santos', 'Joel Reyes', 'Teresa Lim', 'Noel Garcia']));
+    expect(res.body).toHaveLength(8);
     // Prefill fields only; never sanctions, default, bureau or verified income.
     expect(Object.keys(res.body[0]).sort()).toEqual(
       ['dateOfBirth', 'declaredMonthlyIncomeCentavos', 'employer', 'fullName', 'id', 'monthlyObligationsCentavos', 'yearsAsCustomer'],
@@ -104,6 +104,16 @@ describe('loan-application', () => {
     ['productId', '99999999-0000-4000-8000-000000000000'],
   ])('Unknown applicant or product (%s)', async (field, value) => {
     await rejected({ ...await valid(), [field]: value }, 422);
+  });
+
+  it('Documents are optional (required document missing)', async () => {
+    // Only the Government ID: the payslip the product lists is missing, and the application is still stored.
+    const [idDoc] = await uploadRequiredDocs(ctx, officer);
+    const res = await post({ ...validApplication(), documentIds: [idDoc] }).expect(201);
+    expect(res.body).toMatchObject({ status: 'APPROVED' });
+    expect(await applicationCount(ctx.ds)).toBe(1);
+    const view = (await get(`/applications/${res.body.id}`).expect(200)).body;
+    expect(view.documents).toHaveLength(1);
   });
 
   it('Data survives refresh (re-fetch and app restart)', async () => {

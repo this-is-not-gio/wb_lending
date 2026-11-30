@@ -8,6 +8,8 @@ import type { ApplicationSummary, Role, SlaState } from './types';
 export const QUEUE_ROLE: Record<string, Role> = {
   SUBMITTED: 'LOAN_OFFICER',
   REFERRED: 'LOAN_OFFICER',
+  // Waiting on the borrower: no SLA, but it stays in the loan officer's queue.
+  INFO_REQUESTED: 'LOAN_OFFICER',
   PENDING_APPROVAL: 'APPROVER',
   APPROVED: 'LOAN_OPS',
   PENDING_CHECKER: 'LOAN_OPS_SUPERVISOR',

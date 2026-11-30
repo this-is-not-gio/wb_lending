@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
 /** Shared card frame for the case page: title, optional right-side tag, body. Each card restyles on its own. */
@@ -9,6 +9,7 @@ export function CaseCard({
   children,
   className,
   flush = false,
+  footer,
 }: {
   title: string;
   tag?: ReactNode;
@@ -16,6 +17,8 @@ export function CaseCard({
   className?: string;
   /** Removes the body's horizontal padding so tables and lists run edge to edge. */
   flush?: boolean;
+  /** Optional row under the body, set off by a rule (e.g. secondary actions). */
+  footer?: ReactNode;
 }) {
   return (
     <Card className={cn('gap-4 py-5', className)}>
@@ -24,6 +27,7 @@ export function CaseCard({
         {tag && <CardAction className="text-xs leading-none text-muted-foreground">{tag}</CardAction>}
       </CardHeader>
       <CardContent className={cn(flush && 'px-0')}>{children}</CardContent>
+      {footer && <CardFooter className="flex-wrap justify-between gap-2 border-t border-border [.border-t]:pt-4">{footer}</CardFooter>}
     </Card>
   );
 }

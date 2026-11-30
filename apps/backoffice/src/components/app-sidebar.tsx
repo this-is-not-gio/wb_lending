@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { AlarmClock, FilePlus2, FolderOpen, LogOut } from 'lucide-react';
+import { AlarmClock, BookOpenCheck, FilePlus2, FolderOpen, LogOut, Send, TriangleAlert } from 'lucide-react';
 import { signOut } from '@/app/actions';
 import { Logo } from '@/components/brand/logo';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -13,6 +13,7 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -23,7 +24,25 @@ import { initials } from '@/lib/initials';
 import { isActive, navItems, type NavItem } from '@/lib/nav';
 import type { Role } from '@/lib/types';
 
-const ICONS: Record<NavItem['icon'], typeof FolderOpen> = { cases: FolderOpen, new: FilePlus2, collections: AlarmClock };
+const ICONS: Record<NavItem['icon'], typeof FolderOpen> = {
+  cases: FolderOpen,
+  new: FilePlus2,
+  book: BookOpenCheck,
+  alert: TriangleAlert,
+  send: Send,
+  collections: AlarmClock,
+};
+
+/** Items in nav order, split into sections: the unlabelled one first, then each named group. */
+function sections(items: NavItem[]): { label?: string; items: NavItem[] }[] {
+  const out: { label?: string; items: NavItem[] }[] = [];
+  for (const item of items) {
+    let section = out.find((x) => x.label === item.group);
+    if (!section) out.push((section = { label: item.group, items: [] }));
+    section.items.push(item);
+  }
+  return out;
+}
 
 export function AppSidebar({ name, role }: { name: string; role: Role }) {
   const pathname = usePathname();
@@ -35,10 +54,12 @@ export function AppSidebar({ name, role }: { name: string; role: Role }) {
         </Link>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup>
+        {sections(navItems(role)).map((section) => (
+        <SidebarGroup key={section.label ?? 'main'}>
+          {section.label && <SidebarGroupLabel className="text-white/45">{section.label}</SidebarGroupLabel>}
           <SidebarGroupContent>
             <SidebarMenu>
-              {navItems(role).map((item) => {
+              {section.items.map((item) => {
                 const Icon = ICONS[item.icon];
                 const active = isActive(item.href, pathname);
                 return (
@@ -59,6 +80,7 @@ export function AppSidebar({ name, role }: { name: string; role: Role }) {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+        ))}
       </SidebarContent>
       <SidebarFooter className="gap-3 border-t border-sidebar-border p-3">
         <div className="flex items-center gap-2.5 px-1.5 py-1" data-slot="sidebar-user">

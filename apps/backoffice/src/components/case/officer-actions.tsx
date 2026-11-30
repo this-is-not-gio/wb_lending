@@ -2,7 +2,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { FileText, MessageSquareMore, Send } from 'lucide-react';
-import { recommend } from '@/app/actions';
+import { recommend, sendInformationRequest } from '@/app/actions';
 import { Input, ProblemAlert, Textarea } from '@/components/legacy';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogLabel, DialogTitle } from '@/components/ui/dialog';
@@ -25,15 +25,18 @@ function suggestedAction(score: number | null): 'APPROVE' | 'DECLINE' | null {
   return null;
 }
 
-const INFO_ITEMS = ['Proof of income', 'Proof of billing / address', 'Valid ID', 'Bank statements', 'Other document'];
+/** Always offered after the case's own needed documents. */
+const OTHER_ITEM = 'Other document';
 
 /** Officer's buttons at the review step. Each opens a modal; the recommendation form inside is the former inline form, unchanged. */
-export function OfficerActions({ applicationId, grade, score, requested, creditMemo }: {
+export function OfficerActions({ applicationId, grade, score, requested, creditMemo, documentOptions = [] }: {
   applicationId: string;
   grade: string | null;
   score: number | null;
   requested: Requested;
   creditMemo: string;
+  /** Labels of the product's needed documents that are not on file yet: what the officer can ask for. */
+  documentOptions?: string[];
 }) {
   const [open, setOpen] = useState<Which>(null);
   const close = (o: boolean) => { if (!o) setOpen(null); };
@@ -57,7 +60,9 @@ export function OfficerActions({ applicationId, grade, score, requested, creditM
         </Tooltip>
       </div>
 
-      <Dialog open={open === 'info'} onOpenChange={close}><DialogContent><RequestInfoForm /></DialogContent></Dialog>
+      <Dialog open={open === 'info'} onOpenChange={close}>
+        <DialogContent><RequestInfoForm applicationId={applicationId} options={[...documentOptions, OTHER_ITEM]} onDone={() => setOpen(null)} /></DialogContent>
+      </Dialog>
       <Dialog open={open === 'recommend'} onOpenChange={close}>
         <DialogContent>
           <RecommendationForm applicationId={applicationId} grade={grade} score={score} requested={requested} onDone={() => setOpen(null)} />
@@ -68,11 +73,29 @@ export function OfficerActions({ applicationId, grade, score, requested, creditM
   );
 }
 
-function RequestInfoForm() {
+/** Sends a real request. Nothing is required of the officer except at least one item or a message; no item is marked required. */
+function RequestInfoForm({ applicationId, options, onDone }: { applicationId: string; options: string[]; onDone: () => void }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
   const [items, setItems] = useState<string[]>([]);
   const [message, setMessage] = useState('');
   const [allowUpload, setAllowUpload] = useState(true);
   const toggle = (item: string) => setItems((cur) => (cur.includes(item) ? cur.filter((i) => i !== item) : [...cur, item]));
+  // UX only: the API enforces "at least one item or a message".
+  const canSend = items.length > 0 || message.trim().length > 0;
+  const send = () =>
+    start(async () => {
+      setError(null);
+      const res = await sendInformationRequest(applicationId, {
+        items: items.map((label) => ({ label })),
+        message: message.trim() || undefined,
+      });
+      if (res.ok) {
+        onDone();
+        router.refresh();
+      } else setError(refusalMessage(res.problem));
+    });
   return (
     <>
       <DialogHeader icon={<MessageSquareMore />}>
@@ -80,9 +103,10 @@ function RequestInfoForm() {
         <DialogDescription>Ask the borrower for details, or for files to add to their application.</DialogDescription>
       </DialogHeader>
       <DialogBody>
+      {error && <ProblemAlert detail={error} />}
       <fieldset className="space-y-2">
-        <legend className="mb-1.5 text-xs font-semibold tracking-wide uppercase">What do you need?</legend>
-        {INFO_ITEMS.map((item) => (
+        <legend className="mb-1.5 text-xs font-semibold tracking-wide uppercase">What do you need? (optional)</legend>
+        {options.map((item) => (
           <label key={item} className="flex items-center gap-2 text-sm">
             <input type="checkbox" className="size-4 accent-primary" checked={items.includes(item)} onChange={() => toggle(item)} />
             {item}
@@ -90,7 +114,7 @@ function RequestInfoForm() {
         ))}
       </fieldset>
       <div>
-        <DialogLabel htmlFor="info-message">Message to the borrower</DialogLabel>
+        <DialogLabel htmlFor="info-message">Message to the borrower (optional)</DialogLabel>
         <Textarea id="info-message" rows={3} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Explain what is missing and why." />
       </div>
       <label className="flex items-center gap-2 text-sm">
@@ -99,8 +123,8 @@ function RequestInfoForm() {
       </label>
       </DialogBody>
       <DialogFooter>
-        <p className="mr-auto text-xs text-muted-foreground">Sending is not connected to the API yet, so nothing is sent.</p>
-        <Button type="button" disabled>Send request</Button>
+        <p className="mr-auto text-xs text-muted-foreground">Pick at least one item or write a message.</p>
+        <Button type="button" disabled={!canSend || pending} onClick={send}>{pending ? 'Sending…' : 'Send request'}</Button>
       </DialogFooter>
     </>
   );

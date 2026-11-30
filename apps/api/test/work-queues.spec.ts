@@ -87,6 +87,44 @@ describe('work-queues: queue fields in GET /applications', () => {
     expect(rina).toBeTruthy();
   });
 
+  it('Officer sees waiting cases: INFO_REQUESTED stays in the officer queue with no SLA clock', async () => {
+    const joel = await create(SEED.applicant.joel, 200_000, 36);
+    await ctx.http().post(`/applications/${joel.id}/information-requests`).set(auth(paolo)).send({ message: 'Please clarify' }).expect(201);
+    const row = (await list()).find((r) => r.id === joel.id)!;
+    expect(row.status).toBe('INFO_REQUESTED');
+    expect(row.owner).toBe('Loan officers');
+    expect(row.slaDueAt).toBeNull();
+    expect(row.slaMinutesLeft).toBeNull();
+    expect(row.slaState).toBeNull();
+    const filtered: Row[] = (await ctx.http().get('/applications?status=INFO_REQUESTED').set(auth(paolo)).expect(200)).body;
+    expect(filtered.map((r) => r.id)).toEqual([joel.id]);
+  });
+
+  it('Clock restarts when the borrower complies: stage entry moves to the return to REFERRED', async () => {
+    const joel = await create(SEED.applicant.joel, 200_000, 36);
+    await ctx.http().post(`/applications/${joel.id}/information-requests`).set(auth(paolo)).send({ message: 'Please clarify' }).expect(201);
+    await ctx.http().post(`/applications/${joel.id}/information-requests/current/complete`).set(auth(paolo)).send({}).expect(200);
+    const row = (await list()).find((r) => r.id === joel.id)!;
+    expect(row.status).toBe('REFERRED');
+    const [{ at }] = await ctx.ds.query(
+      `SELECT max(created_at) AS at FROM activity_history WHERE application_id = $1 AND from_status = 'INFO_REQUESTED' AND to_status = 'REFERRED'`,
+      [joel.id],
+    );
+    expect(new Date(row.stageEnteredAt).getTime()).toBe(new Date(at).getTime());
+    expect(Date.parse(row.slaDueAt!) - Date.parse(row.stageEnteredAt)).toBe(8 * 3_600_000);
+    expect(row.slaState).toBe('ON_TRACK');
+  });
+
+  it('Withdrawn is closed: no owner, due time or SLA state', async () => {
+    const joel = await create(SEED.applicant.joel, 200_000, 36);
+    await ctx.http().post(`/applications/${joel.id}/withdraw`).set(auth(paolo)).send({}).expect(200);
+    const row = (await list()).find((r) => r.id === joel.id)!;
+    expect(row.status).toBe('WITHDRAWN');
+    expect(row.owner).toBeNull();
+    expect(row.slaDueAt).toBeNull();
+    expect(row.slaState).toBeNull();
+  });
+
   it('Existing fields are still present on each row', async () => {
     await create(SEED.applicant.maria, 150_000, 24);
     const [row] = (await list()) as unknown as Record<string, unknown>[];
@@ -122,6 +160,9 @@ describe('work-queues: backdated demo seed', () => {
       'Liza Fernandez': 'DUE_SOON',
       'Maria Santos': 'ON_TRACK',
       'Carlos Mendoza': null,
+      // Waiting on the borrower for over a day, and withdrawn: neither has an SLA clock.
+      'Teresa Lim': null,
+      'Noel Garcia': null,
     });
     // Both the SUBMITTED and the decision history rows are backdated; none was updated afterwards.
     const ana = rows.find((r) => r.applicant.fullName === 'Ana Villanueva')!;
@@ -131,6 +172,22 @@ describe('work-queues: backdated demo seed', () => {
     );
     expect(hist).toHaveLength(2);
     for (const h of hist) expect(Date.now() - h.created_at.getTime()).toBeGreaterThan(8 * 3_600_000);
+
+    // The info-requested demo case waits with its request open, in the officer queue and with no SLA; the withdrawn one is closed.
+    const teresa = rows.find((r) => r.applicant.fullName === 'Teresa Lim')!;
+    expect(teresa).toMatchObject({ status: 'INFO_REQUESTED', owner: 'Loan officers', slaDueAt: null, slaMinutesLeft: null });
+    const [open] = await ctx.ds.query(`SELECT status, items, requested_by FROM information_request WHERE application_id = $1`, [teresa.id]);
+    expect(open).toMatchObject({ status: 'OPEN', requested_by: SEED.staff.paolo });
+    expect(open.items).toEqual([{ label: 'Payslip (latest month)' }, { label: 'Government ID' }]);
+    const noel = rows.find((r) => r.applicant.fullName === 'Noel Garcia')!;
+    expect(noel).toMatchObject({ status: 'WITHDRAWN', owner: null, slaDueAt: null });
+    // Both moves are in the activity history, backdated like the case.
+    const teresaHist: { to_status: string; created_at: Date }[] = await ctx.ds.query(
+      'SELECT to_status, created_at FROM activity_history WHERE application_id = $1 ORDER BY id',
+      [teresa.id],
+    );
+    expect(teresaHist.map((h) => h.to_status)).toEqual(['SUBMITTED', 'REFERRED', 'INFO_REQUESTED']);
+    expect(Date.now() - teresaHist[2].created_at.getTime()).toBeGreaterThan(25 * 3_600_000);
 
     // Idempotent: a second run adds nothing.
     const count = await applicationCount(ctx.ds);

@@ -1,5 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { previewMonthlyPayment, refusalMessage } from './review';
+import { previewMonthlyPayment, refusalMessage, replacedTerms } from './review';
+import type { ReviewAction } from './types';
+
+describe('replacedTerms', () => {
+  const act = (over: Partial<ReviewAction>): ReviewAction => ({
+    id: 1, kind: 'RECOMMENDATION', action: 'APPROVE', actorId: 'o', actorName: 'Paolo Tan', reasonCode: null, note: null,
+    amountCentavos: null, tenorMonths: null, createdAt: '2026-11-30T01:00:00.000Z', ...over,
+  });
+  const counter = act({ action: 'COUNTER_OFFER', amountCentavos: 12_000_000, tenorMonths: 36 });
+
+  it('is the latest counter-offer while it awaits approval', () => {
+    expect(replacedTerms([counter], null)).toEqual({ amount: 12_000_000, tenorMonths: 36 });
+  });
+  it('is the approved terms once approved', () => {
+    expect(replacedTerms([counter], { amount: 12_000_000, tenorMonths: 36, grade: 'C', monthlyPaymentCentavos: 525_333 })).toEqual({ amount: 12_000_000, tenorMonths: 36 });
+  });
+  it('is null when the latest action is not a counter-offer, or there are no actions', () => {
+    expect(replacedTerms([], null)).toBeNull();
+    expect(replacedTerms([counter, act({ id: 2, kind: 'APPROVAL', action: 'RETURN' })], null)).toBeNull();
+    expect(replacedTerms([act({})], null)).toBeNull();
+  });
+});
 
 describe('previewMonthlyPayment', () => {
   it('matches the API price() for the F2 counter-offer (₱120,000 over 36 months, grade C)', () => {

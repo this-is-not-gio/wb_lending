@@ -13,6 +13,15 @@ describe('activityMessage', () => {
     expect(activityMessage('Booking prepared')).toBe('prepared the loan booking for checking');
     expect(activityMessage('Loan booked and disbursed')).toBe('confirmed the booking and released the funds');
   });
+  it('words the information request actions', () => {
+    expect(activityMessage('Information requested')).toBe('requested information from the borrower');
+    expect(activityMessage('Borrower marked as complied')).toBe('recorded that the borrower complied');
+    expect(activityMessage('Application withdrawn')).toBe('withdrew the application');
+    expect(activityMessage('Application withdrawn: Borrower chose: another lender')).toBe(
+      'withdrew the application: Borrower chose: another lender',
+    );
+    expect(activityMessage('Reassigned from unassigned to Paolo Tan')).toBe('reassigned the case from unassigned to Paolo Tan');
+  });
   it('falls back to the stored text for an unknown action', () => {
     expect(activityMessage('SOMETHING_NEW')).toBe('something new');
   });

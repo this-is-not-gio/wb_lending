@@ -1,4 +1,4 @@
-import { getApplication, getCaseSla, getMe, getSimulatorModes } from '@/lib/api';
+import { getApplication, getCaseSla, getLoanOfficers, getMe, getSimulatorModes } from '@/lib/api';
 import { buildCreditMemo } from '@/lib/credit-memo';
 import { ActivityCard } from '@/components/case/activity-card';
 import { BureauCard } from '@/components/case/bureau-card';
@@ -14,16 +14,20 @@ import { RelationshipCard } from '@/components/case/relationship-card';
 import { ReviewHistoryCard } from '@/components/case/review-history-card';
 import { RuleResultsCard } from '@/components/case/rule-results-card';
 import { StageTracker } from '@/components/case/stage-tracker';
+import { replacedTerms } from '@/lib/review';
 import { BreadcrumbTail } from '@/components/site-header/breadcrumbs';
 
 export default async function CaseDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [{ application: a, documents, applicant, product, history, decision, reviewActions, approvedTerms, bookingRequest, loanAccount, schedule, disbursement }, me, simulators] = await Promise.all([
+  const [{ application: a, bookingChecklist, documents, applicant, product, history, decision, reviewActions, approvedTerms, bookingRequest, loanAccount, schedule, disbursement, openInformationRequest, informationRequests, assignedOfficer }, me, simulators] = await Promise.all([
     getApplication(id),
     getMe(),
     getSimulatorModes(),
   ]);
   const sla = await getCaseSla(a.id, a.reference);
+  // Only a loan officer on a case that can still be reassigned needs the picker (the API refuses everyone else).
+  const officers =
+    me.role === 'LOAN_OFFICER' && (a.status === 'REFERRED' || a.status === 'INFO_REQUESTED') ? await getLoanOfficers() : [];
 
   return (
     <div className="space-y-5">
@@ -45,7 +49,7 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
           <LoanAccountCard bookingRequest={bookingRequest} loanAccount={loanAccount} schedule={schedule} disbursement={disbursement} />
         </div>
         <div className="min-w-0 space-y-5">
-          <LoanRequestCard amount={a.amount} tenorMonths={a.tenorMonths} grade={decision?.grade ?? null} />
+          <LoanRequestCard amount={a.amount} tenorMonths={a.tenorMonths} grade={decision?.grade ?? null} replacement={replacedTerms(reviewActions, approvedTerms)} />
           <NextActionCard
             applicationId={a.id}
             role={me.role}
@@ -54,10 +58,17 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
             score={decision?.score ?? null}
             requested={{ amount: a.amount, tenorMonths: a.tenorMonths }}
             bookingRequest={bookingRequest}
+            bookingChecklist={bookingChecklist}
             simulators={simulators}
             creditMemo={buildCreditMemo({ application: a, applicant, decision })}
+            openInformationRequest={openInformationRequest}
+            assignedOfficer={assignedOfficer}
+            officers={officers}
+            latestReview={reviewActions[reviewActions.length - 1] ?? null}
+            approvedTerms={approvedTerms}
+            documentOptions={product.requiredDocuments.filter((r) => !documents.some((d) => d.type === r.type)).map((r) => r.label)}
           />
-          <DocumentsCard documents={documents} />
+          <DocumentsCard documents={documents} suggested={product.requiredDocuments} requests={informationRequests} />
           <ActivityCard history={history} />
         </div>
       </div>

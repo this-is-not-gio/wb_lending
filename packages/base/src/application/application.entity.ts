@@ -12,6 +12,10 @@ export enum ApplicationStatus {
   DECLINED = 'DECLINED',
   PENDING_CHECKER = 'PENDING_CHECKER',
   DISBURSED = 'DISBURSED',
+  /** Waiting on the borrower after an information request; no SLA, still in the loan officer queue. */
+  INFO_REQUESTED = 'INFO_REQUESTED',
+  /** Terminal: the officer ended the application before approval. */
+  WITHDRAWN = 'WITHDRAWN',
 }
 
 @Entity('application')
@@ -61,6 +65,10 @@ export class Application {
 
   @Column({ name: 'created_by_id', type: 'uuid' })
   createdById: string;
+
+  /** Informational only (set by Reassign): it never locks the case to this officer. Null until first assigned. */
+  @Column({ name: 'assigned_officer_id', type: 'uuid', nullable: true })
+  assignedOfficerId: string | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;

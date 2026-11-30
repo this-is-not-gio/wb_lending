@@ -16,15 +16,21 @@ import { DocumentFile } from './documents/document.entity';
 import { ApplicantEmployer1764800000000 } from './migrations/1764800000000-ApplicantEmployer';
 import { ApplicationDrafts1764900000000 } from './migrations/1764900000000-ApplicationDrafts';
 import { ApplicationDraft } from './application/draft.entity';
-import { CollectionsQueue1765000000000 } from './migrations/1765000000000-CollectionsQueue';
+import { InformationRequest1765000000000 } from './migrations/1765000000000-InformationRequest';
+import { CollectionsQueue1765100000000 } from './migrations/1765100000000-CollectionsQueue';
+import { InformationRequest } from './information-request/information-request.entity';
 import { CollectionActivity } from './collections/collection-activity.entity';
 
-export { DocumentFile, ApplicationDraft };
+export { DocumentFile, ApplicationDraft, InformationRequest };
+export * from './information-request/information-request.entity';
+export * from './information-request/information-request.service';
 export * from './documents/document-type';
 export { Staff, Product, Applicant, Application, ActivityHistory, DecisionRecord, ReviewAction };
 export { BookingRequest, LoanAccount, InstallmentRow, DisbursementRecord, IdempotencyRecord };
 export * from './booking/simulators/simulators';
 export * from './booking/booking.service';
+export * from './booking/booking-checklist';
+export * from './booking/booking-workspace';
 export * from './booking/idempotency.service';
 export * from './booking/schedule/pricing';
 export * from './review/review.service';
@@ -53,8 +59,8 @@ export * from './collections/collections.service';
 
 /** Later changes append their entities and migrations here. */
 export const ENTITIES = [Staff, Product, Applicant, Application, ActivityHistory, DecisionRecord, ReviewAction,
-  BookingRequest, LoanAccount, InstallmentRow, DisbursementRecord, IdempotencyRecord, DocumentFile, ApplicationDraft,
+  BookingRequest, LoanAccount, InstallmentRow, DisbursementRecord, IdempotencyRecord, DocumentFile, ApplicationDraft, InformationRequest,
   CollectionActivity];
 export const MIGRATIONS = [Foundation1764300000000, Decisioning1764400000000, ReviewApproval1764500000000, Booking1764600000000,
-  ApplicationDocuments1764700000000, ApplicantEmployer1764800000000, ApplicationDrafts1764900000000,
-  CollectionsQueue1765000000000];
+  ApplicationDocuments1764700000000, ApplicantEmployer1764800000000, ApplicationDrafts1764900000000, InformationRequest1765000000000,
+  CollectionsQueue1765100000000];

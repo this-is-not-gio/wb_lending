@@ -2,7 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { API_URL, SESSION_COOKIE } from './config';
-import type { Applicant, ApplicantOption, ApplicationDetail, ApplicationSummary, ApplicationView, CollectionAccountView, CollectionContact, CollectionsQueueRow, CollectionsSummary, ContactChannel, DraftDetail, DraftSummary, ProblemDetails, Product, SimulatorMode, User } from './types';
+import type { Applicant, ApplicantOption, ApplicationDetail, BookingWorkspace, ApplicationSummary, ApplicationView, CollectionAccountView, CollectionContact, CollectionsQueueRow, CollectionsSummary, ContactChannel, DraftDetail, DraftSummary, OfficerOption, ProblemDetails, Product, SimulatorMode, User } from './types';
 
 export class ApiError extends Error {
   constructor(public problem: ProblemDetails) {
@@ -97,6 +97,25 @@ export async function getApplication(id: string): Promise<ApplicationDetail> {
   } catch (e) {
     if (e instanceof ApiError && (e.problem.status === 404 || e.problem.status === 400)) notFound();
     throw e;
+  }
+}
+
+/** The booking workspace, or null when the API refuses this role (403): the screens show a notice instead of crashing. */
+export async function getBookingWorkspace(): Promise<BookingWorkspace | null> {
+  try {
+    return await apiFetch<BookingWorkspace>('/booking/workspace');
+  } catch (e) {
+    if (e instanceof ApiError && e.problem.status === 403) return null;
+    throw e;
+  }
+}
+
+/** Loan officers for the Reassign picker. Loan-officer-only on the API; any failure means an empty picker, never a broken page. */
+export async function getLoanOfficers(): Promise<OfficerOption[]> {
+  try {
+    return await apiFetch<OfficerOption[]>('/staff?role=LOAN_OFFICER');
+  } catch {
+    return [];
   }
 }
 
