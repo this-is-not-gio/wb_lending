@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { BadRequestException, Body, Controller, Get, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { InjectDataSource } from '@nestjs/typeorm';
@@ -7,6 +6,7 @@ import { Role, Roles } from '@wb-lending/core';
 import { CreateApplicantDto } from './applicant.dto';
 import { Applicant } from './applicant.entity';
 import { Product } from './product.entity';
+import { walkInApplicant } from './walk-in';
 
 @ApiTags('catalog')
 @ApiBearerAuth()
@@ -47,23 +47,7 @@ export class CatalogController {
     if (!name) throw new BadRequestException('fullName must not be blank');
     if (new Date(dto.dateOfBirth).getTime() > Date.now()) throw new BadRequestException('dateOfBirth must be in the past');
     const repo = this.ds.getRepository(Applicant);
-    const saved = await repo.save(
-      repo.create({
-        id: randomUUID(),
-        fullName: name,
-        dateOfBirth: dto.dateOfBirth.slice(0, 10),
-        employer: dto.employer?.trim() || null,
-        declaredMonthlyIncomeCentavos: dto.declaredMonthlyIncome,
-        verifiedMonthlyIncomeCentavos: dto.declaredMonthlyIncome,
-        monthlyObligationsCentavos: dto.monthlyObligations,
-        yearsAsCustomer: 0,
-        sanctionsMatch: false,
-        existingDefault: false,
-        bureauFile: 'NONE',
-        stableInflow: false,
-        recentMissedPayment: false,
-      }),
-    );
+    const saved = await repo.save(repo.create(walkInApplicant({ ...dto, fullName: name })));
     return {
       id: saved.id,
       fullName: saved.fullName,

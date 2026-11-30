@@ -20,6 +20,10 @@ import { Application, ApplicationStatus } from './application.entity';
 import { ActivityHistory } from './activity-history.entity';
 import { CreateApplicationDto, ListApplicationsQuery, SaveDraftDto } from './application.dto';
 import { ApplicationDraft } from './draft.entity';
+import { DRAFT_STATUS, recordDraftHistory } from './draft-history.entity';
+import { draftFlags } from './draft-flags';
+import type { RequiredDocument } from '../documents/document-type';
+import type { EntityManager } from 'typeorm';
 import { productLimitErrors } from './product-limits';
 import { recordHistory, type TransitionOptions } from './transition';
 import { policyFor, slaFor, type SlaState } from './sla';
@@ -71,7 +75,7 @@ export class ApplicationService {
     opts?: TransitionOptions,
     draftId?: string,
   ): Promise<ApplicationView & { decision: DecisionRecord | null }> {
-    if (draftId) await this.ownDraft(draftId, actor);
+    const draft = draftId ? await this.ownDraft(draftId, actor) : null;
     const [applicant, product] = await Promise.all([
       this.ds.getRepository(Applicant).findOneBy({ id: dto.applicantId }),
       this.ds.getRepository(Product).findOneBy({ id: dto.productId }),
@@ -122,6 +126,11 @@ export class ApplicationService {
         }
       }
       await recordHistory(m, saved.id, null, ApplicationStatus.SUBMITTED, actor, 'Application submitted', opts);
+      if (draft) {
+        // Design 7/8: the case history notes where the draft came from; the draft history records the submit.
+        await recordHistory(m, saved.id, ApplicationStatus.SUBMITTED, ApplicationStatus.SUBMITTED, actor, `Created from ${draft.source}`, opts);
+        await recordDraftHistory(m, { draftId: draft.id, intakeBatchId: draft.intakeBatchId, actor, action: 'Submitted', from: DRAFT_STATUS, to: ApplicationStatus.SUBMITTED });
+      }
       return saved.id;
     });
     // The application is now saved as SUBMITTED. The decision runs in its own transaction (design D1);
@@ -173,7 +182,14 @@ export class ApplicationService {
       if (limits.length) throw new UnprocessableProblem(`Draft is outside product ${product.code} limits.`, limits);
     }
     const documentIds = dto.documentIds ?? [];
-    await this.checkDraftDocuments(documentIds, actor, existing?.id);
+    const docs = await this.checkDraftDocuments(documentIds, actor, existing?.id);
+    const flags = draftFlags({
+      product,
+      amountCentavos: dto.amount ?? null,
+      tenorMonths: dto.tenorMonths ?? null,
+      documentTypes: docs.map((d) => d.type),
+      fallbackRequired: product ? undefined : await this.allRequiredDocuments(),
+    });
 
     const savedId = await this.ds.transaction(async (m) => {
       const saved = await m.save(
@@ -184,32 +200,38 @@ export class ApplicationService {
           amountCentavos: dto.amount ?? null,
           tenorMonths: dto.tenorMonths ?? null,
           purpose: dto.purpose?.trim() || null,
+          // The source never changes: an imported draft keeps its intake source when saved from the form.
+          source: existing?.source ?? 'Form',
+          intakeBatchId: existing?.intakeBatchId ?? null,
+          flags,
           createdById: actor.id,
         }),
       );
-      // Release documents left out, then claim the ones kept (a document is on a draft or an application, never both).
-      const release = m.createQueryBuilder().update(DocumentFile).set({ draftId: null }).where('draft_id = :id', { id: saved.id });
-      if (documentIds.length) release.andWhere('id NOT IN (:...ids)', { ids: documentIds });
-      await release.execute();
-      if (documentIds.length) {
-        const claimed = await m
-          .createQueryBuilder()
-          .update(DocumentFile)
-          .set({ draftId: saved.id })
-          .where('id IN (:...ids) AND application_id IS NULL AND (draft_id IS NULL OR draft_id = :draft)', { ids: documentIds, draft: saved.id })
-          .execute();
-        if (claimed.affected !== documentIds.length) {
-          throw new UnprocessableProblem('One or more documents are already attached to another application or draft.');
-        }
-      }
+      await claimDraftDocuments(m, saved.id, documentIds);
+      await recordDraftHistory(m, {
+        draftId: saved.id,
+        intakeBatchId: saved.intakeBatchId,
+        actor,
+        action: existing ? 'Draft updated' : 'Draft saved',
+        from: existing ? DRAFT_STATUS : null,
+        to: DRAFT_STATUS,
+      });
       return saved.id;
     });
     return this.getDraft(savedId, actor);
   }
 
+  /** Documents required by any product: what a draft without a product is flagged for. */
+  async allRequiredDocuments(): Promise<RequiredDocument[]> {
+    const products = await this.ds.getRepository(Product).find({ order: { code: 'ASC' } });
+    const byType = new Map<string, RequiredDocument>();
+    for (const p of products) for (const r of p.requiredDocuments ?? []) if (!byType.has(r.type)) byType.set(r.type, r);
+    return [...byType.values()];
+  }
+
   /** Each document must exist, be the actor's, and be free or already on this draft. Required coverage is checked at submit. */
-  private async checkDraftDocuments(documentIds: string[], actor: AuthUser, draftId?: string): Promise<void> {
-    if (!documentIds.length) return;
+  async checkDraftDocuments(documentIds: string[], actor: AuthUser, draftId?: string): Promise<DocumentFile[]> {
+    if (!documentIds.length) return [];
     const docs = await this.ds.getRepository(DocumentFile).findBy({ id: In(documentIds) });
     const byId = new Map(docs.map((d) => [d.id, d]));
     const errors: string[] = [];
@@ -220,6 +242,7 @@ export class ApplicationService {
       else if (d.uploadedById !== actor.id) errors.push(`Document ${docId} was uploaded by another user.`);
     }
     if (errors.length) throw new UnprocessableProblem('The draft documents are not acceptable.', errors);
+    return docs;
   }
 
   async listDrafts(actor: AuthUser) {
@@ -458,7 +481,7 @@ function toView(a: Application): ApplicationView {
   };
 }
 
-function toDraftSummary(d: ApplicationDraft) {
+export function toDraftSummary(d: ApplicationDraft) {
   return {
     id: d.id,
     applicant: { id: d.applicant!.id, fullName: d.applicant!.fullName },
@@ -466,6 +489,9 @@ function toDraftSummary(d: ApplicationDraft) {
     amount: d.amountCentavos,
     tenorMonths: d.tenorMonths,
     purpose: d.purpose,
+    source: d.source,
+    flags: d.flags ?? [],
+    intakeBatchId: d.intakeBatchId,
     createdAt: d.createdAt,
     updatedAt: d.updatedAt,
   };
@@ -490,4 +516,24 @@ function toListView(
     slaMinutesLeft: sla ? sla.minutesLeft : null,
     slaState: sla ? sla.state : null,
   };
+}
+
+/**
+ * Releases the draft's documents left out, then claims the ones kept (a document is on a draft or an application,
+ * never both). Must run in the draft's transaction.
+ */
+export async function claimDraftDocuments(m: EntityManager, draftId: string, documentIds: string[]): Promise<void> {
+  const release = m.createQueryBuilder().update(DocumentFile).set({ draftId: null }).where('draft_id = :id', { id: draftId });
+  if (documentIds.length) release.andWhere('id NOT IN (:...ids)', { ids: documentIds });
+  await release.execute();
+  if (!documentIds.length) return;
+  const claimed = await m
+    .createQueryBuilder()
+    .update(DocumentFile)
+    .set({ draftId })
+    .where('id IN (:...ids) AND application_id IS NULL AND (draft_id IS NULL OR draft_id = :draft)', { ids: documentIds, draft: draftId })
+    .execute();
+  if (claimed.affected !== documentIds.length) {
+    throw new UnprocessableProblem('One or more documents are already attached to another application or draft.');
+  }
 }

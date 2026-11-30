@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { AlarmClock, BookOpenCheck, FilePlus2, FileX2, FolderOpen, LogOut, Plug, RefreshCw, Send, TriangleAlert, Users } from 'lucide-react';
+import { AlarmClock, BookOpenCheck, FilePlus2, FileX2, FolderOpen, LogOut, Plug, RefreshCw, Send, TriangleAlert, Upload, Users } from 'lucide-react';
 import { signOut } from '@/app/actions';
 import { Logo } from '@/components/brand/logo';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -36,6 +36,7 @@ const ICONS: Record<NavItem['icon'], typeof FolderOpen> = {
   restructuring: RefreshCw,
   writeoff: FileX2,
   plug: Plug,
+  upload: Upload,
 };
 
 /** Items in nav order, split into sections: the unlabelled one first, then each named group. */

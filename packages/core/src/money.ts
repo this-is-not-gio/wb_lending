@@ -64,3 +64,26 @@ export function formatCentavos(centavos: Centavos): string {
   const frac = (abs % 100).toString().padStart(2, '0');
   return `${centavos < 0 ? '-' : ''}₱${whole}.${frac}`;
 }
+
+export type PesoParse = { ok: true; centavos: Centavos } | { ok: false; reason: string };
+
+/**
+ * Parses a peso amount written by a person or a partner file ("120000.50", "120,000.50") into integer centavos.
+ * decimal.js does the scaling, so no float ever holds the amount. More than 2 decimals, signs and junk are invalid.
+ */
+export function parsePesos(text: string): PesoParse {
+  const raw = (text ?? '').trim();
+  if (!raw) return { ok: false, reason: 'missing' };
+  if (!/^(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$/.test(raw)) return { ok: false, reason: 'not a peso amount' };
+  const value = new Decimal(raw.replace(/,/g, ''));
+  if (value.decimalPlaces() > 2) return { ok: false, reason: 'more than 2 decimal places' };
+  const centavos = value.times(100);
+  if (!centavos.lte(Number.MAX_SAFE_INTEGER)) return { ok: false, reason: 'too large' };
+  return { ok: true, centavos: centavos.toNumber() };
+}
+
+/** 2000000 -> "₱20,000"; 2000050 -> "₱20,000.50". For short messages such as limit flags. */
+export function formatPesosShort(centavos: Centavos): string {
+  const full = formatCentavos(centavos);
+  return full.endsWith('.00') ? full.slice(0, -3) : full;
+}

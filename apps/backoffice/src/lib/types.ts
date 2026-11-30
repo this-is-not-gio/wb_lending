@@ -37,8 +37,39 @@ export interface DraftSummary {
   amount: number | null;
   tenorMonths: number | null;
   purpose: string | null;
+  /** "Form", "Partner spreadsheet, row N" or "Email from <sender>". */
+  source: string;
+  /** Extraction flags: missing or out-of-limit loan fields, missing documents. Empty when complete. */
+  flags: string[];
+  intakeBatchId: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** One spreadsheet import or email bundle (GET /intake/batches). */
+export interface IntakeBatch {
+  id: string;
+  kind: 'SPREADSHEET' | 'EMAIL';
+  fileName: string | null;
+  subject: string | null;
+  sender: string | null;
+  imported: number;
+  needsAttention: number;
+  notImported: number;
+  rejected: { row: number; reason: string }[];
+  createdAt: string;
+}
+
+export interface EmailBundleBody {
+  applicantId?: string;
+  newApplicant?: { fullName: string; dateOfBirth: string; employer?: string; declaredMonthlyIncome: number; monthlyObligations: number };
+  sender: string;
+  subject: string;
+  productId?: string;
+  amount?: number;
+  tenorMonths?: number;
+  purpose?: string;
+  documentIds: string[];
 }
 
 export interface DraftDetail extends DraftSummary {

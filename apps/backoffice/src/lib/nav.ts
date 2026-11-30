@@ -3,21 +3,23 @@ import type { Role } from './types';
 export interface NavItem {
   label: string;
   href: string;
-  icon: 'cases' | 'new' | 'book' | 'alert' | 'send' | 'collections' | 'committee' | 'restructuring' | 'writeoff' | 'plug';
+  icon: 'cases' | 'new' | 'book' | 'alert' | 'send' | 'collections' | 'committee' | 'restructuring' | 'writeoff' | 'plug' | 'upload';
   /** Section heading; items without one sit in the unlabelled first section. */
   group?: string;
 }
 
 /**
  * Sidebar entries for a role. Pure data so it can be unit tested.
- * Hiding "New application", "Credit committee" and the "Closing and booking" group is cosmetic: the API enforces who may do what.
+ * Hiding "New application", "Email and file intake", "Credit committee" and the "Closing and booking" group is cosmetic: the API enforces who may do what.
  */
 export function navItems(role: Role): NavItem[] {
   if (role === 'COLLECTIONS') return [{ label: 'Collections', href: '/collections', icon: 'collections' }];
   // The tenant administrator reaches no case routes (the API refuses them), so Work queues is not offered.
   if (role === 'TENANT_ADMIN') return [{ label: 'Integrations', href: '/admin/integrations', icon: 'plug', group: 'Configuration' }];
   const items: NavItem[] = [{ label: 'Work queues', href: '/cases', icon: 'cases' }];
-  if (role === 'LOAN_OFFICER') items.push({ label: 'New application', href: '/cases/new', icon: 'new' });
+  if (role === 'LOAN_OFFICER') {
+    items.push({ label: 'New application', href: '/cases/new', icon: 'new' }, { label: 'Email and file intake', href: '/intake', icon: 'upload' });
+  }
   if (role === 'APPROVER') items.push({ label: 'Credit committee', href: '/committee', icon: 'committee' });
   // Approvers decide restructure requests (cosmetic: the API enforces the role).
   if (role === 'APPROVER') items.push({ label: 'Restructuring', href: '/restructuring', icon: 'restructuring' });

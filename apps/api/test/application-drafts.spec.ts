@@ -210,4 +210,49 @@ describe('application-drafts', () => {
       expect(await applicationCount(ctx.ds)).toBe(1);
     });
   });
+  describe('Draft source and extraction flags', () => {
+    const history = (id: string) => ctx.ds.query('SELECT action, from_status, to_status, actor_name FROM draft_history WHERE draft_id = $1 ORDER BY id', [id]);
+
+    it('Form draft source', async () => {
+      const res = await save({ applicantId }).expect(201);
+      expect(res.body.source).toBe('Form');
+      expect(res.body.flags).toEqual(['Product missing', 'Amount missing', 'Tenor missing', 'Missing document: Government ID', 'Missing document: payslip']);
+      const list = await ctx.http().get('/applications/drafts').set(auth(officer)).expect(200);
+      expect(list.body[0]).toMatchObject({ id: res.body.id, source: 'Form', flags: res.body.flags });
+    });
+
+    it('Draft history', async () => {
+      const first = await save({ applicantId }).expect(201);
+      await replace(first.body.id, { applicantId, productId }).expect(200);
+      expect(await history(first.body.id)).toEqual([
+        { action: 'Draft saved', from_status: null, to_status: 'DRAFT', actor_name: 'Paolo Tan' },
+        { action: 'Draft updated', from_status: 'DRAFT', to_status: 'DRAFT', actor_name: 'Paolo Tan' },
+      ]);
+      await expect(ctx.ds.query(`UPDATE draft_history SET action = 'x' WHERE draft_id = $1`, [first.body.id])).rejects.toThrow('append-only');
+      await expect(ctx.ds.query('DELETE FROM draft_history WHERE draft_id = $1', [first.body.id])).rejects.toThrow('append-only');
+    });
+
+    it('Flags clear when fixed', async () => {
+      const csv = Buffer.from(
+        'full_name,date_of_birth,employer,monthly_income,monthly_obligations,product,amount,tenor_months,purpose\n' +
+          'Maria Santos,1992-03-10,Lumen Health Systems,90000,0,PL,750000,24,Car repair\n',
+      );
+      const imported = await ctx.http().post('/intake/spreadsheets').set(auth(officer)).attach('file', csv, 'partner.csv').expect(201);
+      const draft = imported.body.drafts[0];
+      expect(draft.flags[0]).toContain('Amount outside product limits');
+      const documentIds = await uploadRequiredDocs(ctx, officer);
+      const fixed = await replace(draft.id, { applicantId, productId, amount, tenorMonths, purpose, documentIds }).expect(200);
+      expect(fixed.body.flags).toEqual([]);
+      expect(fixed.body.source).toBe('Partner spreadsheet, row 2');
+    });
+
+    it('Source in the application history', async () => {
+      const saved = await save({ applicantId }).expect(201);
+      const res = await ctx.http().post(`/applications/drafts/${saved.body.id}/submit`).set(auth(officer)).send(validApplication()).expect(201);
+      const view = (await ctx.http().get(`/applications/${res.body.id}`).set(auth(officer)).expect(200)).body;
+      expect(view.history.map((h: { action: string }) => h.action)).toContain('Created from Form');
+      const rows = await history(saved.body.id);
+      expect(rows[rows.length - 1]).toMatchObject({ action: 'Submitted', from_status: 'DRAFT', to_status: 'SUBMITTED' });
+    });
+  });
 });

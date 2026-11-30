@@ -34,6 +34,9 @@ export function activityMessage(action: string): string {
   // "Application withdrawn: <note>": the optional note follows the first colon and may itself contain one.
   const withdrawn = /^Application withdrawn: (.+)$/s.exec(action);
   if (withdrawn) return `withdrew the application: ${withdrawn[1]}`;
+  // "Created from <draft source>": the source keeps its case (row numbers, email addresses).
+  const created = /^Created from (.+)$/s.exec(action);
+  if (created) return `created the application from ${created[1] === 'Form' ? 'a saved draft' : created[1]}`;
   const reassigned = /^Reassigned from (.+) to (.+)$/.exec(action);
   if (reassigned) return `reassigned the case from ${reassigned[1]} to ${reassigned[2]}`;
   const [prefix, value] = action.split(': ');
