@@ -134,3 +134,8 @@ The portal (`apps/web`) SHALL provide a sign-in page listing seeded applicants, 
 - **GIVEN** Joel's case has an open request
 - **WHEN** he opens it in the portal
 - **THEN** he sees the requested items and can upload and send a response
+
+#### Scenario: Sign-in hands off to the shared page
+- **GIVEN** the shared sign-in page URL is configured
+- **WHEN** a visitor opens the portal's `/login`
+- **THEN** they are redirected to the shared sign-in page

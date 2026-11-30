@@ -30,6 +30,7 @@ Today the borrower is invisible: staff key in applications, information requests
 - `case-view`: Next action on `APPROVED`/`OFFER_ACCEPTED` says the borrower acts next; prepare appears on `SIGNED`.
 - `integrations-console`: "Case page has no switches" scenario uses `SIGNED`.
 - `loan-application`: list filter and badges for `OFFER_ACCEPTED`, `OFFER_DECLINED`, `SIGNED`.
+- `backoffice-ui`: one sign-in page for customers and staff (account selects); typed email/employee ID + password sign-in removed.
 
 ## Out of scope
 
