@@ -1,0 +1,88 @@
+# Production-style stack for a single host (EC2).
+#   cp .env.production.example .env.production   # then edit the secrets
+#   docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+# Only Caddy publishes ports (80/443). Postgres and the API stay on the internal network.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: wb
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: wb_lending
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wb -d wb_lending"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # One-shot: migrations, then idempotent seed (staff, products, applicants, demo cases).
+  setup:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    image: wb-lending-api
+    restart: "no"
+    environment:
+      DATABASE_URL: postgres://wb:${POSTGRES_PASSWORD}@db:5432/wb_lending
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+    command: ["sh", "-c", "node apps/api/dist/cli/migrate.js && node apps/api/dist/cli/seed.js"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    image: wb-lending-api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://wb:${POSTGRES_PASSWORD}@db:5432/wb_lending
+      JWT_SECRET: ${JWT_SECRET}
+      BACKOFFICE_ORIGIN: https://${SITE_ADDRESS:?set SITE_ADDRESS}
+      BUREAU_MODE: ${BUREAU_MODE:-NORMAL}
+      BUREAU_TIMEOUT_MS: ${BUREAU_TIMEOUT_MS:-2000}
+      CORE_BANKING_MODE: ${CORE_BANKING_MODE:-NORMAL}
+      DISBURSEMENT_MODE: ${DISBURSEMENT_MODE:-NORMAL}
+      CORE_TIMEOUT_MS: ${CORE_TIMEOUT_MS:-2000}
+    depends_on:
+      setup: { condition: service_completed_successfully }
+
+  backoffice:
+    build: { context: ., dockerfile: apps/backoffice/Dockerfile }
+    image: wb-lending-backoffice
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:3001
+      BANK_NAME: ${BANK_NAME:-Kalinaw Bank}
+    depends_on:
+      api: { condition: service_healthy }
+
+  # Borrower portal, served by Caddy under /portal (basePath baked in at build).
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    image: wb-lending-web
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:3001
+      LOGIN_URL: https://${SITE_ADDRESS}/login
+    depends_on:
+      api: { condition: service_healthy }
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      backoffice: { condition: service_healthy }
+      web: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

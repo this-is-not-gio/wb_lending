@@ -1,0 +1,11 @@
+# Automatic HTTPS (Let's Encrypt) for SITE_ADDRESS, e.g. 13-238-61-231.sslip.io or your own domain.
+# The borrower portal is served under /portal on the same host so it shares the sign-in cookie.
+{$SITE_ADDRESS} {
+	encode gzip
+	handle /portal* {
+		reverse_proxy web:3000
+	}
+	handle {
+		reverse_proxy backoffice:3000
+	}
+}
