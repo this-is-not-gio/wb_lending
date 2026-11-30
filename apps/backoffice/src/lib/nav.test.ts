@@ -123,3 +123,25 @@ describe('isActive', () => {
     expect(isActive('/booking', '/cases')).toBe(false);
   });
 });
+
+describe('Compliance group', () => {
+  it("Diane's nav is Work queues and Compliance > AML escalations", () => {
+    expect(navItems('COMPLIANCE')).toEqual([
+      { label: 'Work queues', href: '/cases', icon: 'cases' },
+      { label: 'AML escalations', href: '/compliance/aml-escalations', icon: 'compliance', group: 'Compliance' },
+    ]);
+  });
+
+  it('AML escalations is active on its own path, and not Work queues', () => {
+    expect(isActive('/compliance/aml-escalations', '/compliance/aml-escalations')).toBe(true);
+    expect(isActive('/cases', '/compliance/aml-escalations')).toBe(false);
+  });
+
+  it.each(['LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR', 'COLLECTIONS', 'TENANT_ADMIN'] as const)('%s has no Compliance group', (role) => {
+    expect(navItems(role).filter((i) => i.group === 'Compliance')).toEqual([]);
+  });
+
+  it('Diane lands on Work queues', () => {
+    expect(homeFor('COMPLIANCE')).toBe('/cases');
+  });
+});

@@ -1,4 +1,4 @@
-export type Role = 'LOAN_OFFICER' | 'APPROVER' | 'LOAN_OPS' | 'LOAN_OPS_SUPERVISOR' | 'COLLECTIONS' | 'TENANT_ADMIN';
+export type Role = 'LOAN_OFFICER' | 'APPROVER' | 'LOAN_OPS' | 'LOAN_OPS_SUPERVISOR' | 'COLLECTIONS' | 'TENANT_ADMIN' | 'COMPLIANCE';
 
 export interface User { id: string; name: string; role: Role }
 
@@ -445,6 +445,29 @@ export interface CommitteeAgenda {
   resolved: AgendaRow[];
 }
 
+/** Screening result as stored on an AML escalation. */
+export type ScreeningView = { status: 'OK'; match: boolean } | { status: 'UNAVAILABLE'; kind: 'OUTAGE' | 'TIMEOUT' };
+
+/** Read-only AML escalation to Compliance (PRD F6 step 2). */
+export interface AmlEscalationView {
+  id: string;
+  decisionRecordId: string;
+  screening: ScreeningView;
+  reasonCodes: string[];
+  escalatedAt: string;
+}
+
+export interface AmlEscalationRow {
+  id: string;
+  applicationId: string;
+  reference: string;
+  applicantName: string;
+  amountCentavos: number;
+  screening: ScreeningView;
+  reasonCodes: string[];
+  escalatedAt: string;
+}
+
 export interface ApplicationDetail {
   application: ApplicationView;
   bookingChecklist: BookingChecklist;
@@ -456,6 +479,8 @@ export interface ApplicationDetail {
   applicant: Applicant;
   product: Product;
   decision: DecisionRecord | null;
+  /** Set when a sanctions decline was escalated to Compliance; read-only. */
+  amlEscalation?: AmlEscalationView | null;
   approvedTerms: ApprovedTerms | null;
   committee: CommitteeDetail | null;
   reviewActions: ReviewAction[];

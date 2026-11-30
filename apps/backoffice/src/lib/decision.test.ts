@@ -43,8 +43,9 @@ describe('rule formatting', () => {
 
 describe('console config', () => {
   it('Sign-in list shows only people', () => {
-    expect(DEMO_STAFF.map((s) => s.name)).toEqual(['Paolo Tan', 'Rina Aquino', 'Marco Bautista', 'Ella Reyes', 'Jun Ramos', 'Jose Santos', 'Maria Villareal', 'Leo Santiago']);
+    expect(DEMO_STAFF.map((s) => s.name)).toEqual(['Paolo Tan', 'Rina Aquino', 'Marco Bautista', 'Ella Reyes', 'Jun Ramos', 'Jose Santos', 'Maria Villareal', 'Leo Santiago', 'Diane Yu']);
     expect(DEMO_STAFF.find((s) => s.name === 'Leo Santiago')?.role).toBe('TENANT_ADMIN');
+    expect(DEMO_STAFF.find((s) => s.name === 'Diane Yu')).toMatchObject({ role: 'COMPLIANCE', employeeId: 'WB-1010' });
     expect(DEMO_STAFF.some((s) => s.id === '00000000-0000-4000-8000-000000000000')).toBe(false);
     expect(DEMO_STAFF.every((s) => s.role !== ('SYSTEM' as string))).toBe(true);
   });

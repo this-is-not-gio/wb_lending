@@ -7,6 +7,7 @@ import { BureauCard } from '@/components/case/bureau-card';
 import { CaseHeader } from '@/components/case/case-header';
 import { ChecksCard } from '@/components/case/checks-card';
 import { DecisionSummaryCard } from '@/components/case/decision-summary-card';
+import { EscalationMarker } from '@/components/compliance/escalation-marker';
 import { DocumentsCard } from '@/components/case/documents-card';
 import { LoanAccountCard } from '@/components/case/loan-account-card';
 import { LoanRequestCard } from '@/components/case/loan-request-card';
@@ -21,7 +22,7 @@ import { BreadcrumbTail } from '@/components/site-header/breadcrumbs';
 
 export default async function CaseDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [{ application: a, bookingChecklist, documents, applicant, product, history, decision, reviewActions, approvedTerms, committee, bookingRequest, loanAccount, schedule, disbursement, openInformationRequest, informationRequests, assignedOfficer }, me] = await Promise.all([
+  const [{ application: a, bookingChecklist, documents, applicant, product, history, decision, amlEscalation, reviewActions, approvedTerms, committee, bookingRequest, loanAccount, schedule, disbursement, openInformationRequest, informationRequests, assignedOfficer }, me] = await Promise.all([
     getApplication(id),
     getMe(),
   ]);
@@ -38,6 +39,7 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
       <StageTracker status={a.status} history={history} />
       <OutcomeBanner decision={decision} />
       {hold && <ScreeningHoldCard applicationId={a.id} hold={hold} />}
+      <EscalationMarker escalation={amlEscalation} />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_640px]">
         <div className="min-w-0 space-y-5">

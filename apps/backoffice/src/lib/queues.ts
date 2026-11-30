@@ -89,6 +89,8 @@ export function queueDescription(role: Role): string {
       return 'Prepared bookings waiting on you. Confirm each one to book the loan and release the funds.';
     case 'COLLECTIONS':
       return 'Collections works delinquent loans from the Collections page, not application queues.';
+    case 'COMPLIANCE':
+      return 'Read-only view of every application. Sanctions declines are escalated to you under AML escalations.';
     case 'TENANT_ADMIN':
       return 'Case queues are not available to the tenant administrator.';
   }

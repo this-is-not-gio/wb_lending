@@ -34,7 +34,7 @@ afterEach(() => {
   pathname = '/cases';
 });
 
-function renderSidebar(role: 'LOAN_OFFICER' | 'APPROVER' | 'LOAN_OPS' | 'LOAN_OPS_SUPERVISOR' | 'TENANT_ADMIN') {
+function renderSidebar(role: 'LOAN_OFFICER' | 'APPROVER' | 'LOAN_OPS' | 'LOAN_OPS_SUPERVISOR' | 'TENANT_ADMIN' | 'COMPLIANCE') {
   return render(
     <SidebarProvider>
       <AppSidebar name="Paolo Tan" role={role} />
@@ -91,6 +91,31 @@ describe('AppSidebar', () => {
     cleanup();
     renderSidebar('LOAN_OFFICER');
     expect(screen.queryByRole('link', { name: 'Write-offs' })).toBeNull();
+  });
+
+  it("shows Diane Work queues and a Compliance group with AML escalations, and nothing else", () => {
+    renderSidebar('COMPLIANCE');
+    expect(screen.getByText('Compliance')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Work queues' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'AML escalations' }).getAttribute('href')).toBe('/compliance/aml-escalations');
+    for (const hidden of ['New application', 'Email and file intake', 'Credit committee', 'Integrations']) {
+      expect(screen.queryByRole('link', { name: hidden })).toBeNull();
+    }
+  });
+
+  it('shows no Compliance group to the other roles', () => {
+    for (const role of ['LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR', 'TENANT_ADMIN'] as const) {
+      renderSidebar(role);
+      expect(screen.queryByRole('link', { name: 'AML escalations' })).toBeNull();
+      cleanup();
+    }
+  });
+
+  it('marks AML escalations active on its page', () => {
+    pathname = '/compliance/aml-escalations';
+    renderSidebar('COMPLIANCE');
+    expect(screen.getByRole('link', { name: 'AML escalations' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('link', { name: 'Work queues' }).getAttribute('aria-current')).toBeNull();
   });
 
   it('marks New application (not Work queues) active on /cases/new', () => {
