@@ -19,22 +19,31 @@ async function call<T>(path: string, method: 'POST' | 'PATCH', body?: object): P
 }
 
 // The API enforces role, author-only edits, maker-checker and validation. These only forward the request.
-export const createProductDraft = (code: string) =>
-  call<ProductVersionView>(`/config/products/${encodeURIComponent(code)}/drafts`, 'POST');
+// Server Actions must be `async function` declarations.
+export async function createProductDraft(code: string): Promise<ConfigResult<ProductVersionView>> {
+  return call<ProductVersionView>(`/config/products/${encodeURIComponent(code)}/drafts`, 'POST');
+}
 
-export const createProduct = (code: string, fields: ProductFieldsBody) =>
-  call<ProductVersionView>('/config/products', 'POST', { code, ...fields });
+export async function createProduct(code: string, fields: ProductFieldsBody): Promise<ConfigResult<ProductVersionView>> {
+  return call<ProductVersionView>('/config/products', 'POST', { code, ...fields });
+}
 
-export const saveProductVersion = (id: string, fields: ProductFieldsBody) =>
-  call<ProductVersionView>(`/config/product-versions/${encodeURIComponent(id)}`, 'PATCH', fields);
+export async function saveProductVersion(id: string, fields: ProductFieldsBody): Promise<ConfigResult<ProductVersionView>> {
+  return call<ProductVersionView>(`/config/product-versions/${encodeURIComponent(id)}`, 'PATCH', fields);
+}
 
-export const productVersionAction = (id: string, action: ConfigAction, note?: string) =>
-  call<ProductVersionView>(`/config/product-versions/${encodeURIComponent(id)}/${action}`, 'POST', note ? { note } : {});
+export async function productVersionAction(id: string, action: ConfigAction, note?: string): Promise<ConfigResult<ProductVersionView>> {
+  return call<ProductVersionView>(`/config/product-versions/${encodeURIComponent(id)}/${action}`, 'POST', note ? { note } : {});
+}
 
-export const createRuleSetDraft = () => call<RuleSetVersionView>('/config/rule-sets/drafts', 'POST');
+export async function createRuleSetDraft(): Promise<ConfigResult<RuleSetVersionView>> {
+  return call<RuleSetVersionView>('/config/rule-sets/drafts', 'POST');
+}
 
-export const saveRuleSetVersion = (id: string, fields: RuleSetFieldsBody) =>
-  call<RuleSetVersionView>(`/config/rule-set-versions/${encodeURIComponent(id)}`, 'PATCH', fields);
+export async function saveRuleSetVersion(id: string, fields: RuleSetFieldsBody): Promise<ConfigResult<RuleSetVersionView>> {
+  return call<RuleSetVersionView>(`/config/rule-set-versions/${encodeURIComponent(id)}`, 'PATCH', fields);
+}
 
-export const ruleSetVersionAction = (id: string, action: ConfigAction, note?: string) =>
-  call<RuleSetVersionView>(`/config/rule-set-versions/${encodeURIComponent(id)}/${action}`, 'POST', note ? { note } : {});
+export async function ruleSetVersionAction(id: string, action: ConfigAction, note?: string): Promise<ConfigResult<RuleSetVersionView>> {
+  return call<RuleSetVersionView>(`/config/rule-set-versions/${encodeURIComponent(id)}/${action}`, 'POST', note ? { note } : {});
+}
