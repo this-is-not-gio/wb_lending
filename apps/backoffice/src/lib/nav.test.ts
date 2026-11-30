@@ -58,7 +58,8 @@ describe('Module flags', () => {
   });
 
   it('a module being off does not touch other roles entries', () => {
-    expect(labels('APPROVER')).toEqual(navItems('APPROVER', []).map((i) => i.label));
+    expect(navItems('APPROVER', []).map((i) => i.label)).toEqual(['Work queues', 'Credit committee']);
+    expect(navItems('LOAN_OPS', []).map((i) => i.label)).toEqual(labels('LOAN_OPS'));
     expect(navItems('TENANT_ADMIN', []).length).toBe(4);
   });
 });
@@ -112,7 +113,7 @@ describe('Credit committee nav', () => {
 
 describe('restructuring navigation', () => {
   it('shows an approver a Restructuring entry linking to /restructuring, after Credit committee', () => {
-    expect(navItems('APPROVER')[2]).toEqual({ label: 'Restructuring', href: '/restructuring', icon: 'restructuring' });
+    expect(navItems('APPROVER')[2]).toEqual({ label: 'Restructuring', href: '/restructuring', icon: 'restructuring', module: 'COLLECTIONS' });
   });
 
   it.each(['LOAN_OFFICER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR', 'COLLECTIONS'] as const)('does not show Restructuring to %s', (role) => {
@@ -125,9 +126,16 @@ describe('restructuring navigation', () => {
   });
 });
 
+describe('Collections flag and approver sub-features', () => {
+  it('Restructuring and Write-offs are hidden with Collections off, shown when on', () => {
+    expect(navItems('APPROVER', ['EMAIL_INTAKE']).map((i) => i.label)).toEqual(['Work queues', 'Credit committee']);
+    expect(navItems('APPROVER', ['COLLECTIONS']).map((i) => i.label)).toEqual(['Work queues', 'Credit committee', 'Restructuring', 'Write-offs']);
+  });
+});
+
 describe('write-off navigation', () => {
   it('shows an approver a Write-offs entry linking to /write-offs, after Restructuring', () => {
-    expect(navItems('APPROVER')[3]).toEqual({ label: 'Write-offs', href: '/write-offs', icon: 'writeoff' });
+    expect(navItems('APPROVER')[3]).toEqual({ label: 'Write-offs', href: '/write-offs', icon: 'writeoff', module: 'COLLECTIONS' });
   });
 
   it.each(['LOAN_OFFICER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR', 'COLLECTIONS', 'TENANT_ADMIN'] as const)('does not show Write-offs to %s', (role) => {

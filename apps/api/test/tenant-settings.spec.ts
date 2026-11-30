@@ -137,6 +137,19 @@ describe('tenant-settings', () => {
       expect(after).toEqual(before);
     });
 
+    it('Restructuring and write-offs follow the Collections flag', async () => {
+      const lists = ['/collections/restructures', '/collections/write-offs'];
+      const before: unknown[] = [];
+      for (const p of lists) before.push((await get(p, rina).expect(200)).body);
+      await setModule('COLLECTIONS', { enabled: false }).expect(200);
+      for (const p of lists) {
+        disabled(await get(p, rina).expect(404));
+        disabled(await get(p, jun).expect(404));
+      }
+      await setModule('COLLECTIONS', { enabled: true }).expect(200);
+      for (const [i, p] of lists.entries()) expect((await get(p, rina).expect(200)).body).toEqual(before[i]);
+    });
+
     it('Intake off', async () => {
       await ctx.http().post('/applications/drafts').set(auth(paolo)).send(validApplication()).expect(201);
       await get('/intake/batches', paolo).expect(200);

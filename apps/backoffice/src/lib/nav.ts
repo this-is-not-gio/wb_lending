@@ -38,10 +38,10 @@ function roleItems(role: Role): NavItem[] {
     items.push({ label: 'New application', href: '/cases/new', icon: 'new' }, { label: 'Email and file intake', href: '/intake', icon: 'upload', module: 'EMAIL_INTAKE' });
   }
   if (role === 'APPROVER') items.push({ label: 'Credit committee', href: '/committee', icon: 'committee' });
-  // Approvers decide restructure requests (cosmetic: the API enforces the role).
-  if (role === 'APPROVER') items.push({ label: 'Restructuring', href: '/restructuring', icon: 'restructuring' });
+  // Approvers decide restructure requests (cosmetic: the API enforces the role). Restructuring and write-offs are Collections sub-features, so they follow its flag.
+  if (role === 'APPROVER') items.push({ label: 'Restructuring', href: '/restructuring', icon: 'restructuring', module: 'COLLECTIONS' });
   // ...and write-off recommendations (cosmetic: the API enforces role, maker-checker and authority).
-  if (role === 'APPROVER') items.push({ label: 'Write-offs', href: '/write-offs', icon: 'writeoff' });
+  if (role === 'APPROVER') items.push({ label: 'Write-offs', href: '/write-offs', icon: 'writeoff', module: 'COLLECTIONS' });
   if (role === 'LOAN_OPS' || role === 'LOAN_OPS_SUPERVISOR') {
     const group = 'Closing and booking';
     items.push(

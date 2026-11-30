@@ -85,6 +85,17 @@ describe('AppSidebar', () => {
     expect(screen.queryByRole('link', { name: 'Restructuring' })).toBeNull();
   });
 
+  it('hides Restructuring and Write-offs from an approver while Collections is off', () => {
+    renderSidebar('APPROVER', ['EMAIL_INTAKE']);
+    expect(screen.queryByRole('link', { name: 'Restructuring' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Write-offs' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Credit committee' })).toBeTruthy();
+    cleanup();
+    renderSidebar('APPROVER', ['COLLECTIONS']);
+    expect(screen.getByRole('link', { name: 'Restructuring' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Write-offs' })).toBeTruthy();
+  });
+
   it("shows an approver the Write-offs entry (Rina's sidebar) and no one else", () => {
     renderSidebar('APPROVER');
     expect(screen.getByRole('link', { name: 'Write-offs' }).getAttribute('href')).toBe('/write-offs');
