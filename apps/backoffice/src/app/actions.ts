@@ -4,12 +4,13 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import {
   ApiError, apiFetch, apiUpload, createCollectionRestructure, decideRestructure, demoLogin, logCollectionContact, proposeCollectionRestructure,
-  recordCollectionPromise, rejectCollectionRestructure,
+  recordCollectionPromise, rejectCollectionRestructure, approveCollectionWriteOff, recommendCollectionWriteOff, recordWriteOffRecovery,
+  rejectCollectionWriteOff,
 } from '@/lib/api';
 import { SESSION_COOKIE } from '@/lib/config';
 import { findStaffByCredentials } from '@/lib/credentials';
 import { homePath } from '@/lib/home';
-import type { ApplicationView, ContactChannel, CreateRestructureBody, ProblemDetails, ProposeRestructureBody, RecordPromiseBody, UploadedDocument } from '@/lib/types';
+import type { ApplicationView, ContactChannel, CreateRestructureBody, ProblemDetails, ProposeRestructureBody, RecordPromiseBody, RecoveryBody, UploadedDocument } from '@/lib/types';
 
 export async function signIn(userId: string): Promise<ProblemDetails | void> {
   const result = await demoLogin(userId);
@@ -288,4 +289,41 @@ export async function retryRestructureBooking(requestId: string, key: string): P
 
 export async function rejectRestructure(requestId: string, reason: string): Promise<RestructureResult> {
   return restructureCall(() => rejectCollectionRestructure(requestId, reason));
+}
+
+export type WriteOffResult = { ok: true } | { ok: false; problem: ProblemDetails };
+
+/** Runs a write-off call. The API enforces role, eligibility, maker-checker, authority and idempotency; refusals show inline. */
+async function writeOffCall(call: () => Promise<unknown>): Promise<WriteOffResult> {
+  try {
+    await call();
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof ApiError) return { ok: false, problem: e.problem };
+    throw e;
+  } finally {
+    revalidatePath('/collections', 'page');
+    revalidatePath('/collections/[loanId]', 'page');
+    revalidatePath('/collections/write-offs');
+    revalidatePath('/write-offs');
+  }
+}
+
+/** Collector: recommends a write-off on a loan at 120+ DPD. */
+export async function recommendWriteOff(loanId: string, reason: string): Promise<WriteOffResult> {
+  return writeOffCall(() => recommendCollectionWriteOff(loanId, reason));
+}
+
+/** Approver: writes the loan off (no external call, so no key; a double click is a 409). */
+export async function approveWriteOff(id: string): Promise<WriteOffResult> {
+  return writeOffCall(() => approveCollectionWriteOff(id));
+}
+
+export async function rejectWriteOff(id: string, reason: string): Promise<WriteOffResult> {
+  return writeOffCall(() => rejectCollectionWriteOff(id, reason));
+}
+
+/** Collector: records money recovered. `key` is one Idempotency-Key per submit. */
+export async function recordRecovery(id: string, body: RecoveryBody, key: string): Promise<WriteOffResult> {
+  return writeOffCall(() => recordWriteOffRecovery(id, body, key));
 }

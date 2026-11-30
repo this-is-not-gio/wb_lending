@@ -24,6 +24,8 @@ import { PromiseToPay1765300000000 } from './migrations/1765300000000-PromiseToP
 import { PromiseToPay } from './collections/promise-to-pay.entity';
 import { Restructuring1765400000000 } from './migrations/1765400000000-Restructuring';
 import { RestructureRequest } from './collections/restructure-request.entity';
+import { WriteOff1765600000000 } from './migrations/1765600000000-WriteOff';
+import { WriteOffRecovery, WriteOffRequest } from './collections/write-off.entities';
 
 export { DocumentFile, ApplicationDraft, InformationRequest, CommitteeCase, CommitteeVote, CommitteeResolution };
 import { IntegrationsConsole1765500000000 } from './migrations/1765500000000-IntegrationsConsole';
@@ -72,7 +74,7 @@ export * from './auth/auth';
 export * from './modules';
 export * from './seed/seed';
 export * from './seed/collections-seed';
-export { CollectionActivity, PromiseToPay, RestructureRequest };
+export { CollectionActivity, PromiseToPay, RestructureRequest, WriteOffRequest, WriteOffRecovery };
 export * from './collections/dpd';
 export * from './collections/strategy';
 export * from './collections/contact-rules';
@@ -81,11 +83,13 @@ export * from './collections/restructure-rules';
 export * from './collections/business-clock';
 export * from './collections/collections.service';
 export * from './collections/restructuring.service';
+export * from './collections/write-off-rules';
+export * from './collections/write-off.service';
 
 /** Later changes append their entities and migrations here. */
 export const ENTITIES = [Staff, Product, Applicant, Application, ActivityHistory, DecisionRecord, ReviewAction,
   BookingRequest, LoanAccount, InstallmentRow, DisbursementRecord, IdempotencyRecord, DocumentFile, ApplicationDraft, InformationRequest,
-  CollectionActivity, CommitteeCase, CommitteeVote, CommitteeResolution, PromiseToPay, RestructureRequest, AdminAudit, IntegrationCall];
+  CollectionActivity, CommitteeCase, CommitteeVote, CommitteeResolution, PromiseToPay, RestructureRequest, AdminAudit, IntegrationCall, WriteOffRequest, WriteOffRecovery];
 export const MIGRATIONS = [Foundation1764300000000, Decisioning1764400000000, ReviewApproval1764500000000, Booking1764600000000,
   ApplicationDocuments1764700000000, ApplicantEmployer1764800000000, ApplicationDrafts1764900000000, InformationRequest1765000000000,
-  CollectionsQueue1765100000000, CreditCommittee1765200000000, PromiseToPay1765300000000, Restructuring1765400000000, IntegrationsConsole1765500000000];
+  CollectionsQueue1765100000000, CreditCommittee1765200000000, PromiseToPay1765300000000, Restructuring1765400000000, IntegrationsConsole1765500000000, WriteOff1765600000000];

@@ -29,7 +29,7 @@ export default async function CollectionsPage() {
         icon={<AlarmClock />}
         title="Collections"
         description={`Delinquent loans as of ${summary.businessDate} (Manila). ${summary.totalCount} loans, ${formatCentavos(summary.totalOverdueCentavos)} overdue.`}
-        actions={<Button asChild variant="outline"><Link href="/collections/restructures">Restructuring</Link></Button>}
+        actions={<div className="flex gap-2"><Button asChild variant="outline"><Link href="/collections/restructures">Restructuring</Link></Button><Button asChild variant="outline"><Link href="/collections/write-offs">Write-offs</Link></Button></div>}
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

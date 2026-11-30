@@ -7,13 +7,15 @@ import { BookingModule } from '../booking/booking.module';
 import { CollectionsService } from './collections.service';
 import { BorrowerSimulatorController, RestructuringController } from './restructuring.controller';
 import { RestructuringService } from './restructuring.service';
+import { WriteOffController } from './write-off.controller';
+import { WriteOffService } from './write-off.service';
 
-/** Collections (PRD flow F7): delinquency queue, summary, the business clock, promises and restructuring. */
+/** Collections (PRD flow F7): delinquency queue, summary, the business clock, promises, restructuring and write-off. */
 @Module({
   imports: [BookingModule, AdminCoreModule],
-  controllers: [CollectionsController, ClockController, RestructuringController, BorrowerSimulatorController],
-  providers: [CollectionsService, RestructuringService, BusinessClock],
-  exports: [BusinessClock, CollectionsService, RestructuringService],
+  controllers: [CollectionsController, ClockController, RestructuringController, BorrowerSimulatorController, WriteOffController],
+  providers: [CollectionsService, RestructuringService, WriteOffService, BusinessClock],
+  exports: [BusinessClock, CollectionsService, RestructuringService, WriteOffService],
 })
 export class CollectionsModule implements OnModuleInit {
   constructor(private readonly registry: IntegrationRegistry, private readonly clock: BusinessClock) {}

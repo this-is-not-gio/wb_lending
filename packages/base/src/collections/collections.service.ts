@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { AuthUser, ProblemException } from '@wb-lending/core';
-import { DataSource } from 'typeorm';
+import { DataSource, In } from 'typeorm';
 import { InstallmentRow, LoanAccount } from '../booking/booking.entities';
 import { liveInstallments, liveInstallmentsOf } from '../booking/installments';
 import { Application } from '../application/application.entity';
@@ -15,6 +15,8 @@ import { nextAction } from './strategy';
 import { PromiseToPay } from './promise-to-pay.entity';
 import { LoanRestructure } from './restructure-rules';
 import { loadRestructureViews } from './restructure-view';
+import { WriteOffView } from './write-off-rules';
+import { assertNotWrittenOff, loadWriteOffViews, NOT_WRITTEN_OFF_SQL } from './write-off-view';
 import { PromiseView, QueuePromise, PromiseRefusal, RecordPromiseBody, promiseRules, promiseStatus } from './promise-rules';
 
 export interface LatestActivity {
@@ -70,6 +72,8 @@ export interface CollectionAccountView {
   promises: PromiseView[];
   /** The loan's latest restructure request, or null. */
   restructure: LoanRestructure | null;
+  /** The loan's latest write-off request, or null. */
+  writeOff: WriteOffView | null;
 }
 
 /** Delinquency queue and summary (LND-CLX-001/004). DPD is computed on read from the schedule (design D1). */
@@ -79,8 +83,10 @@ export class CollectionsService {
 
   async queue(): Promise<CollectionsQueueRow[]> {
     const businessDate = this.clock.businessDate();
-    const loans = await this.ds.getRepository(LoanAccount).find();
-    if (loans.length === 0) return [];
+    // Written-off loans leave collections work (write-off design D5).
+    const active: { id: string }[] = await this.ds.query(`SELECT l.id FROM loan_account l WHERE ${NOT_WRITTEN_OFF_SQL}`);
+    if (active.length === 0) return [];
+    const loans = await this.ds.getRepository(LoanAccount).findBy({ id: In(active.map((a) => a.id)) });
     const ids = loans.map((l) => l.id);
 
     const installments = await liveInstallments(this.ds, ids);
@@ -225,6 +231,7 @@ export class CollectionsService {
       contactRules: contactRules({ now: this.clock.now(), contactsToday, dpd: days }),
       promises,
       restructure: (await loadRestructureViews(this.ds, { loanAccountId: id, limit: 1 }))[0] ?? null,
+      writeOff: (await loadWriteOffViews(this.ds, { loanAccountId: id, limit: 1 }))[0] ?? null,
     };
   }
 
@@ -240,6 +247,7 @@ export class CollectionsService {
     return this.ds.transaction(async (m) => {
       const locked: { id: string }[] = await m.query('SELECT id FROM loan_account WHERE id = $1 FOR UPDATE', [id]);
       if (locked.length === 0) throw new ProblemException(404, '/problems/not-found', 'Loan account not found');
+      await assertNotWrittenOff(m, id);
       const now = this.clock.now();
       const businessDate = this.clock.businessDate();
       const schedule = await liveInstallmentsOf(m, id);
@@ -276,6 +284,7 @@ export class CollectionsService {
         'SELECT id, application_id FROM loan_account WHERE id = $1 FOR UPDATE', [id],
       );
       if (locked.length === 0) throw new ProblemException(404, '/problems/not-found', 'Loan account not found');
+      await assertNotWrittenOff(m, id);
       const now = this.clock.now();
       const businessDate = this.clock.businessDate();
       const schedule = await liveInstallmentsOf(m, id);

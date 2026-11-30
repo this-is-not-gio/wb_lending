@@ -12,6 +12,9 @@ import { PromisePanel } from '@/components/collections/promise-panel';
 import { ProposeRestructureForm } from '@/components/collections/propose-restructure-form';
 import { RecordPromiseForm } from '@/components/collections/record-promise-form';
 import { RestructurePanel } from '@/components/collections/restructure-panel';
+import { RecommendWriteOffForm } from '@/components/write-off/recommend-write-off-form';
+import { WriteOffPanel } from '@/components/write-off/write-off-panel';
+import { canRecommendWriteOff } from '@/lib/write-off';
 
 const MANILA = new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
@@ -140,6 +143,14 @@ export default async function CollectionAccountPage({ params }: { params: Promis
                   requestId={v.restructure?.status === 'REQUESTED' ? v.restructure.id : undefined}
                 />
               )}
+            </CardContent>
+          </Card>
+          <Card data-slot="write-off-panel">
+            <CardHeader><CardTitle>Write-off</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              <WriteOffPanel writeOff={v.writeOff} />
+              {/* Cosmetic: the API enforces 120+ DPD, one live request and the role. */}
+              {canRecommendWriteOff(v.dpd, v.writeOff?.status) && <RecommendWriteOffForm loanId={v.loanAccountId} />}
             </CardContent>
           </Card>
           <Card>
