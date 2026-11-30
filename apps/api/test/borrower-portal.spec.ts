@@ -269,7 +269,10 @@ describe('borrower-portal', () => {
     });
 
     it('The detail response has none of the forbidden keys for an auto-approved case', async () => {
-      const m = (await apply(maria)).body;
+      const applied = (await apply(maria)).body;
+      // send-offer: the offer is visible once an approver sends it.
+      await ctx.http().post(`/applications/${applied.id}/offer/send`).set(auth(rina)).send({}).expect(200);
+      const m = (await ctx.http().get(`/portal/applications/${applied.id}`).set(auth(maria)).expect(200)).body;
       const keys = allKeys(m);
       for (const k of FORBIDDEN_KEYS) expect(keys.has(k)).toBe(false);
       expect(m.offer).toMatchObject({ principalCentavos: 15000000, tenorMonths: 24, monthlyRateBps: 120 });

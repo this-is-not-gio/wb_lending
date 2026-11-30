@@ -406,13 +406,13 @@ describe('loan-offer', () => {
       expect(done.application.status).toBe('DISBURSED');
     });
 
-    it('Checklist incomplete keeps the case SIGNED', async () => {
+    it('A missing document no longer blocks preparing after signing', async () => {
       const id = await mariaOffer();
       await signOffer(ctx, id);
       await ctx.ds.query('DELETE FROM document WHERE application_id = $1', [id]);
-      const res = await prepare(id).expect(422);
-      expect(JSON.stringify(res.body)).toContain('Missing');
-      expect(await statusOf(id)).toBe('SIGNED');
+      const res = await prepare(id).expect(200);
+      expect(JSON.stringify(res.body)).toContain('Not on file');
+      expect(await statusOf(id)).toBe('PENDING_CHECKER');
     });
 
     it('A committee-approved case books at grade E after signing', async () => {
