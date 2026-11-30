@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Stage SLA policy
-Each open application status SHALL have an SLA target in hours and an owner queue: `SUBMITTED` 1h Loan officers, `REFERRED` 8h Loan officers, `PENDING_APPROVAL` 4h Approvers, `PENDING_COMMITTEE` 48h Credit committee, `APPROVED` 24h Loan operations, `PENDING_CHECKER` 4h Ops supervisor. Closed statuses (`DECLINED`, `DISBURSED`) SHALL have no SLA and no owner. The SLA clock SHALL start when the application entered its current status, as recorded in activity history.
+Each open application status SHALL have an SLA target in hours and an owner queue: `SUBMITTED` 1h Loan officers, `REFERRED` 8h Loan officers, `PENDING_APPROVAL` 4h Approvers, `PENDING_COMMITTEE` 48h Credit committee, `APPROVED` 24h Loan operations, `PENDING_CHECKER` 4h Ops supervisor. `INFO_REQUESTED` is waiting on the borrower: it SHALL have no SLA target, but its owner queue is Loan officers. Closed statuses (`DECLINED`, `DISBURSED`, `WITHDRAWN`) SHALL have no SLA and no owner. The SLA clock SHALL start when the application entered its current status, as recorded in activity history, so a case returned from `INFO_REQUESTED` to `REFERRED` restarts the `REFERRED` clock.
 
 #### Scenario: On track
 - **GIVEN** a `REFERRED` case that entered that status 3 hours ago
@@ -31,6 +31,18 @@ Each open application status SHALL have an SLA target in hours and an owner queu
 - **GIVEN** a case that was `REFERRED` for 10 hours and then moved to `PENDING_APPROVAL` 1 hour ago
 - **WHEN** its SLA is computed
 - **THEN** it is measured against the 4h approval target from the moment it entered `PENDING_APPROVAL` (3 hours left, `ON_TRACK`)
+
+#### Scenario: Info requested has no SLA
+- **GIVEN** a case that has been `INFO_REQUESTED` for 3 days
+- **THEN** it shows no SLA state and no overdue marker
+
+#### Scenario: Clock restarts when the borrower complies
+- **GIVEN** a case that returned from `INFO_REQUESTED` to `REFERRED` 1 hour ago
+- **THEN** its `REFERRED` SLA shows 1 hour elapsed of 8
+
+#### Scenario: Withdrawn is closed
+- **GIVEN** a `WITHDRAWN` case
+- **THEN** it has no SLA and no owner and appears in no My queue
 
 #### Scenario: Committee SLA
 - **GIVEN** a case that entered `PENDING_COMMITTEE` 10 hours ago

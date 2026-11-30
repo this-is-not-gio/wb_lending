@@ -7,7 +7,7 @@ Stage SLA targets and owner queues for open applications, and the backoffice Wor
 ## Requirements
 
 ### Requirement: Stage SLA policy
-Each open application status SHALL have an SLA target in hours and an owner queue: `SUBMITTED` 1h Loan officers, `REFERRED` 8h Loan officers, `PENDING_APPROVAL` 4h Approvers, `APPROVED` 24h Loan operations, `PENDING_CHECKER` 4h Ops supervisor. Closed statuses (`DECLINED`, `DISBURSED`) SHALL have no SLA and no owner. The SLA clock SHALL start when the application entered its current status, as recorded in activity history.
+Each open application status SHALL have an SLA target in hours and an owner queue: `SUBMITTED` 1h Loan officers, `REFERRED` 8h Loan officers, `PENDING_APPROVAL` 4h Approvers, `PENDING_COMMITTEE` 48h Credit committee, `APPROVED` 24h Loan operations, `PENDING_CHECKER` 4h Ops supervisor. `INFO_REQUESTED` is waiting on the borrower: it SHALL have no SLA target, but its owner queue is Loan officers. Closed statuses (`DECLINED`, `DISBURSED`, `WITHDRAWN`) SHALL have no SLA and no owner. The SLA clock SHALL start when the application entered its current status, as recorded in activity history, so a case returned from `INFO_REQUESTED` to `REFERRED` restarts the `REFERRED` clock.
 
 #### Scenario: On track
 - **GIVEN** a `REFERRED` case that entered that status 3 hours ago
@@ -38,6 +38,23 @@ Each open application status SHALL have an SLA target in hours and an owner queu
 - **WHEN** its SLA is computed
 - **THEN** it is measured against the 4h approval target from the moment it entered `PENDING_APPROVAL` (3 hours left, `ON_TRACK`)
 
+#### Scenario: Info requested has no SLA
+- **GIVEN** a case that has been `INFO_REQUESTED` for 3 days
+- **THEN** it shows no SLA state and no overdue marker
+
+#### Scenario: Clock restarts when the borrower complies
+- **GIVEN** a case that returned from `INFO_REQUESTED` to `REFERRED` 1 hour ago
+- **THEN** its `REFERRED` SLA shows 1 hour elapsed of 8
+
+#### Scenario: Withdrawn is closed
+- **GIVEN** a `WITHDRAWN` case
+- **THEN** it has no SLA and no owner and appears in no My queue
+
+#### Scenario: Committee SLA
+- **GIVEN** a case that entered `PENDING_COMMITTEE` 10 hours ago
+- **WHEN** its SLA is computed
+- **THEN** the owner is Credit committee and it is due 38 hours from now with state `ON_TRACK`
+
 ### Requirement: Work queue screen
 The backoffice case list SHALL be a "Work queues" screen with four KPI cards (Breached SLA, Due within 2 hours, Way past SLA, Total applications), tabs with counts (My queue, All open, Closed, All), and a table with the columns Applicant, Product, Amount, Status, Reason, Grade, SLA, Owner. My queue SHALL be the default tab and SHALL contain the open cases whose current status the signed-in role acts on. Selecting a row SHALL open that application's case page.
 
@@ -48,7 +65,7 @@ The backoffice case list SHALL be a "Work queues" screen with four KPI cards (Br
 
 #### Scenario: My queue per role
 - **WHEN** a loan officer opens the work queue
-- **THEN** My queue lists only `SUBMITTED` and `REFERRED` cases; for an approver only `PENDING_APPROVAL`; for loan operations only `APPROVED`; for the ops supervisor only `PENDING_CHECKER`
+- **THEN** My queue lists only `SUBMITTED` and `REFERRED` cases; for an approver only `PENDING_APPROVAL` and `PENDING_COMMITTEE`; for loan operations only `APPROVED`; for the ops supervisor only `PENDING_CHECKER`
 
 #### Scenario: Tab counts
 - **WHEN** the work queue renders
@@ -65,3 +82,10 @@ The backoffice case list SHALL be a "Work queues" screen with four KPI cards (Br
 #### Scenario: Empty queue
 - **WHEN** the selected tab has no cases
 - **THEN** a "Queue is clear" message is shown instead of the table
+
+### Requirement: Loan officer queue includes info-requested cases
+My queue for a loan officer SHALL list `SUBMITTED`, `REFERRED` and `INFO_REQUESTED` cases.
+
+#### Scenario: Officer sees waiting cases
+- **WHEN** a loan officer opens My queue with one `INFO_REQUESTED` case
+- **THEN** the case is listed with status "Info requested"
