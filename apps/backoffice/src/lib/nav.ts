@@ -3,7 +3,7 @@ import type { Role } from './types';
 export interface NavItem {
   label: string;
   href: string;
-  icon: 'cases' | 'new' | 'book' | 'alert' | 'send' | 'collections' | 'committee' | 'restructuring' | 'writeoff' | 'plug' | 'upload' | 'compliance' | 'tenant' | 'users' | 'audit';
+  icon: 'cases' | 'new' | 'book' | 'alert' | 'send' | 'collections' | 'committee' | 'restructuring' | 'writeoff' | 'plug' | 'upload' | 'compliance' | 'tenant' | 'users' | 'audit' | 'products' | 'policy';
   /** Section heading; items without one sit in the unlabelled first section. */
   group?: string;
   /** Optional module that owns this entry; hidden for everyone while the module is off (cosmetic: the API answers 404). */
@@ -22,11 +22,14 @@ export function navItems(role: Role, enabledModules: readonly string[] = ALL_MOD
 }
 
 function roleItems(role: Role): NavItem[] {
+  // Credit risk configures products and policy only (the API refuses everything else).
+  if (role === 'CREDIT_RISK') return configItems();
   if (role === 'COLLECTIONS') return [{ label: 'Collections', href: '/collections', icon: 'collections', module: 'COLLECTIONS' }];
   // The tenant administrator reaches no case routes (the API refuses them), so Work queues is not offered.
   if (role === 'TENANT_ADMIN') {
     const group = 'Configuration';
     return [
+      ...configItems(),
       { label: 'Integrations', href: '/admin/integrations', icon: 'plug', group },
       { label: 'Tenant settings', href: '/admin/tenant', icon: 'tenant', group },
       { label: 'Users and roles', href: '/admin/users', icon: 'users', group },
@@ -38,7 +41,7 @@ function roleItems(role: Role): NavItem[] {
     items.push({ label: 'New application', href: '/cases/new', icon: 'new' }, { label: 'Email and file intake', href: '/intake', icon: 'upload', module: 'EMAIL_INTAKE' });
   }
   // Compliance reads cases and AML escalations; it has no actions (cosmetic: the API enforces read-only).
-  if (role === 'COMPLIANCE') items.push({ label: 'AML escalations', href: '/compliance/aml-escalations', icon: 'compliance', group: 'Compliance' });
+  if (role === 'COMPLIANCE') items.push({ label: 'AML escalations', href: '/compliance/aml-escalations', icon: 'compliance', group: 'Compliance' }, ...configItems());
   if (role === 'APPROVER') items.push({ label: 'Credit committee', href: '/committee', icon: 'committee' });
   // Approvers decide restructure requests (cosmetic: the API enforces the role). Restructuring and write-offs are Collections sub-features, so they follow its flag.
   if (role === 'APPROVER') items.push({ label: 'Restructuring', href: '/restructuring', icon: 'restructuring', module: 'COLLECTIONS' });
@@ -55,9 +58,19 @@ function roleItems(role: Role): NavItem[] {
   return items;
 }
 
+/** Products and Policies: shown to the tenant administrator, credit risk and compliance (compliance reads only; the API enforces it). */
+function configItems(): NavItem[] {
+  const group = 'Configuration';
+  return [
+    { label: 'Products', href: '/admin/products', icon: 'products', group },
+    { label: 'Policies', href: '/admin/policies', icon: 'policy', group },
+  ];
+}
+
 /** Where a role lands after sign-in. */
 export function homeFor(role: Role): string {
   if (role === 'TENANT_ADMIN') return '/admin/integrations';
+  if (role === 'CREDIT_RISK') return '/admin/products';
   return role === 'COLLECTIONS' ? '/collections' : '/cases';
 }
 

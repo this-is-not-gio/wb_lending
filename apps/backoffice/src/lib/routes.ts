@@ -18,6 +18,11 @@ export const ROUTES: RouteEntry[] = [
   { pattern: '/committee', group: 'Approvals', label: 'Credit committee' },
   { pattern: '/compliance/aml-escalations', group: 'Compliance', label: 'AML escalations' },
   { pattern: '/admin/integrations', group: 'Configuration', label: 'Integrations' },
+  { pattern: '/admin/products', group: 'Configuration', label: 'Products' },
+  { pattern: '/admin/products/new', group: 'Configuration', label: 'New product' },
+  { pattern: '/admin/products/[code]', group: 'Configuration', label: 'Product', parent: { label: 'Products', href: '/admin/products' }, detail: true },
+  { pattern: '/admin/policies', group: 'Configuration', label: 'Policies' },
+  { pattern: '/admin/policies/[version]', group: 'Configuration', label: 'Rule set', parent: { label: 'Policies', href: '/admin/policies' }, detail: true },
   {
     pattern: '/cases/[id]',
     group: 'Applications',
