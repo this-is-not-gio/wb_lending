@@ -78,6 +78,15 @@ Every amount is integer centavos in the database, domain and API. `decimal.js` i
 
 ## Booking and the core banking / disbursement switches
 
+## AML screening and what happens when it is down
+Sanctions screening is a simulated service (`AmlScreening` port) that runs in parallel with the bureau on every decision and again before every disbursement. Its failure mode is `NORMAL`, `OUTAGE` or `TIMEOUT`.
+- Start-up mode: `AML_SCREENING_MODE` (default `NORMAL`). Per try: `SCREENING_TIMEOUT_MS` (default `3000`); retries: `SCREENING_RETRIES` (default `2`). After 5 unavailable results in a row the circuit opens for 60 s; setting the mode resets it.
+- Live switch: `GET/PUT /simulators/aml-screening` (tenant administrator only, audited).
+- **Decision:** screening down means the case is **referred** (`AML_UNAVAILABLE`), never auto-approved. Another knockout or a score below the cut-off still declines.
+- **Hold:** approval (approver or committee) answers 422 `SCREENING_REQUIRED` until the case is screened. Loan officers and approvers can re-run screening (`POST /applications/:id/screening`), record a manual clearance with a note (`POST /applications/:id/screening/manual-clearance`; whoever clears cannot approve), or decline. A match blocks approval (`SANCTIONS_MATCH`).
+- **Before disbursement:** booking confirm screens again. Down: 503 and the case goes to booking exceptions (retry with a new key once restored). Match: 422, no account is opened and no money moves.
+- **Everyone sees it:** `GET /integrations/status` lists degraded services; the backoffice shows one banner on every page that counts the outages and steps through them with previous/next arrows. Held cases are listed by `GET /applications?awaiting=aml-screening` and the "Awaiting AML screening" chip on Work queues.
+
 Booking is maker-checker: loan ops (Marco Bautista) prepares, the ops supervisor (Ella Reyes) confirms or rejects. Both calls need an `Idempotency-Key` header; a repeat returns the original response. If core banking or disbursement fails, confirm returns 503, the case stays `PENDING_CHECKER` with the last error, and the supervisor retries with a new key. Completed steps (account, payout) are not repeated.
 
 Core banking and disbursement are simulated; each has its own failure mode `NORMAL`, `OUTAGE` or `TIMEOUT`.

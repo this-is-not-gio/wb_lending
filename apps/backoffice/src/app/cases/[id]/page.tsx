@@ -1,4 +1,6 @@
-import { getApplication, getCaseSla, getLoanOfficers, getMe } from '@/lib/api';
+import { getApplication, getCaseScreening, getCaseSla, getLoanOfficers, getMe } from '@/lib/api';
+import { screeningHold } from '@/lib/screening-hold';
+import { ScreeningHoldCard } from '@/components/case/screening-hold-card';
 import { buildCreditMemo } from '@/lib/credit-memo';
 import { ActivityCard } from '@/components/case/activity-card';
 import { BureauCard } from '@/components/case/bureau-card';
@@ -23,7 +25,8 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
     getApplication(id),
     getMe(),
   ]);
-  const sla = await getCaseSla(a.id, a.reference);
+  const [sla, screening] = await Promise.all([getCaseSla(a.id, a.reference), getCaseScreening(a.id)]);
+  const hold = screeningHold(screening, me.role, a.status);
   // Only a loan officer on a case that can still be reassigned needs the picker (the API refuses everyone else).
   const officers =
     me.role === 'LOAN_OFFICER' && (a.status === 'REFERRED' || a.status === 'INFO_REQUESTED') ? await getLoanOfficers() : [];
@@ -34,6 +37,7 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
       <CaseHeader application={a} product={product} decision={decision} fullName={applicant.fullName} sla={sla} />
       <StageTracker status={a.status} history={history} />
       <OutcomeBanner decision={decision} />
+      {hold && <ScreeningHoldCard applicationId={a.id} hold={hold} />}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_640px]">
         <div className="min-w-0 space-y-5">
@@ -66,6 +70,7 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
             approvedTerms={approvedTerms}
             documentOptions={product.requiredDocuments.filter((r) => !documents.some((d) => d.type === r.type)).map((r) => r.label)}
             committee={committee && { approvals: committee.approvals, quorum: committee.quorum }}
+            approveBlocked={hold?.approveBlocked ?? null}
           />
           <DocumentsCard documents={documents} suggested={product.requiredDocuments} requests={informationRequests} />
           <ActivityCard history={history} />

@@ -60,3 +60,46 @@ When AML screening is not Normal the Integrations screen SHALL show a banner rea
 - **GIVEN** AML screening is in Outage
 - **WHEN** Leo opens `/admin/integrations`
 - **THEN** the banner "AML screening unavailable. New applications are routed to manual review and are never auto-approved." is shown and the row has an Outage status
+
+### Requirement: Screening retries and circuit breaker
+Each screening request SHALL be bounded by `SCREENING_TIMEOUT_MS` per try (default 3000) and retried up to `SCREENING_RETRIES` times (default 2) with backoff after an outage or timeout. After 5 unavailable results in a row the circuit SHALL open for 60 seconds, during which requests are reported unavailable without calling the simulator and are logged with outcome `OUTAGE`. Setting the screening mode SHALL reset the circuit.
+
+#### Scenario: Recovers on retry
+- **GIVEN** the simulator fails once and then answers
+- **WHEN** a screening request is made
+- **THEN** the result is available and the call log has one `OUTAGE` and one `OK` row
+
+#### Scenario: Circuit opens
+- **GIVEN** 5 screening requests in a row were unavailable
+- **WHEN** a sixth request is made within 60 seconds
+- **THEN** it is reported unavailable without calling the simulator
+
+#### Scenario: Restore resets the circuit
+- **GIVEN** the circuit is open
+- **WHEN** Leo sets AML screening to `NORMAL`
+- **THEN** the next screening request calls the simulator and returns its answer
+
+### Requirement: Degraded-service status for all staff
+`GET /integrations/status` SHALL be available to every signed-in staff member and SHALL list each simulated service whose mode is not `NORMAL`, with its label, mode and banner text. The backoffice SHALL show a single banner on every page while any service is degraded; with several degraded services it SHALL show their count and let the user step through each service's message.
+
+#### Scenario: Officer sees the outage
+- **GIVEN** Leo set AML screening to `OUTAGE`
+- **WHEN** Paolo opens any backoffice page
+- **THEN** the banner "AML screening unavailable. New applications are routed to manual review and are never auto-approved." is shown
+
+#### Scenario: Several outages in one banner
+- **GIVEN** the credit bureau, AML screening and core banking are all in `OUTAGE`
+- **WHEN** Paolo opens any backoffice page
+- **THEN** one banner reads "3 services degraded" with the first service's message and "1 of 3", and the next arrow shows the AML screening message with "2 of 3"
+
+#### Scenario: All healthy
+- **WHEN** every service is `NORMAL`
+- **THEN** `GET /integrations/status` returns an empty list and no banner is shown
+
+### Requirement: Cases awaiting screening after restore
+The system SHALL list referred or pending-approval cases whose latest screening check is unavailable (`GET /applications?awaiting=aml-screening`), the referral queue SHALL offer an "Awaiting AML screening" filter, and the `aml-screening` integrations row SHALL show their count. Cases SHALL NOT be re-screened automatically.
+
+#### Scenario: Held cases listed
+- **GIVEN** Maria's case was referred with `AML_UNAVAILABLE` and screening is restored
+- **WHEN** Paolo filters the referral queue by "Awaiting AML screening"
+- **THEN** Maria's case is listed, and after a clear re-screen it is no longer listed

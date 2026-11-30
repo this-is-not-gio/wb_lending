@@ -20,6 +20,7 @@ const RULE_LABELS: Record<string, string> = {
   mismatch: 'Verified vs declared income',
   thin: 'Bureau file',
   limit: 'Amount vs auto-approve limit',
+  screening: 'AML screening',
 };
 
 export const ruleLabel = (id: string) => RULE_LABELS[id] ?? id;

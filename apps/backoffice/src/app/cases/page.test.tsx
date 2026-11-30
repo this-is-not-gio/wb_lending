@@ -6,11 +6,13 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 let role: Role = 'LOAN_OFFICER';
 let apps: ApplicationSummary[] = [];
+let awaiting: ApplicationSummary[] = [];
 vi.mock('@/lib/api', () => ({
   getMe: async () => ({ id: 'u', name: 'Test', role }),
   listDrafts: async () => [],
 
   listApplications: async () => apps,
+  listAwaitingScreening: async () => awaiting,
 }));
 
 import CasesPage from './page';
@@ -154,5 +156,27 @@ describe('Work queues page', () => {
     const html = await render();
     expect(html).not.toContain('Status filter');
     expect(html).not.toContain('<select');
+  });
+});
+
+describe('Awaiting AML screening filter', () => {
+  it('shows the chip with a count and filters the rows', async () => {
+    role = 'LOAN_OFFICER';
+    const held = row('Maria Santos', 'REFERRED');
+    apps = [held, row('Joel Reyes', 'REFERRED')];
+    awaiting = [held];
+    const all = renderToStaticMarkup(await CasesPage({ searchParams: Promise.resolve({}) }));
+    expect(all).toContain('Awaiting AML screening (1)');
+    const filtered = renderToStaticMarkup(await CasesPage({ searchParams: Promise.resolve({ awaiting: 'aml-screening' }) }));
+    expect(filtered).toContain('Maria Santos');
+    expect(filtered).not.toContain('Joel Reyes');
+    awaiting = [];
+  });
+
+  it('hides the chip when nothing is held', async () => {
+    awaiting = [];
+    apps = [row('Joel Reyes', 'REFERRED')];
+    const html = renderToStaticMarkup(await CasesPage({ searchParams: Promise.resolve({}) }));
+    expect(html).not.toContain('Awaiting AML screening');
   });
 });

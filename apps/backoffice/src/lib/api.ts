@@ -2,7 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { API_URL, SESSION_COOKIE } from './config';
-import type { Applicant, ApplicantOption, ApplicationDetail, BookingWorkspace, CommitteeAgenda, ApplicationSummary, ApplicationView, CollectionAccountView, CollectionContact, CollectionsQueueRow, CollectionsSummary, ContactChannel, DraftDetail, DraftSummary, EmailBundleBody, IntakeBatch, AdminAuditRow, IntegrationCallRow, IntegrationsOverview, OfficerOption, ProblemDetails, Product, PromiseView, RecordPromiseBody, User, CreateRestructureBody, ProposeRestructureBody, RestructureStatus, RestructureView, RecoveryBody, WriteOffStatus, WriteOffView } from './types';
+import type { Applicant, CaseScreening, DegradedService, ApplicantOption, ApplicationDetail, BookingWorkspace, CommitteeAgenda, ApplicationSummary, ApplicationView, CollectionAccountView, CollectionContact, CollectionsQueueRow, CollectionsSummary, ContactChannel, DraftDetail, DraftSummary, EmailBundleBody, IntakeBatch, AdminAuditRow, IntegrationCallRow, IntegrationsOverview, OfficerOption, ProblemDetails, Product, PromiseView, RecordPromiseBody, User, CreateRestructureBody, ProposeRestructureBody, RestructureStatus, RestructureView, RecoveryBody, WriteOffStatus, WriteOffView } from './types';
 
 export class ApiError extends Error {
   constructor(public problem: ProblemDetails) {
@@ -217,4 +217,31 @@ export function recordWriteOffRecovery(id: string, body: RecoveryBody, key: stri
   return apiFetch<WriteOffView>(`/collections/write-offs/${encodeURIComponent(id)}/recoveries`, {
     method: 'POST', headers: { 'Idempotency-Key': key }, body: JSON.stringify(body),
   });
+}
+
+/** AML screening checks and hold state of a case. Best effort: null means "show nothing", never a broken page. */
+export async function getCaseScreening(id: string): Promise<CaseScreening | null> {
+  try {
+    return await apiFetch<CaseScreening>(`/applications/${encodeURIComponent(id)}/screening`);
+  } catch {
+    return null;
+  }
+}
+
+/** Simulated services that are not Normal, for the banner on every page. Best effort: any failure shows no banner. */
+export async function getDegradedServices(): Promise<DegradedService[]> {
+  try {
+    return await apiFetch<DegradedService[]>('/integrations/status');
+  } catch {
+    return [];
+  }
+}
+
+/** Cases held until AML screening completes (referred, pending approval or committee). Best effort: [] on failure. */
+export async function listAwaitingScreening(): Promise<ApplicationSummary[]> {
+  try {
+    return await apiFetch<ApplicationSummary[]>('/applications?awaiting=aml-screening');
+  } catch {
+    return [];
+  }
 }

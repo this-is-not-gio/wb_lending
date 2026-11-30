@@ -2,7 +2,7 @@ import { BadRequestException, Controller, Get, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { Role, Roles } from '@wb-lending/core';
+import { AnySignedIn, Role, Roles } from '@wb-lending/core';
 import { AdminAudit } from './admin.entities';
 import { IntegrationRegistry } from './integration-registry';
 
@@ -42,10 +42,11 @@ export class AdminController {
         { mode: 'SANDBOX', available: false },
         { mode: 'LIVE', available: false },
       ],
-      adapters: this.registry.list().map((a) => {
+      adapters: await Promise.all(this.registry.list().map(async (a) => {
         const mode = a.getMode();
         const l = byService.get(a.key);
         return {
+          ...(a.stats ? await a.stats() : {}),
           key: a.key,
           category: a.category,
           provider: a.label,
@@ -58,7 +59,7 @@ export class AdminController {
           banner: a.banner,
           lastCall: l ? { outcome: l.outcome, operation: l.operation, at: l.at } : null,
         };
-      }),
+      })),
     };
   }
 
@@ -106,5 +107,22 @@ export class AdminController {
       from: r.fromValue,
       to: r.toValue,
     }));
+  }
+}
+
+/** Degraded services, for the banner every staff member sees (screening-simulator design 13). Modes and banners only. */
+@ApiTags('admin')
+@ApiBearerAuth()
+@Controller('integrations')
+export class IntegrationStatusController {
+  constructor(private readonly registry: IntegrationRegistry) {}
+
+  @AnySignedIn()
+  @Get('status')
+  status() {
+    return this.registry
+      .list()
+      .filter((a) => a.getMode() !== (a.normalMode ?? 'NORMAL'))
+      .map((a) => ({ key: a.key, label: a.category, mode: a.getMode(), banner: a.banner }));
   }
 }

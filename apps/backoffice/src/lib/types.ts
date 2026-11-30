@@ -150,6 +150,30 @@ export interface DecisionReason { code: string; staff: string; borrower: string 
 
 export type BureauFileType = 'FULL' | 'THIN' | 'NONE';
 export type BureauSnapshot = { status: 'OK'; fileType: BureauFileType } | { status: 'UNAVAILABLE' };
+export type ScreeningSnapshot = { status: 'OK'; match: boolean } | { status: 'UNAVAILABLE'; kind: 'OUTAGE' | 'TIMEOUT' };
+
+/** One AML screening check of a case (append-only). */
+export interface ScreeningCheck {
+  id: number;
+  stage: 'DECISION' | 'RESCREEN' | 'MANUAL_CLEARANCE' | 'PRE_DISBURSEMENT';
+  status: 'OK' | 'UNAVAILABLE';
+  match: boolean | null;
+  kind: string | null;
+  note: string | null;
+  actorId: string | null;
+  actorName: string | null;
+  at: string;
+}
+
+/** GET /applications/:id/screening */
+export interface CaseScreening {
+  hold: 'NONE' | 'AWAITING_SCREENING' | 'SANCTIONS_MATCH';
+  latest: ScreeningCheck | null;
+  checks: ScreeningCheck[];
+}
+
+/** GET /integrations/status: services that are not Normal. */
+export interface DegradedService { key: string; label: string; mode: string; banner: string }
 
 /** What the engine saw (`DecisionInput` in packages/base). Money is integer centavos. */
 export interface DecisionInputSnapshot {
@@ -161,12 +185,15 @@ export interface DecisionInputSnapshot {
     declaredMonthlyIncomeCentavos: number;
     verifiedMonthlyIncomeCentavos: number;
     existingMonthlyObligationsCentavos: number;
-    sanctionsMatch: boolean;
+    /** null when AML screening was unavailable at decision time. */
+    sanctionsMatch: boolean | null;
     existingDefault: boolean;
     stableInflow: boolean;
     recentMissedPayment: boolean;
   };
   bureau: BureauSnapshot;
+  /** Absent on records made before screening was a service: read as available. */
+  screening?: ScreeningSnapshot;
   product: { code: string; configVersion: string; autoApproveLimitCentavos: number };
 }
 

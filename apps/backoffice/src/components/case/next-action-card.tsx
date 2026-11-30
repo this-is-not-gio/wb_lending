@@ -45,6 +45,8 @@ interface Props {
   approvedTerms?: ApprovedTerms | null;
   /** Votes so far on a case waiting for credit committee. */
   committee?: { approvals: number; quorum: number } | null;
+  /** Why approval is on hold (AML screening); cosmetic, the API refuses the approval anyway. */
+  approveBlocked?: string | null;
 }
 
 /**
@@ -54,6 +56,7 @@ interface Props {
 export function NextActionCard({
   applicationId, role, status, grade, score = null, requested, bookingRequest, bookingChecklist = null, creditMemo = '',
   openInformationRequest = null, assignedOfficer = null, officers = [], documentOptions = [], latestReview = null, approvedTerms = null, committee = null,
+  approveBlocked = null,
 }: Props) {
   // Every role sees the last review step: the recommendation waiting for approval, or the approver's return of the case.
   const showReview =
@@ -84,7 +87,7 @@ export function NextActionCard({
         {showRequestSent && <InformationRequestSent applicationId={applicationId} request={openInformationRequest} />}
         {showOfficerForm && <OfficerActions applicationId={applicationId} grade={grade} score={score} requested={requested} creditMemo={creditMemo} documentOptions={documentOptions} />}
         {showCommittee && <CommitteeSummary applicationId={applicationId} committee={committee} canOpen={role === 'APPROVER'} />}
-        {showApproverButtons && <ApproverButtons applicationId={applicationId} requested={requested} grade={grade} score={score} review={latestReview} />}
+        {showApproverButtons && <ApproverButtons applicationId={applicationId} requested={requested} grade={grade} score={score} review={latestReview} approveBlocked={approveBlocked} />}
         <BookingActions applicationId={applicationId} role={role} status={status} bookingRequest={bookingRequest} checklist={bookingChecklist} approvedTerms={approvedTerms} />
       </div>
     </CaseCard>
@@ -107,8 +110,9 @@ function CommitteeSummary({ applicationId, committee, canOpen }: { applicationId
 
 const RECOMMENDED_LABEL: Record<string, string> = { APPROVE: 'Approve', DECLINE: 'Decline', COUNTER_OFFER: 'Counter offer' };
 
-function ApproverButtons({ applicationId, requested, grade, score, review }: {
+function ApproverButtons({ applicationId, requested, grade, score, review, approveBlocked = null }: {
   applicationId: string;
+  approveBlocked?: string | null;
   requested: { amount: number; tenorMonths: number };
   grade: string | null;
   score: number | null;
@@ -154,8 +158,9 @@ function ApproverButtons({ applicationId, requested, grade, score, review }: {
     <div className="space-y-3">
       {error && <ProblemAlert detail={error} />}
       {breach && <RouteToCommittee applicationId={applicationId} />}
+      {approveBlocked && <p className="text-sm text-muted-foreground" data-testid="approve-blocked">{approveBlocked}</p>}
       <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" disabled={pending} onClick={() => setApproving(true)}>Approve</Button>
+        <Button type="button" disabled={pending || approveBlocked !== null} title={approveBlocked ?? undefined} onClick={() => setApproving(true)}>Approve</Button>
         <Button type="button" variant="outline" disabled={pending} onClick={() => setReturning(true)}>Return to officer</Button>
         <Button type="button" variant="destructive" disabled={pending} onClick={() => run('DECLINE')}>Decline</Button>
       </div>

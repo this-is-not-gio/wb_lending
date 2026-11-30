@@ -7,3 +7,4 @@ export { DocumentsModule } from './documents/documents.module';
 export { InformationRequestModule } from './information-request/information-request.module';
 export { CollectionsModule } from './collections/collections.module';
 export { IntakeModule } from './intake/intake.module';
+export { ScreeningModule } from './screening/screening.module';

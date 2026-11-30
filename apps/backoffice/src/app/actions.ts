@@ -327,3 +327,13 @@ export async function rejectWriteOff(id: string, reason: string): Promise<WriteO
 export async function recordRecovery(id: string, body: RecoveryBody, key: string): Promise<WriteOffResult> {
   return writeOffCall(() => recordWriteOffRecovery(id, body, key));
 }
+
+/** Re-runs AML screening on a held case. The API enforces role, status and the hold; refusals come back inline. */
+export async function rescreenCase(id: string): Promise<ReviewResult> {
+  return reviewCall(`/applications/${encodeURIComponent(id)}/screening`, {});
+}
+
+/** Records a manual AML clearance (note required) while screening is unavailable. */
+export async function recordManualClearance(id: string, note: string): Promise<ReviewResult> {
+  return reviewCall(`/applications/${encodeURIComponent(id)}/screening/manual-clearance`, { note });
+}

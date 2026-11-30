@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { bureauEffect, checkRows } from './checks';
 import type { DecisionRecord } from './types';
 
-function rec(over: { applicant?: object; bureau?: object; mismatchPassed?: boolean | null }): DecisionRecord {
+function rec(over: { applicant?: object; bureau?: object; screening?: object; mismatchPassed?: boolean | null }): DecisionRecord {
   return {
     ruleResults: over.mismatchPassed == null ? [] : [{ id: 'mismatch', type: 'REFERRAL', passed: over.mismatchPassed, value: 0, threshold: '', reasonCode: '' }],
     inputSnapshot: {
       applicant: { sanctionsMatch: false, existingDefault: false, ...over.applicant },
       bureau: over.bureau ?? { status: 'OK', fileType: 'FULL' },
+      ...(over.screening ? { screening: over.screening } : {}),
     },
   } as unknown as DecisionRecord;
 }
@@ -46,5 +47,16 @@ describe('bureauEffect', () => {
     expect(bureauEffect({ status: 'OK', fileType: 'THIN' })).toBe('Thin file: referral trigger');
     expect(bureauEffect({ status: 'OK', fileType: 'FULL' })).toBe('Full file: no trigger');
     expect(bureauEffect({ status: 'UNAVAILABLE' })).toMatch(/manual review/);
+  });
+});
+
+describe('sanctions screening row', () => {
+  it('Screening outage: Unavailable is bad', () => {
+    const r = rec({ applicant: { sanctionsMatch: null }, screening: { status: 'UNAVAILABLE', kind: 'OUTAGE' } });
+    expect(result(r, 'Sanctions screening')).toMatchObject({ result: 'Unavailable', tone: 'bad' });
+  });
+  it('Screening result wins over the applicant flag', () => {
+    expect(result(rec({ screening: { status: 'OK', match: true } }), 'Sanctions screening')).toMatchObject({ result: 'Match', tone: 'bad' });
+    expect(result(rec({ screening: { status: 'OK', match: false } }), 'Sanctions screening')).toMatchObject({ result: 'Clear', tone: 'ok' });
   });
 });

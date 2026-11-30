@@ -4,14 +4,20 @@ import { BookingModule } from '../booking/booking.module';
 import { CoreBankingSimulator, DisbursementSimulator } from '../booking/simulators/simulators';
 import { BureauSimulator } from '../decisioning/bureau.simulator';
 import { DecisioningModule } from '../decisioning/decisioning.module';
-import { AdminController } from './admin.controller';
+import { AdminController, IntegrationStatusController } from './admin.controller';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
+import { ScreeningCoreModule } from '../screening/screening-core.module';
+import { ScreeningService } from '../screening/screening.service';
+import { ScreeningSimulator } from '../screening/screening.simulator';
+import { AWAITING_SCREENING_SQL } from '../screening/screening-checks';
 import { AdminCoreModule } from './admin-core.module';
 import { IntegrationRegistry } from './integration-registry';
 
 /** Admin console API and the three simulated adapters it can switch. */
 @Module({
-  imports: [AdminCoreModule, DecisioningModule, BookingModule],
-  controllers: [AdminController],
+  imports: [AdminCoreModule, DecisioningModule, BookingModule, ScreeningCoreModule],
+  controllers: [AdminController, IntegrationStatusController],
 })
 export class AdminModule implements OnModuleInit {
   constructor(
@@ -19,6 +25,9 @@ export class AdminModule implements OnModuleInit {
     private readonly bureau: BureauSimulator,
     private readonly core: CoreBankingSimulator,
     private readonly payout: DisbursementSimulator,
+    private readonly screener: ScreeningSimulator,
+    private readonly screening: ScreeningService,
+    @InjectDataSource() private readonly ds: DataSource,
   ) {}
 
   onModuleInit(): void {
@@ -27,6 +36,21 @@ export class AdminModule implements OnModuleInit {
       fallback: 'Route to manual review',
       banner: 'Credit bureau unavailable. New applications are routed to manual review instead of being declined.',
       modesAllowed: BUREAU_MODES, getMode: () => this.bureau.getMode(), setMode: (m) => this.bureau.setMode(m as never),
+    });
+    this.registry.register({
+      key: 'aml-screening', category: 'KYC / AML', label: 'Simulated screening', order: 1.5,
+      fallback: 'Route to manual review',
+      banner: 'AML screening unavailable. New applications are routed to manual review and are never auto-approved.',
+      modesAllowed: SERVICE_MODES,
+      getMode: () => this.screener.getMode(),
+      setMode: (m) => {
+        this.screener.setMode(m as never);
+        this.screening.resetBreaker();
+      },
+      stats: async () => {
+        const [{ n }] = await this.ds.query(`SELECT count(*)::int AS n FROM application a WHERE ${AWAITING_SCREENING_SQL}`);
+        return { awaitingCount: n };
+      },
     });
     this.registry.register({
       key: 'core-banking', category: 'Core banking', label: 'Simulated core', order: 2,

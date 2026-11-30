@@ -51,6 +51,11 @@ export class ListApplicationsQuery {
   @MaxLength(100)
   q?: string;
 
+  @ApiPropertyOptional({ enum: ['aml-screening'], description: 'Cases waiting for a service: aml-screening = held until AML screening completes' })
+  @IsOptional()
+  @IsIn(['aml-screening'])
+  awaiting?: string;
+
   @ApiPropertyOptional({ minimum: 1, maximum: 50 })
   @IsOptional()
   @Type(() => Number)

@@ -84,6 +84,18 @@ describe('IntegrationsView', () => {
     expect(screen.getByText(/Leo Santiago set Credit bureau mode NORMAL → OUTAGE/)).toBeTruthy();
   });
 
+  it('AML screening: banner on the screen and an Outage status', () => {
+    const AML = adapter({
+      key: 'aml-screening', category: 'KYC / AML', provider: 'Simulated screening', fallback: 'Route to manual review',
+      banner: 'AML screening unavailable. New applications are routed to manual review and are never auto-approved.',
+      mode: 'OUTAGE', status: 'OUTAGE',
+    });
+    view(overview([BUREAU, AML, CORE, PAYOUT]));
+    expect(screen.getByText('AML screening unavailable. New applications are routed to manual review and are never auto-approved.')).toBeTruthy();
+    const row = screen.getByRole('row', { name: /^KYC \/ AML/ });
+    expect(within(row).getByText('Simulated screening')).toBeTruthy();
+  });
+
   it('No banner when healthy', () => {
     view();
     expect(screen.queryByTestId('outage-banners')).toBeNull();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatBasisPoints, formatProbabilityOfDefault, formatRuleThreshold, formatRuleValue } from './decision';
+import { formatBasisPoints, formatProbabilityOfDefault, formatRuleThreshold, formatRuleValue, ruleLabel } from './decision';
 import { DEMO_STAFF, STATUSES } from './config';
 
 describe('formatBasisPoints / probability of default', () => {
@@ -28,6 +28,9 @@ describe('rule formatting', () => {
   it('formats DTI basis points as a percent', () => {
     expect(formatRuleValue({ id: 'dti', value: 2950 })).toBe('29.50%');
     expect(formatRuleThreshold({ id: 'dti', threshold: '<= 4000 bps' })).toBe('≤ 40.00%');
+  });
+  it('labels the AML screening rule', () => {
+    expect(ruleLabel('screening')).toBe('AML screening');
   });
   it('formats flags, numbers, strings and null', () => {
     expect(formatRuleValue({ id: 'sanctions', value: false })).toBe('No');

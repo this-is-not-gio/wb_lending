@@ -1,7 +1,7 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { CreditBureau } from '@wb-lending/contracts';
+import { CreditBureau, type ScreeningResult } from '@wb-lending/contracts';
 import { CallRecorder } from '../admin/call-recorder';
 import { Application, ApplicationStatus } from '../application/application.entity';
 import { transition, type TransitionOptions } from '../application/transition';
@@ -12,6 +12,8 @@ import { DecisionRecord } from './decision-record.entity';
 import { decide } from './engine/decide';
 import type { DecisionInput, DecisionResult, Outcome } from './engine/types';
 import { SYSTEM_ACTOR } from './system-actor';
+import { insertCheck } from '../screening/screening-checks';
+import { ScreeningService } from '../screening/screening.service';
 
 const STATUS_FOR_OUTCOME: Record<Outcome, ApplicationStatus> = {
   APPROVE: ApplicationStatus.APPROVED,
@@ -47,8 +49,11 @@ export function buildDecisionInput(
   product: Product,
   bureau: DecisionInput['bureau'],
   decisionDate: string = new Date().toISOString().slice(0, 10),
+  screening?: ScreeningResult,
 ): DecisionInput {
-  return {
+  // A screen that answered decides the sanctions fact; an unavailable one leaves it unknown (null), never false.
+  const sanctionsMatch = !screening ? applicant.sanctionsMatch : screening.status === 'OK' ? screening.match : null;
+  const input: DecisionInput = {
     decisionDate,
     application: { amountCentavos: app.amountCentavos, tenorMonths: app.tenorMonths },
     applicant: {
@@ -57,7 +62,7 @@ export function buildDecisionInput(
       declaredMonthlyIncomeCentavos: applicant.declaredMonthlyIncomeCentavos,
       verifiedMonthlyIncomeCentavos: applicant.verifiedMonthlyIncomeCentavos,
       existingMonthlyObligationsCentavos: applicant.monthlyObligationsCentavos,
-      sanctionsMatch: applicant.sanctionsMatch,
+      sanctionsMatch,
       existingDefault: applicant.existingDefault,
       stableInflow: applicant.stableInflow,
       recentMissedPayment: applicant.recentMissedPayment,
@@ -69,6 +74,8 @@ export function buildDecisionInput(
       autoApproveLimitCentavos: product.autoApproveLimitCentavos,
     },
   };
+  if (screening) input.screening = screening;
+  return input;
 }
 
 function toRecord(app: Application, result: DecisionResult, at?: Date): DecisionRecord {
@@ -98,6 +105,7 @@ export class DecisioningService {
     @InjectDataSource() private readonly ds: DataSource,
     @Inject(CREDIT_BUREAU) private readonly bureau: CreditBureau,
     private readonly recorder: CallRecorder,
+    private readonly screening: ScreeningService,
   ) {}
 
   /**
@@ -116,12 +124,15 @@ export class DecisioningService {
       throw new ConflictException(`Application ${app.reference} is ${app.status} and cannot be decided.`);
     }
 
-    // Bureau first, outside any DB transaction, so a timeout never holds a connection or lock (D2).
-    const bureau = await this.recorder.record(
-      { service: 'credit-bureau', operation: 'get-file', applicationId: app.id },
-      () => fetchBureauResult(this.bureau, app.applicantId),
-    );
-    const input = buildDecisionInput(app, app.applicant!, app.product!, bureau);
+    // Bureau and AML screening in parallel, outside any DB transaction, so a timeout never holds a connection or lock (D2).
+    const [bureau, screening] = await Promise.all([
+      this.recorder.record(
+        { service: 'credit-bureau', operation: 'get-file', applicationId: app.id },
+        () => fetchBureauResult(this.bureau, app.applicantId),
+      ),
+      this.screening.screen(app.applicantId, app.id),
+    ]);
+    const input = buildDecisionInput(app, app.applicant!, app.product!, bureau, undefined, screening);
     assertIntegerCentavos(input);
     const result = decide(input);
 
@@ -135,6 +146,7 @@ export class DecisioningService {
         throw new ConflictException(`Application ${locked.reference} is ${locked.status} and cannot be decided.`);
       }
       const record = await m.save(DecisionRecord, toRecord(locked, result, opts?.at));
+      await insertCheck(m, locked.id, 'DECISION', screening, null);
       await transition(m, locked, STATUS_FOR_OUTCOME[result.outcome], SYSTEM_ACTOR, `Automated decision: ${result.outcome}`, opts);
       return { record, created: true };
     });
