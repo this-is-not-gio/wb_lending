@@ -28,7 +28,7 @@ const initialsOf = (name: string) =>
 
 /** One sign-in page for everyone. The select is the same component; only its options change with the audience. */
 export function LoginForm({ customers = [] }: { customers?: CustomerOption[] }) {
-  const [mode, setMode] = useState<Mode>('credentials');
+  const [mode, setMode] = useState<Mode>('customer');
   const demoMode = mode !== 'credentials';
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');

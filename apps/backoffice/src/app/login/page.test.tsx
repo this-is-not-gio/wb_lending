@@ -20,11 +20,13 @@ describe('LoginPage', () => {
     expect(out).toContain('Simulated environment · synthetic data only');
   });
 
-  it('renders the credentials form', async () => {
+  it('opens on the customer select, not the credentials form', async () => {
     const out = await html();
-    expect(out).toContain('Email or employee ID');
-    expect(out).toContain('type="password"');
+    expect(out).toContain('Customer account');
+    expect(out).not.toContain('type="password"');
     expect(out).toContain('Sign in</button>');
+    expect(out).toContain('Sign in as employee');
+    expect(out).toContain('Use email or employee ID');
   });
 
   it('puts the form in a card and does not list demo accounts', async () => {
