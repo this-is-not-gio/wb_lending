@@ -3,7 +3,7 @@ import type { Role } from './types';
 export interface NavItem {
   label: string;
   href: string;
-  icon: 'cases' | 'new' | 'book' | 'alert' | 'send' | 'collections' | 'committee' | 'restructuring' | 'writeoff' | 'plug' | 'upload';
+  icon: 'cases' | 'new' | 'book' | 'alert' | 'send' | 'collections' | 'committee' | 'restructuring' | 'writeoff' | 'plug' | 'upload' | 'compliance';
   /** Section heading; items without one sit in the unlabelled first section. */
   group?: string;
 }
@@ -20,6 +20,8 @@ export function navItems(role: Role): NavItem[] {
   if (role === 'LOAN_OFFICER') {
     items.push({ label: 'New application', href: '/cases/new', icon: 'new' }, { label: 'Email and file intake', href: '/intake', icon: 'upload' });
   }
+  // Compliance reads cases and AML escalations; it has no actions (cosmetic: the API enforces read-only).
+  if (role === 'COMPLIANCE') items.push({ label: 'AML escalations', href: '/compliance/aml-escalations', icon: 'compliance', group: 'Compliance' });
   if (role === 'APPROVER') items.push({ label: 'Credit committee', href: '/committee', icon: 'committee' });
   // Approvers decide restructure requests (cosmetic: the API enforces the role).
   if (role === 'APPROVER') items.push({ label: 'Restructuring', href: '/restructuring', icon: 'restructuring' });

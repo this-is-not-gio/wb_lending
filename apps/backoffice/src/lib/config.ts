@@ -10,6 +10,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   LOAN_OPS_SUPERVISOR: 'Loan Ops Supervisor (checker)',
   COLLECTIONS: 'Collections',
   TENANT_ADMIN: 'Tenant Administrator',
+  COMPLIANCE: 'Compliance (read-only)',
 };
 
 /** Seeded synthetic staff for the simulated demo login. */
@@ -33,6 +34,7 @@ export const DEMO_STAFF: DemoStaff[] = [
   { id: '00000000-0000-4000-8000-000000000006', name: 'Jose Santos', employeeId: 'WB-1006', email: 'jose.santos@whitebank.example', role: 'APPROVER', blurb: 'Approver and credit committee member.', limitLabel: 'Limit ₱1,000,000 · grades A–C' },
   { id: '00000000-0000-4000-8000-000000000007', name: 'Maria Villareal', employeeId: 'WB-1007', email: 'maria.villareal@whitebank.example', role: 'APPROVER', blurb: 'Approver and credit committee member.', limitLabel: 'Limit ₱1,000,000 · grades A–C' },
   { id: '00000000-0000-4000-8000-000000000009', name: 'Leo Santiago', employeeId: 'WB-1009', email: 'leo.santiago@whitebank.example', role: 'TENANT_ADMIN', blurb: 'Configures integrations and failure simulation.' },
+  { id: '00000000-0000-4000-8000-000000000010', name: 'Diane Yu', employeeId: 'WB-1010', email: 'diane.yu@whitebank.example', role: 'COMPLIANCE', blurb: 'Reads every case and AML escalations. Cannot change anything.' },
 ];
 
 export const STATUSES = ['SUBMITTED', 'APPROVED', 'REFERRED', 'PENDING_APPROVAL', 'PENDING_COMMITTEE', 'DECLINED', 'PENDING_CHECKER', 'DISBURSED', 'INFO_REQUESTED', 'WITHDRAWN']; // later changes add statuses here, matching the API enum

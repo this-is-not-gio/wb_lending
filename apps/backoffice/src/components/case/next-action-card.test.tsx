@@ -71,6 +71,11 @@ describe('NextActionCard', () => {
     expect(memo.value).toContain('Angela Reyes');
   });
 
+  it.each(['REFERRED', 'PENDING_APPROVAL', 'APPROVED', 'PENDING_CHECKER', 'INFO_REQUESTED'])('Compliance on %s sees no action button', (status) => {
+    render(<TooltipProvider><NextActionCard {...props('COMPLIANCE', status)} /></TooltipProvider>);
+    expect(screen.queryAllByRole('button')).toEqual([]);
+  });
+
   it('approver on REFERRED sees no action and that a loan officer acts next', () => {
     render(<NextActionCard {...props('APPROVER', 'REFERRED')} />);
     expect(screen.getByText(/No action for your role at this stage/)).toBeTruthy();

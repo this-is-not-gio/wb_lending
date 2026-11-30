@@ -2,7 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { API_URL, SESSION_COOKIE } from './config';
-import type { Applicant, CaseScreening, DegradedService, ApplicantOption, ApplicationDetail, BookingWorkspace, CommitteeAgenda, ApplicationSummary, ApplicationView, CollectionAccountView, CollectionContact, CollectionsQueueRow, CollectionsSummary, ContactChannel, DraftDetail, DraftSummary, EmailBundleBody, IntakeBatch, AdminAuditRow, IntegrationCallRow, IntegrationsOverview, OfficerOption, ProblemDetails, Product, PromiseView, RecordPromiseBody, User, CreateRestructureBody, ProposeRestructureBody, RestructureStatus, RestructureView, RecoveryBody, WriteOffStatus, WriteOffView } from './types';
+import type { AmlEscalationRow, Applicant, CaseScreening, DegradedService, ApplicantOption, ApplicationDetail, BookingWorkspace, CommitteeAgenda, ApplicationSummary, ApplicationView, CollectionAccountView, CollectionContact, CollectionsQueueRow, CollectionsSummary, ContactChannel, DraftDetail, DraftSummary, EmailBundleBody, IntakeBatch, AdminAuditRow, IntegrationCallRow, IntegrationsOverview, OfficerOption, ProblemDetails, Product, PromiseView, RecordPromiseBody, User, CreateRestructureBody, ProposeRestructureBody, RestructureStatus, RestructureView, RecoveryBody, WriteOffStatus, WriteOffView } from './types';
 
 export class ApiError extends Error {
   constructor(public problem: ProblemDetails) {
@@ -78,6 +78,9 @@ export const listProducts = () => apiFetch<Product[]>('/products');
 export const listApplicants = () => apiFetch<ApplicantOption[]>('/applicants');
 export const listApplications = (status?: string) =>
   apiFetch<ApplicationSummary[]>(`/applications${status ? `?status=${encodeURIComponent(status)}` : ''}`);
+
+/** Compliance only; the API refuses every other role. */
+export const getAmlEscalations = () => apiFetch<AmlEscalationRow[]>('/compliance/aml-escalations');
 
 export const getCommitteeAgenda = () => apiFetch<CommitteeAgenda>('/committee');
 

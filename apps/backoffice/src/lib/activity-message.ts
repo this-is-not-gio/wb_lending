@@ -25,6 +25,7 @@ const EXACT: Record<string, string> = {
   'Information requested': 'requested information from the borrower',
   'Borrower marked as complied': 'recorded that the borrower complied',
   'Application withdrawn': 'withdrew the application',
+  'Escalated to Compliance (AML)': 'escalated the case to Compliance (AML)',
 };
 
 /** Plain-English sentence for an activity entry, completing "<actor> …". Unknown actions fall back to the stored text. */

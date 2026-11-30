@@ -7,6 +7,7 @@ import { Application, ApplicationStatus } from '../application/application.entit
 import { transition, type TransitionOptions } from '../application/transition';
 import { Applicant } from '../catalog/applicant.entity';
 import { Product } from '../catalog/product.entity';
+import { escalateIfSanctioned } from '../compliance/aml-escalation';
 import { CREDIT_BUREAU, fetchBureauResult } from './bureau.simulator';
 import { DecisionRecord } from './decision-record.entity';
 import { decide } from './engine/decide';
@@ -148,6 +149,8 @@ export class DecisioningService {
       const record = await m.save(DecisionRecord, toRecord(locked, result, opts?.at));
       await insertCheck(m, locked.id, 'DECISION', screening, null);
       await transition(m, locked, STATUS_FOR_OUTCOME[result.outcome], SYSTEM_ACTOR, `Automated decision: ${result.outcome}`, opts);
+      // PRD F6 step 2: a sanctions decline stays declined and is handed to Compliance, in this same transaction.
+      await escalateIfSanctioned(m, record, result, opts);
       return { record, created: true };
     });
   }
