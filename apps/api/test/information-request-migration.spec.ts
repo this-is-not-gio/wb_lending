@@ -29,7 +29,12 @@ describe('information-request migration', () => {
   });
 
   it('down then up again: reverses cleanly and re-applies', async () => {
-    await ctx.ds.undoLastMigration();
+    // Later migrations (e.g. CollectionsQueue) sit on top; undo down to and including InformationRequest.
+    for (;;) {
+      const [last] = await ctx.ds.query(`SELECT name FROM migrations ORDER BY id DESC LIMIT 1`);
+      await ctx.ds.undoLastMigration();
+      if (last.name === 'InformationRequest1765000000000') break;
+    }
     expect(await tableExists()).toBe(false);
     expect(await columnExists()).toBe(false);
     expect(await statusCheck()).not.toContain('INFO_REQUESTED');
