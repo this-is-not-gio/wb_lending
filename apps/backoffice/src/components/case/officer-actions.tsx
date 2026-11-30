@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { APPROVE_FROM, DECLINE_BELOW } from '@/lib/decision';
 import { formatCentavos, isValidPesoString, pesosToCentavos } from '@/lib/money';
-import { previewMonthlyPayment, REASON_LABELS, refusalMessage } from '@/lib/review';
+import { COMMITTEE_NOTE, goesToCommittee, previewMonthlyPayment, REASON_LABELS, refusalMessage } from '@/lib/review';
 
 type Requested = { amount: number; tenorMonths: number };
 type Which = 'info' | 'recommend' | 'memo' | null;
@@ -172,6 +172,8 @@ function RecommendationForm({ applicationId, grade, score, requested, onDone }: 
   const differs = suggested !== null && action !== suggested;
   const amountOk = isValidPesoString(amountPesos);
   const tenorOk = /^\d+$/.test(tenor);
+  const recommendedAmount = counter ? (amountOk ? pesosToCentavos(amountPesos) : null) : requested.amount;
+  const toCommittee = goesToCommittee(action, recommendedAmount);
   const preview =
     counter && amountOk && tenorOk ? previewMonthlyPayment(pesosToCentavos(amountPesos), Number(tenor), grade) : null;
 
@@ -245,6 +247,7 @@ function RecommendationForm({ applicationId, grade, score, requested, onDone }: 
             <Input id="rec-tenor" inputMode="numeric" disabled={!counter} value={counter ? tenor : String(requested.tenorMonths)} onChange={(e) => setTenor(e.target.value)} />
           </div>
         </fieldset>
+        {toCommittee && <p className="text-sm font-medium" data-testid="committee-note">{COMMITTEE_NOTE}</p>}
         {counter && (
           <p className="text-sm">
             Monthly payment preview: <span className="font-semibold tabular-nums">{preview == null ? '—' : formatCentavos(preview)}</span>
@@ -266,7 +269,7 @@ function RecommendationForm({ applicationId, grade, score, requested, onDone }: 
         </div>
       </DialogBody>
       <DialogFooter>
-        <Button type="button" variant={action === 'DECLINE' ? 'destructive' : 'default'} onClick={submit} disabled={pending}>{pending ? 'Submitting…' : 'Submit recommendation'}</Button>
+        <Button type="button" variant={action === 'DECLINE' ? 'destructive' : 'default'} onClick={submit} disabled={pending}>{pending ? 'Submitting…' : toCommittee ? 'Send recommendation to committee' : 'Submit recommendation'}</Button>
       </DialogFooter>
     </>
   );

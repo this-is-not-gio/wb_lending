@@ -1,5 +1,6 @@
 import { Role, type Centavos } from '@wb-lending/core';
 import type { Grade } from '../../decisioning/engine/types';
+import { needsCommittee } from '../committee/committee-policy';
 
 export interface ApproverFacts {
   id: string;
@@ -10,7 +11,7 @@ export interface ApproverFacts {
 
 export type AuthorityResult =
   | { allowed: true }
-  | { allowed: false; reason: 'NOT_APPROVER' | 'ABOVE_AUTHORITY' | 'GRADE_NOT_ALLOWED'; hint: string };
+  | { allowed: false; reason: 'NOT_APPROVER' | 'ABOVE_COMMITTEE_THRESHOLD' | 'ABOVE_AUTHORITY' | 'GRADE_NOT_ALLOWED'; hint: string };
 
 const COMMITTEE_HINT = 'Route to credit committee.';
 
@@ -19,6 +20,8 @@ export function canApprove(staff: ApproverFacts, amountCentavos: Centavos, grade
   if (staff.role !== Role.APPROVER || staff.approvalLimitCentavos == null) {
     return { allowed: false, reason: 'NOT_APPROVER', hint: 'Only an approver can approve.' };
   }
+  // The committee threshold caps every approver, whatever their configured limit (committee-threshold design 5).
+  if (needsCommittee(amountCentavos)) return { allowed: false, reason: 'ABOVE_COMMITTEE_THRESHOLD', hint: COMMITTEE_HINT };
   if (amountCentavos > staff.approvalLimitCentavos) return { allowed: false, reason: 'ABOVE_AUTHORITY', hint: COMMITTEE_HINT };
   if (!staff.allowedGrades.includes(grade)) return { allowed: false, reason: 'GRADE_NOT_ALLOWED', hint: COMMITTEE_HINT };
   return { allowed: true };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { previewMonthlyPayment, refusalMessage, replacedTerms } from './review';
+import { COMMITTEE_NOTE, goesToCommittee, previewMonthlyPayment, refusalMessage, replacedTerms } from './review';
 import type { ReviewAction } from './types';
 
 describe('replacedTerms', () => {
@@ -74,4 +74,15 @@ describe('refusalMessage friendly wording', () => {
   it('passes unknown details through unchanged', () => {
     expect(refusalMessage({ detail: 'Something else went wrong.' })).toBe('Something else went wrong.');
   });
+});
+
+describe('goesToCommittee', () => {
+  it('approve above ₱1,000,000 goes to committee', () => expect(goesToCommittee('APPROVE', 450_000_000)).toBe(true));
+  it('one centavo above goes to committee', () => expect(goesToCommittee('COUNTER_OFFER', 100_000_001)).toBe(true));
+  it('exactly ₱1,000,000 stays with an approver', () => expect(goesToCommittee('APPROVE', 100_000_000)).toBe(false));
+  it('counter-offer below the threshold stays with an approver', () => expect(goesToCommittee('COUNTER_OFFER', 90_000_000)).toBe(false));
+  it('decline never goes to committee', () => expect(goesToCommittee('DECLINE', 450_000_000)).toBe(false));
+  it('note text', () => expect(COMMITTEE_NOTE).toBe('Goes to credit committee (above ₱1,000,000)'));
+  it('refusal text for the threshold', () =>
+    expect(refusalMessage({ type: '/problems/authority-breach', reason: 'ABOVE_COMMITTEE_THRESHOLD', hint: 'Route to credit committee.' })).toMatch(/committee threshold/));
 });

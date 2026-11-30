@@ -1,4 +1,4 @@
-import { QUORUM, resolve, type CommitteeVoteType } from './committee-policy';
+import { COMMITTEE_THRESHOLD_CENTAVOS, needsCommittee, QUORUM, resolve, type CommitteeVoteType } from './committee-policy';
 
 const votes = (...v: CommitteeVoteType[]) => v.map((vote) => ({ vote }));
 const tally = (...v: CommitteeVoteType[]) => resolve({ memberCount: 3, quorum: QUORUM, votes: votes(...v) });
@@ -29,5 +29,12 @@ describe('committee-policy', () => {
 
   it('approves on the third vote even after a decline', () => {
     expect(tally('DECLINE', 'APPROVE', 'APPROVE')).toBe('APPROVED');
+  });
+
+  describe('committee threshold', () => {
+    it('is ₱1,000,000.00 in centavos', () => expect(COMMITTEE_THRESHOLD_CENTAVOS).toBe(100_000_000));
+    it('exactly the threshold stays with an approver', () => expect(needsCommittee(100_000_000)).toBe(false));
+    it('one centavo above goes to committee', () => expect(needsCommittee(100_000_001)).toBe(true));
+    it('below the threshold stays with an approver', () => expect(needsCommittee(90_000_000)).toBe(false));
   });
 });

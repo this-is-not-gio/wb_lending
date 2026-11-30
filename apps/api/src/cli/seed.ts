@@ -1,5 +1,5 @@
 import {
-  Applicant, ApplicationService, BureauSimulator, DecisioningService, manilaDate, ReviewService, SEED, seed, seedCollections, seedCommitteeDemoCase, seedDemoCases,
+  Applicant, ApplicationService, CommitteeService, BureauSimulator, DecisioningService, manilaDate, ReviewService, SEED, seed, seedCollections, seedCommitteeDemoCase, seedDemoCases, seedHomeLoanCases,
   seedEdwinContacts, seedIntakeDemo, seedLornaPromise, seedTeresaRestructureRequest, CallRecorder, CircuitBreaker, ScreeningService,
   ScreeningSimulator,
 } from '@wb-lending/base';
@@ -24,14 +24,16 @@ import { makeDataSource } from '../data-source';
   const screening = new ScreeningService(screener, new CircuitBreaker(), recorder);
   const applications = new ApplicationService(ds, new DecisioningService(ds, bureau, recorder, screening));
   await seedDemoCases(ds, applications);
-  await seedCommitteeDemoCase(ds, applications, new ReviewService(ds, applications), bureau);
+  const review = new ReviewService(ds, applications);
+  await seedCommitteeDemoCase(ds, applications, review, bureau);
+  await seedHomeLoanCases(ds, applications, review, new CommitteeService(ds, applications));
   const today = manilaDate(new Date());
   await seedCollections(ds, today, SEED.staff.marco);
   await seedEdwinContacts(ds, today, SEED.staff.jun);
   await seedLornaPromise(ds, today, SEED.staff.jun);
   await seedTeresaRestructureRequest(ds, SEED.staff.jun);
   await seedIntakeDemo(ds);
-  console.log('Seeded staff, products, applicants, demo cases, committee case, delinquent loans, contacts, promise, restructure request and intake demo draft');
+  console.log('Seeded staff, products, applicants, demo cases, committee case, home loan cases, delinquent loans, contacts, promise, restructure request and intake demo draft');
   await ds.destroy();
 })().catch((e) => {
   console.error(e.message);

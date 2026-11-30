@@ -86,8 +86,8 @@ describe('product-and-policy-configuration', () => {
 
     it('GET /products still has its shape and PL limits (loan-application requirement)', async () => {
       const { body } = await get('/products', paolo).expect(200);
-      expect(body).toHaveLength(1);
-      expect(body[0]).toMatchObject({ code: 'PL', minAmountCentavos: 2_000_000, maxAmountCentavos: 50_000_000, minTenorMonths: 6, maxTenorMonths: 36, autoApproveLimitCentavos: PL_V6_LIMIT, configVersion: 'v6' });
+      expect(body.map((p: { code: string }) => p.code)).toEqual(['HL', 'PL']);
+      expect(body.find((p: { code: string }) => p.code === 'PL')).toMatchObject({ code: 'PL', minAmountCentavos: 2_000_000, maxAmountCentavos: 50_000_000, minTenorMonths: 6, maxTenorMonths: 36, autoApproveLimitCentavos: PL_V6_LIMIT, configVersion: 'v6' });
     });
   });
 
@@ -100,7 +100,7 @@ describe('product-and-policy-configuration', () => {
       const detail = (await get('/config/products/PL', leo).expect(200)).body;
       expect(detail.published.version).toBe(6);
       expect(detail.draft).toMatchObject({ version: 7, maxAmountCentavos: 60_000_000 });
-      expect((await get('/products', paolo).expect(200)).body[0].maxAmountCentavos).toBe(50_000_000);
+      expect((await get('/products', paolo).expect(200)).body.find((p: { code: string }) => p.code === 'PL').maxAmountCentavos).toBe(50_000_000);
     });
 
     it('only one open draft per product (409), also while in review', async () => {
@@ -139,7 +139,7 @@ describe('product-and-policy-configuration', () => {
     it('starts as an unpublished draft v1 that GET /products does not list', async () => {
       const draft = (await post('/config/products', leo, newProduct()).expect(201)).body;
       expect(draft).toMatchObject({ productCode: 'SL', version: 1, status: 'DRAFT', coreProductRef: 'CBS-SL-001' });
-      expect((await get('/products', paolo).expect(200)).body.map((p: { code: string }) => p.code)).toEqual(['PL']);
+      expect((await get('/products', paolo).expect(200)).body.map((p: { code: string }) => p.code)).toEqual(['HL', 'PL']);
       const list = (await get('/config/products', leo).expect(200)).body;
       expect(list.find((p: { code: string }) => p.code === 'SL')).toMatchObject({ published: null, draft: { version: 1 } });
     });
@@ -214,7 +214,7 @@ describe('product-and-policy-configuration', () => {
       const detail = (await get('/config/products/PL', leo).expect(200)).body;
       expect(detail.published.version).toBe(7);
       expect(detail.versions.find((v: { version: number }) => v.version === 6).status).toBe('SUPERSEDED');
-      const [p] = (await get('/products', paolo).expect(200)).body;
+      const p = (await get('/products', paolo).expect(200)).body.find((x: { code: string }) => x.code === 'PL');
       expect(p).toMatchObject({ maxAmountCentavos: 60_000_000, configVersion: 'v7' });
       // Projection equals the published version.
       const [row] = await sql(
@@ -347,7 +347,7 @@ describe('product-and-policy-configuration', () => {
       expect(body).toHaveLength(1);
       expect(body[0]).toMatchObject({
         version: 4, status: 'PUBLISHED', minAge: 21, maxAge: 65, dtiCapBasisPoints: 4000, incomeMismatchPct: 15, dtiProxyGrade: 'C',
-        referrals: { dti: true, mismatch: true, thin: true, limit: true }, usedBy: ['PL'],
+        referrals: { dti: true, mismatch: true, thin: true, limit: true }, usedBy: ['HL', 'PL'],
       });
       expect((await get('/config/rule-sets/4', leo).expect(200)).body.version).toBe(4);
       await get('/config/rule-sets/99', leo).expect(404);
@@ -395,7 +395,7 @@ describe('product-and-policy-configuration', () => {
       expect(published).toMatchObject({ version: 5, status: 'PUBLISHED', dtiCapBasisPoints: 3500, reviewer: { name: 'Leo Santiago' } });
       expect((await get('/config/products/PL', leo).expect(200)).body.published.ruleSetVersion).toBe(4);
       const list = (await get('/config/rule-sets', leo).expect(200)).body;
-      expect(list.map((r: { version: number; usedBy: string[] }) => [r.version, r.usedBy])).toEqual([[5, []], [4, ['PL']]]);
+      expect(list.map((r: { version: number; usedBy: string[] }) => [r.version, r.usedBy])).toEqual([[5, []], [4, ['HL', 'PL']]]);
       // v4 stays published and usable next to v5.
       expect(list.every((r: { status: string }) => r.status === 'PUBLISHED')).toBe(true);
     });

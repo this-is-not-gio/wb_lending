@@ -1,6 +1,17 @@
 /** Approvals (with or without conditions) needed to approve a case at credit committee. */
 export const QUORUM = 2;
 
+/**
+ * Committee threshold (committee-threshold design 1, 2): any amount strictly above ₱1,000,000.00 is a committee
+ * decision, never a single approver's. A code constant for now, not tenant config.
+ */
+export const COMMITTEE_THRESHOLD_CENTAVOS = 1_000_000 * 100;
+
+/** True when the amount (centavos) is above the committee threshold; exactly the threshold stays with an approver. */
+export function needsCommittee(amountCentavos: number): boolean {
+  return amountCentavos > COMMITTEE_THRESHOLD_CENTAVOS;
+}
+
 export type CommitteeVoteType = 'APPROVE' | 'APPROVE_WITH_CONDITIONS' | 'DECLINE';
 export type CommitteeOutcome = 'APPROVED' | 'DECLINED';
 

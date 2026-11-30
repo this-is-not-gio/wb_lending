@@ -24,11 +24,44 @@ const VOTE_ACTION: Record<CommitteeVoteType, string> = {
   DECLINE: 'decline',
 };
 
-const REASON_TEXT: Record<string, string> = {
+export const REASON_TEXT: Record<string, string> = {
+  ABOVE_COMMITTEE_THRESHOLD: 'above committee threshold',
   ABOVE_AUTHORITY: 'above approval authority',
   GRADE_NOT_ALLOWED: 'grade outside approval authority',
   NO_GRADE: 'no score or grade',
 };
+
+/**
+ * Opens a committee case and moves the application to PENDING_COMMITTEE, inside the caller's transaction. Shared by
+ * manual routing and automatic routing above the threshold (committee-threshold design 3), so the member count and
+ * quorum check live in one place. The recommending officer can never vote, so they are not counted as a voter.
+ */
+export async function openCommitteeCase(
+  m: EntityManager,
+  app: Application,
+  opts: { actor: AuthUser; recommenderId: string; reason: string; note: string },
+): Promise<void> {
+  const members = await m.find(Staff, { where: { committeeMember: true } });
+  const memberCount = members.filter((s) => s.id !== opts.recommenderId).length;
+  if (memberCount < QUORUM) {
+    throw new ConflictException(`The committee has ${memberCount} eligible members; the quorum is ${QUORUM}.`);
+  }
+  await m.insert(CommitteeCase, {
+    applicationId: app.id,
+    routedBy: opts.actor.id,
+    reason: opts.reason,
+    note: opts.note,
+    quorum: QUORUM,
+    memberCount,
+  });
+  await transition(
+    m,
+    app,
+    ApplicationStatus.PENDING_COMMITTEE,
+    opts.actor,
+    `Routed to credit committee: ${REASON_TEXT[opts.reason] ?? opts.reason}. Note: ${opts.note}`,
+  );
+}
 
 export interface AgendaRow {
   applicationId: string;
@@ -45,6 +78,9 @@ export interface AgendaRow {
   status: string;
   routedAt: Date;
   myVote: CommitteeVoteType | null;
+  /** Why the case was routed (code) and its plain-language text, e.g. "above committee threshold". */
+  reason: string;
+  reasonText: string;
 }
 
 @Injectable()
@@ -94,20 +130,7 @@ export class CommitteeService {
         if (verdict.reason === 'NOT_APPROVER') throw new ForbiddenException('Only an approver can route a case to committee.');
         reason = verdict.reason;
       }
-      // The recommending officer can never vote, so they are not counted as an expected voter.
-      const members = await m.find(Staff, { where: { committeeMember: true } });
-      const memberCount = members.filter((s) => s.id !== live.actorId).length;
-      if (memberCount < QUORUM) {
-        throw new ConflictException(`The committee has ${memberCount} eligible members; the quorum is ${QUORUM}.`);
-      }
-      await m.insert(CommitteeCase, { applicationId: id, routedBy: actor.id, reason, note, quorum: QUORUM, memberCount });
-      await transition(
-        m,
-        app,
-        ApplicationStatus.PENDING_COMMITTEE,
-        actor,
-        `Routed to credit committee: ${REASON_TEXT[reason] ?? reason}. Note: ${note}`,
-      );
+      await openCommitteeCase(m, app, { actor, recommenderId: live.actorId, reason, note });
     });
     return this.applications.get(id, actor);
   }
@@ -228,7 +251,7 @@ export class CommitteeService {
   async agenda(actor: AuthUser): Promise<{ waiting: AgendaRow[]; resolved: AgendaRow[] }> {
     const rows: Array<Record<string, unknown>> = await this.ds.query(
       `SELECT a.id AS application_id, a.reference, ap.full_name AS applicant_name, a.amount_centavos, a.tenor_months,
-              a.status, d.score, d.grade, cc.quorum, cc.member_count, cc.created_at AS routed_at,
+              a.status, d.score, d.grade, cc.quorum, cc.member_count, cc.reason, cc.created_at AS routed_at,
               r.created_at AS resolved_at,
               (SELECT count(*)::int FROM committee_vote v WHERE v.application_id = a.id) AS voted,
               (SELECT count(*)::int FROM committee_vote v WHERE v.application_id = a.id AND v.vote <> 'DECLINE') AS approvals,
@@ -255,6 +278,8 @@ export class CommitteeService {
       status: r.status as string,
       routedAt: r.routed_at as Date,
       myVote: (r.my_vote as CommitteeVoteType | null) ?? null,
+      reason: r.reason as string,
+      reasonText: REASON_TEXT[r.reason as string] ?? (r.reason as string),
     });
     const time = (v: unknown) => (v ? new Date(v as string | Date).getTime() : 0);
     const waiting = rows

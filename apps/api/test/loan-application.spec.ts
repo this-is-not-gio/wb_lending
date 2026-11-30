@@ -18,7 +18,7 @@ describe('loan-application', () => {
 
   it('Product limits are available', async () => {
     const res = await get('/products').expect(200);
-    expect(res.body).toEqual([
+    expect(res.body).toEqual(expect.arrayContaining([
       expect.objectContaining({
         code: 'PL',
         minAmountCentavos: 2000000,
@@ -27,14 +27,15 @@ describe('loan-application', () => {
         maxTenorMonths: 36,
         autoApproveLimitCentavos: 30000000,
       }),
-    ]);
+    ]));
+    expect(res.body.map((p: { code: string }) => p.code).sort()).toEqual(['HL', 'PL']);
   });
 
   it('Applicants are listed', async () => {
     const res = await get('/applicants').expect(200);
     const names = res.body.map((a: { fullName: string }) => a.fullName);
     expect(names).toEqual(expect.arrayContaining(['Maria Santos', 'Joel Reyes', 'Teresa Lim', 'Noel Garcia']));
-    expect(res.body).toHaveLength(9);
+    expect(res.body).toHaveLength(15); // nine PL applicants + six Home loan applicants (committee threshold)
     // Prefill fields only; never sanctions, default, bureau or verified income.
     expect(Object.keys(res.body[0]).sort()).toEqual(
       ['dateOfBirth', 'declaredMonthlyIncomeCentavos', 'employer', 'fullName', 'id', 'monthlyObligationsCentavos', 'yearsAsCustomer'],

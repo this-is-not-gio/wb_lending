@@ -13,9 +13,12 @@ import { assertMakerChecker, canApprove } from './authority/authority';
 import { assertScreened } from '../screening/screening-checks';
 import { isReasonCode } from './reason-codes';
 import { ReviewAction } from './review-action.entity';
+import { needsCommittee } from './committee/committee-policy';
+import { openCommitteeCase } from './committee/committee.service';
 import { ApprovalDto, RecommendationDto } from './review.dto';
 
 const COMMITTEE_HINT = 'Route to credit committee.';
+const AUTO_COMMITTEE_NOTE = 'Automatic: amount above ₱1,000,000 committee threshold';
 
 @Injectable()
 export class ReviewService {
@@ -75,7 +78,13 @@ export class ReviewService {
           tenorMonths: tenor,
         }),
       );
-      await transition(m, app, ApplicationStatus.PENDING_APPROVAL, actor, `Recommended: ${dto.action}`);
+      // Above the committee threshold no single approver may approve, so the case goes straight to committee
+      // (committee-threshold design 3, 4): the recommended amount decides, and a decline has nothing to approve.
+      if (amount != null && needsCommittee(amount)) {
+        await openCommitteeCase(m, app, { actor, recommenderId: actor.id, reason: 'ABOVE_COMMITTEE_THRESHOLD', note: AUTO_COMMITTEE_NOTE });
+      } else {
+        await transition(m, app, ApplicationStatus.PENDING_APPROVAL, actor, `Recommended: ${dto.action}`);
+      }
       return saved;
     });
     return { ...(await this.applications.get(id, actor)), recommendation };
@@ -182,6 +191,8 @@ export class ReviewService {
 
 function breachDetail(reason: string): string {
   switch (reason) {
+    case 'ABOVE_COMMITTEE_THRESHOLD':
+      return 'Above the ₱1,000,000 committee threshold: no single approver can approve this amount.';
     case 'ABOVE_AUTHORITY':
       return 'Above your approval authority.';
     case 'GRADE_NOT_ALLOWED':
