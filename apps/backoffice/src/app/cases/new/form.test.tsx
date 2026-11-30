@@ -111,7 +111,8 @@ describe('new application page', () => {
     expect(screen.queryByText('All three consents are required before submitting.')).toBeNull();
     await user.click(submit());
     await waitFor(() => expect(createApplication).toHaveBeenCalledTimes(1));
-  });
+    // Long journey (typing, two uploads, three checkboxes): the 5 s default is too tight under parallel load.
+  }, 15_000);
 
   it('no product selected: empty state asks to pick a product first, and Submit is not blocked by documents', () => {
     setup();

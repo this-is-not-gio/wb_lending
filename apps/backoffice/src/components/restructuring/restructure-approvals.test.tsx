@@ -98,10 +98,10 @@ describe('RestructureApprovals', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
     await screen.findByRole('alert');
     approveRestructure.mockResolvedValueOnce({ ok: false, problem: { status: 503, title: 'API unavailable', detail: 'Could not reach the lending API.' } });
-    await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Approve' }, { timeout: 3000 }));
     await waitFor(() => expect(approveRestructure).toHaveBeenCalledTimes(2));
     approveRestructure.mockResolvedValueOnce({ ok: true });
-    await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Approve' }, { timeout: 3000 }));
     await waitFor(() => expect(approveRestructure).toHaveBeenCalledTimes(3));
     const [k1, k2, k3] = approveRestructure.mock.calls.map((c) => c[1]);
     expect(k1).not.toBe(k2); // a real refusal settled the first click
@@ -117,8 +117,9 @@ describe('RestructureApprovals', () => {
     expect(screen.getByText('Approved, not yet booked in core banking.')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Retry booking' }));
     expect(await screen.findByText('Retry the booking.')).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: 'Retry booking' }));
-    await waitFor(() => expect(retryRestructureBooking).toHaveBeenCalledTimes(2));
+    // Wait for the button to be re-enabled after the first attempt settles.
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry booking' }, { timeout: 3000 }));
+    await waitFor(() => expect(retryRestructureBooking).toHaveBeenCalledTimes(2), { timeout: 3000 });
     const [k1, k2] = retryRestructureBooking.mock.calls.map((c) => c[1]);
     expect(retryRestructureBooking.mock.calls[0][0]).toBe('r2');
     expect(k1).not.toBe(k2);
