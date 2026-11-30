@@ -9,6 +9,8 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: vi.fn() }
 const createProduct = vi.fn();
 vi.mock('@/app/admin/config-actions', () => ({ createProduct: (...a: unknown[]) => createProduct(...a) }));
 
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
+
 import { NewProductForm } from './new-product-form';
 
 const ruleSets = [{ version: 4, status: 'PUBLISHED', dtiCapBasisPoints: 4000, minAge: 21, maxAge: 65 }] as never;

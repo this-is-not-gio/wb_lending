@@ -9,11 +9,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EMPTY_PRODUCT_FORM, parseProductForm, serverFieldErrors, type ProductForm } from '@/lib/config-form';
 import type { ProblemDetails, RuleSetVersionView } from '@/lib/types';
 
-const SECTIONS: { section: ProductSection; title: string }[] = [
-  { section: 'overview', title: 'Overview' },
-  { section: 'amounts', title: 'Amounts and limits' },
-  { section: 'policy', title: 'Decision policy' },
-  { section: 'documents', title: 'Documents' },
+const SECTIONS: { section: ProductSection; title: string; description: string }[] = [
+  { section: 'overview', title: 'Overview', description: 'How the product is named and referenced in core banking.' },
+  { section: 'amounts', title: 'Amounts and limits', description: 'Loan size, tenor and the amount an officer may approve without referral.' },
+  { section: 'policy', title: 'Decision policy', description: 'Score bands and the rule set used to decide applications.' },
+  { section: 'documents', title: 'Documents', description: 'What an application for this product must include.' },
 ];
 
 /** New product: it is saved as draft v1 and is not offered for applications until a second user publishes it. */
@@ -60,9 +60,12 @@ export function NewProductForm({ ruleSets }: { ruleSets: RuleSetVersionView[] })
           </div>
         </CardContent>
       </Card>
-      {SECTIONS.map(({ section, title }) => (
+      {SECTIONS.map(({ section, title, description }) => (
         <Card key={section}>
-          <CardHeader><CardTitle>{title}</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle>{title}</CardTitle>
+            <p className="text-sm text-muted-foreground">{description}</p>
+          </CardHeader>
           <CardContent>
             <ProductFieldInputs
               section={section}

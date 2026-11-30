@@ -17,6 +17,13 @@ import type { ConfigProductDetail, ProblemDetails, RuleSetVersionView } from '@/
 const WHEN: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' };
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-PH', WHEN) : '—');
 
+const SECTION_TITLE: Record<ProductSection, { title: string; description: string }> = {
+  overview: { title: 'Overview', description: 'How the product is named and referenced in core banking.' },
+  amounts: { title: 'Amounts and limits', description: 'Loan size, tenor and the amount an officer may approve without referral.' },
+  policy: { title: 'Decision policy', description: 'Score bands and the rule set used to decide applications.' },
+  documents: { title: 'Documents', description: 'What an application for this product must include.' },
+};
+
 const TABS: { value: ProductSection | 'versions'; label: string }[] = [
   { value: 'overview', label: 'Overview' },
   { value: 'amounts', label: 'Amounts and limits' },
@@ -153,7 +160,11 @@ export function ProductEditor({ detail, me, ruleSets }: { detail: ConfigProductD
         {(['overview', 'amounts', 'policy', 'documents'] as const).map((s) => (
           <TabsContent key={s} value={s}>
             <Card>
-              <CardContent className="pt-6">{sectionInputs(s)}</CardContent>
+              <CardHeader>
+                <CardTitle>{SECTION_TITLE[s].title}</CardTitle>
+                <p className="text-sm text-muted-foreground">{SECTION_TITLE[s].description}</p>
+              </CardHeader>
+              <CardContent>{sectionInputs(s)}</CardContent>
             </Card>
           </TabsContent>
         ))}

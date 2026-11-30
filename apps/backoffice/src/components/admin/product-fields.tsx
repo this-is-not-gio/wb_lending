@@ -1,6 +1,7 @@
 'use client';
 import type { ReactNode } from 'react';
 import { Input, Label, Select } from '@/components/legacy';
+import { Switch } from '@/components/ui/switch';
 import { DOCUMENT_CHOICES, type ProductForm } from '@/lib/config-form';
 import type { RuleSetVersionView } from '@/lib/types';
 
@@ -95,19 +96,25 @@ export function ProductFieldInputs({ section, form, onChange, errors, disabled, 
     );
   }
   return (
-    <fieldset className="space-y-2" disabled={disabled}>
-      <legend className="mb-2 text-sm font-medium text-slate-700">Documents an application must include</legend>
-      {DOCUMENT_CHOICES.map((d) => (
-        <label key={d.type} className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={form.documents.includes(d.type)}
-            onChange={(e) => onChange({ documents: e.target.checked ? [...form.documents, d.type] : form.documents.filter((t) => t !== d.type) })}
-          />
-          {d.label}
-        </label>
-      ))}
-      {errors.documents && <p role="alert" className="text-xs font-medium text-danger">{errors.documents}</p>}
+    <fieldset disabled={disabled}>
+      <legend className="sr-only">Documents an application must include</legend>
+      <ul className="divide-y">
+        {DOCUMENT_CHOICES.map((d) => (
+          <li key={d.type} className="flex items-center justify-between gap-4 py-3" data-testid="document-row">
+            <div>
+              <p className="font-semibold">{d.label}</p>
+              <p className="text-sm text-muted-foreground">Required with every application for this product.</p>
+            </div>
+            <Switch
+              aria-label={d.label}
+              checked={form.documents.includes(d.type)}
+              disabled={disabled}
+              onCheckedChange={(on) => onChange({ documents: on ? [...form.documents, d.type] : form.documents.filter((t) => t !== d.type) })}
+            />
+          </li>
+        ))}
+      </ul>
+      {errors.documents && <p role="alert" className="mt-2 text-xs font-medium text-danger">{errors.documents}</p>}
     </fieldset>
   );
 }
