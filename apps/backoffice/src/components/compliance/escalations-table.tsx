@@ -1,12 +1,10 @@
-import Link from 'next/link';
-import { Mono } from '@/components/typography';
-import { formatCentavos } from '@/lib/money';
-import { screeningText } from '@/lib/screening';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import type { AmlEscalationRow } from '@/lib/types';
+import { EscalationRow } from './escalation-row';
 
-const whenFormat: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' };
+const COLUMNS = ['Applicant', 'Amount', 'Screening', 'Reason', 'Escalated'];
 
-/** Read-only list: each row links to the case; there are no actions. */
+/** Read-only list in the same table design as the work queue. */
 export function EscalationsTable({ rows }: { rows: AmlEscalationRow[] }) {
   if (rows.length === 0) {
     return (
@@ -17,30 +15,24 @@ export function EscalationsTable({ rows }: { rows: AmlEscalationRow[] }) {
     );
   }
   return (
-    <div className="overflow-x-auto rounded-lg border bg-card shadow-sm">
+    <ScrollArea className="rounded-lg border bg-card shadow-sm">
       <table className="min-w-full text-sm">
         <thead className="bg-muted text-left text-xs uppercase tracking-wider text-muted-foreground">
           <tr>
-            {['Applicant', 'Amount', 'Screening', 'Reasons', 'Escalated'].map((h) => (
-              <th key={h} className={`px-4 py-3 font-semibold${h === 'Amount' ? ' text-right' : ''}`}>{h}</th>
+            {COLUMNS.map((h) => (
+              <th key={h} className={`px-4 py-3 font-semibold ${h === 'Amount' ? 'text-right' : ''}`}>
+                {h}
+              </th>
             ))}
           </tr>
         </thead>
         <tbody className="divide-y">
           {rows.map((r) => (
-            <tr key={r.id} className="hover:bg-muted/40">
-              <td className="px-4 py-3">
-                <Link href={`/cases/${r.applicationId}`} className="font-medium hover:underline">{r.applicantName}</Link>
-                <div className="text-xs text-muted-foreground"><Mono>{r.reference}</Mono></div>
-              </td>
-              <td className="px-4 py-3 text-right tabular-nums">{formatCentavos(r.amountCentavos)}</td>
-              <td className="px-4 py-3">{screeningText(r.screening)}</td>
-              <td className="px-4 py-3"><Mono>{r.reasonCodes.join(', ')}</Mono></td>
-              <td className="px-4 py-3 text-muted-foreground">{new Date(r.escalatedAt).toLocaleString('en-PH', whenFormat)}</td>
-            </tr>
+            <EscalationRow key={r.id} row={r} />
           ))}
         </tbody>
       </table>
-    </div>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
   );
 }

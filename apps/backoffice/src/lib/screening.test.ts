@@ -8,3 +8,11 @@ describe('screeningText', () => {
     expect(screeningText({ status: 'UNAVAILABLE', kind: 'TIMEOUT' })).toBe('Screening unavailable (timeout)');
   });
 });
+
+import { reasonText } from './screening';
+describe('reasonText', () => {
+  it('translates known codes and passes unknown ones through', () => {
+    expect(reasonText('KO_SANCTIONS')).toBe('Sanctions match');
+    expect(reasonText('KO_OTHER')).toBe('KO_OTHER');
+  });
+});

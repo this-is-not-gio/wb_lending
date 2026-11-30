@@ -2,6 +2,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AmlEscalationRow } from '@/lib/types';
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
 const state: { rows: AmlEscalationRow[] | 'FORBIDDEN' } = { rows: [] };
 
 vi.mock('@/lib/api', () => {
@@ -39,7 +41,7 @@ describe('AML escalations page', () => {
     expect(html).toContain('APP-00001');
     expect(html).toContain('₱50,000.00');
     expect(html).toContain('Sanctions match');
-    expect(html).toContain('KO_SANCTIONS');
+    expect(html).toContain('Sanctions match');
     expect(html).toContain('href="/cases/app-1"');
     expect(html).not.toMatch(/<button|<form/);
   });

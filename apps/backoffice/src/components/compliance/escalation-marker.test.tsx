@@ -12,7 +12,7 @@ describe('EscalationMarker', () => {
     const html = renderToStaticMarkup(<EscalationMarker escalation={escalation} />);
     expect(html).toContain('Escalated to Compliance');
     expect(html).toContain('Sanctions match');
-    expect(html).toContain('KO_SANCTIONS');
+    expect(html).not.toContain('KO_SANCTIONS');
     expect(html).not.toMatch(/<button|<a |<form/);
   });
 
