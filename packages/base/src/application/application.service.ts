@@ -114,10 +114,10 @@ export class ApplicationService {
           .createQueryBuilder()
           .update(DocumentFile)
           .set({ applicationId: saved.id, draftId: null })
-          .where('id IN (:...ids) AND application_id IS NULL', { ids: documentIds })
+          .where('id IN (:...ids) AND application_id IS NULL AND (draft_id IS NULL OR draft_id = :draftId)', { ids: documentIds, draftId: draftId ?? null })
           .execute();
         if (attached.affected !== documentIds.length) {
-          throw new UnprocessableProblem('One or more documents are already attached to another application.');
+          throw new UnprocessableProblem('One or more documents are already attached to another application or draft.');
         }
       }
       await recordHistory(m, saved.id, null, ApplicationStatus.SUBMITTED, actor, 'Application submitted', opts);
