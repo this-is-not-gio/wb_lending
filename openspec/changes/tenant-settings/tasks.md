@@ -39,6 +39,6 @@
 - [x] 7.1 Wrap `app/collections/page.tsx` and `app/intake/page.tsx` with `withModuleOff`; add the real-route versions of "Collections off", "Back on, records intact" (loans and history unchanged) and "Intake off" (drafts still listed) to `tenant-settings.spec.ts`, replacing the probe cases
 
 ## 8. Verify
-- [ ] 8.1 `pnpm test` and `pnpm build` pass; do not tick this while group 7 is unapplied for a module whose routes now exist
-- [ ] 8.2 Manual with `pnpm preview`: Leo turns Collections off (confirm) → Jun's menu item is gone and `/collections` shows the notice, API returns 404; turn on → data back; Users and roles shows Rina's limit; Audit log lists both toggles; Paolo gets 403 on `/admin/*`
-- [ ] 8.3 `docs/CONTEXT.md`: assumptions (flags are two modules, 404 when off, records kept, tenant card is configuration, new module routes go under the prefix table); `docs/AI_LOG.md`: why a prefix table instead of decorators
+- [x] 8.1 `pnpm test` and `pnpm build` pass; do not tick this while group 7 is unapplied for a module whose routes now exist
+- [x] 8.2 Manual with `pnpm preview`: Leo turns Collections off (confirm) → Jun's menu item is gone and `/collections` shows the notice, API returns 404; turn on → data back; Users and roles shows Rina's limit; Audit log lists both toggles; Paolo gets 403 on `/admin/*`
+- [x] 8.3 `docs/CONTEXT.md`: assumptions (flags are two modules, 404 when off, records kept, tenant card is configuration, new module routes go under the prefix table); `docs/AI_LOG.md`: why a prefix table instead of decorators
