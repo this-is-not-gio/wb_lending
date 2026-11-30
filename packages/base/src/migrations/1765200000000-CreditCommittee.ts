@@ -7,7 +7,8 @@ export class CreditCommittee1765200000000 implements MigrationInterface {
     await q.query(`ALTER TABLE application DROP CONSTRAINT application_status_check`);
     await q.query(`
       ALTER TABLE application ADD CONSTRAINT application_status_check
-        CHECK (status IN ('SUBMITTED', 'APPROVED', 'REFERRED', 'PENDING_APPROVAL', 'PENDING_COMMITTEE', 'DECLINED', 'PENDING_CHECKER', 'DISBURSED'))`);
+        CHECK (status IN ('SUBMITTED', 'APPROVED', 'REFERRED', 'PENDING_APPROVAL', 'PENDING_COMMITTEE', 'DECLINED', 'PENDING_CHECKER', 'DISBURSED',
+                          'INFO_REQUESTED', 'WITHDRAWN'))`);
 
     await q.query(`ALTER TABLE staff ADD COLUMN committee_member boolean NOT NULL DEFAULT false`);
 
@@ -64,6 +65,7 @@ export class CreditCommittee1765200000000 implements MigrationInterface {
     await q.query(`ALTER TABLE application DROP CONSTRAINT application_status_check`);
     await q.query(`
       ALTER TABLE application ADD CONSTRAINT application_status_check
-        CHECK (status IN ('SUBMITTED', 'APPROVED', 'REFERRED', 'PENDING_APPROVAL', 'DECLINED', 'PENDING_CHECKER', 'DISBURSED'))`);
+        CHECK (status IN ('SUBMITTED', 'APPROVED', 'REFERRED', 'PENDING_APPROVAL', 'DECLINED', 'PENDING_CHECKER', 'DISBURSED',
+                          'INFO_REQUESTED', 'WITHDRAWN'))`);
   }
 }

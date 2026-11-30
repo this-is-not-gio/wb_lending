@@ -22,7 +22,6 @@ vi.mock('@/app/actions', () => ({
   reassignApplication: (...a: unknown[]) => reassignApplication(...a),
 }));
 
-import { takeApproverAction } from '@/app/actions';
 import { routeToCommittee } from '@/app/committee/actions';
 import { NextActionCard } from './next-action-card';
 import type { Role } from '@/lib/types';
@@ -248,6 +247,7 @@ describe('NextActionCard', () => {
       render(<NextActionCard {...props('APPROVER', 'PENDING_APPROVAL')} />);
       expect(screen.queryByRole('button', { name: /Route to committee/ })).toBeNull();
       await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Confirm approval' }));
       const alert = await screen.findByRole('alert');
       expect(alert.textContent).toContain('no grade');
       expect(screen.getByRole('button', { name: /Route to committee/ })).toBeTruthy();
@@ -257,6 +257,7 @@ describe('NextActionCard', () => {
       vi.mocked(takeApproverAction).mockResolvedValue({ ok: false, problem: { status: 403, type: '/problems/maker-checker' } });
       render(<NextActionCard {...props('APPROVER', 'PENDING_APPROVAL')} />);
       await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Confirm approval' }));
       await screen.findByRole('alert');
       expect(screen.queryByRole('button', { name: /Route to committee/ })).toBeNull();
     });
@@ -265,6 +266,7 @@ describe('NextActionCard', () => {
       vi.mocked(takeApproverAction).mockResolvedValue(breach);
       render(<NextActionCard {...props('APPROVER', 'PENDING_APPROVAL')} />);
       await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Confirm approval' }));
       await userEvent.click(await screen.findByRole('button', { name: /Route to committee/ }));
       const dialog = await screen.findByRole('dialog');
       const submit = Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent === 'Route to committee') as HTMLButtonElement;

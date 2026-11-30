@@ -108,7 +108,7 @@ export class CommitteeService {
         `Routed to credit committee: ${REASON_TEXT[reason] ?? reason}. Note: ${note}`,
       );
     });
-    return this.applications.get(id);
+    return this.applications.get(id, actor);
   }
 
   /** A committee member votes once; the vote that reaches or rules out the quorum resolves the case (design 4, 5). */
@@ -153,7 +153,7 @@ export class CommitteeService {
       const outcome = resolve({ memberCount: routed.memberCount, quorum: routed.quorum, votes });
       if (outcome) await this.resolveCase(m, app, routed, live, votes, outcome, actor);
     });
-    return this.applications.get(id);
+    return this.applications.get(id, actor);
   }
 
   private async resolveCase(

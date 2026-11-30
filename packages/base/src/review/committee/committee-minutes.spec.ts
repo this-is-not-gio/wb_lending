@@ -1,4 +1,4 @@
-import { committeeMinutes, formatPesos, type MinutesInput } from './committee-minutes';
+import { committeeMinutes, minutesPesos, type MinutesInput } from './committee-minutes';
 
 const base: MinutesInput = {
   reference: 'APP-00001',
@@ -22,8 +22,8 @@ const base: MinutesInput = {
 
 describe('committee-minutes', () => {
   it('formats centavos as pesos without floats', () => {
-    expect(formatPesos(12_000_000)).toBe('PHP 120,000.00');
-    expect(formatPesos(5)).toBe('PHP 0.05');
+    expect(minutesPesos(12_000_000)).toBe('PHP 120,000.00');
+    expect(minutesPesos(5)).toBe('PHP 0.05');
   });
 
   it('lists every vote, the condition and the quorum', () => {

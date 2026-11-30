@@ -143,6 +143,8 @@ function ApproverButtons({ applicationId, requested, grade, score, review }: {
         setApproving(false);
         router.refresh();
       } else {
+        // Close the confirmation so the refusal (and any route-to-committee offer) shows on the card.
+        setApproving(false);
         setError(refusalMessage(res.problem));
         // An authority breach is the one refusal a committee can resolve.
         setBreach(res.problem.type === '/problems/authority-breach');

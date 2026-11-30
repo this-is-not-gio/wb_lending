@@ -53,7 +53,7 @@ function detail(committee: Partial<CommitteeDetail> = {}, status = 'PENDING_COMM
       id: 'app1', reference: 'APP-00007', status, amount: 10000000, tenorMonths: 24, purpose: 'Equipment purchase', createdById: 'paolo',
       createdAt: '2026-11-29T00:00:00.000Z', applicant: { id: 'a', fullName: 'Nina Castillo' }, product: { id: 'p', code: 'PL', name: 'Personal loan' },
     },
-    documents: [],
+    documents: [], bookingChecklist: { items: [], readyToPrepare: true }, assignedOfficer: null, openInformationRequest: null,
     applicant: { id: 'a', fullName: 'Nina Castillo', dateOfBirth: '1994-05-20' },
     product: {
       id: 'p', code: 'PL', name: 'Personal loan', minAmountCentavos: 2000000, maxAmountCentavos: 50000000, minTenorMonths: 6,

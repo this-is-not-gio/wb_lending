@@ -32,7 +32,7 @@ const VOTE_LABEL: Record<CommitteeVoteType, string> = {
 };
 
 /** Pesos from integer centavos, without floats. */
-export function formatPesos(centavos: number): string {
+export function minutesPesos(centavos: number): string {
   const whole = Math.floor(centavos / 100);
   const frac = String(centavos % 100).padStart(2, '0');
   return `PHP ${whole.toLocaleString('en-US')}.${frac}`;
@@ -54,7 +54,7 @@ export function committeeMinutes(i: MinutesInput): string {
   const lines: string[] = [
     `Credit committee minutes - ${i.reference} - ${manilaDate(i.decidedAt)}`,
     `Applicant: ${i.applicantName}`,
-    `Request: ${formatPesos(i.amountCentavos)} over ${i.tenorMonths} months (recommended terms)`,
+    `Request: ${minutesPesos(i.amountCentavos)} over ${i.tenorMonths} months (recommended terms)`,
     `Routed by ${i.routedBy}: ${i.routingReason}. Note: ${i.routingNote}`,
     `Quorum: ${i.quorum} approvals of ${i.memberCount} members.`,
     'Votes:',

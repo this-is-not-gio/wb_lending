@@ -45,7 +45,7 @@ describe('QUEUE_ROLE', () => {
       // `hours: null` is a status with an owner queue but no SLA clock (INFO_REQUESTED).
       [...src.matchAll(/\[ApplicationStatus\.(\w+)\]: \{ hours: (?:\d+|null), owner: '[^']+', role: Role\.(\w+) \}/g)].map((m) => [m[1], m[2]]),
     );
-    expect(Object.keys(api).length).toBe(6);
+    expect(Object.keys(api).length).toBe(7);
     expect(QUEUE_ROLE).toEqual(api);
   });
 });
