@@ -35,12 +35,6 @@ Each feature ran as one OpenSpec change in its own worktree, so a plan, its buil
 - **Verification:** I had every factor combination of the scorecard enumerated (9 × 3 × 4 × 2 × 2). No combination gives 742.
 - **Correction:** the proposal-verifier escalated the conflict with the PRD to me. I decided F1 = 746 (same grade A, same outcome) and recorded the assumption. Later the verifier rejected a draft because the seeded Joel scored 601, not 612. Now the seed derives applicant facts from the engine's test fixtures, so the demo and the tests share one source of truth.
 
-## Other checks worth noting
-
-- Rejected a subagent's invented applicant fields and status list; aligned them to the real entity.
-- Removed an unrelated npm package (`cn`) that the shadcn CLI pulled in.
-- Fixed a test whose birth date gave age 64 for an "age 65" boundary; the engine was correct.
-
 ## What the AI did vs what I own
 
 | AI assistance | My decisions and accountability |
