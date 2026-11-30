@@ -2,7 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { API_URL, SESSION_COOKIE } from './config';
-import type { Applicant, ApplicantOption, ApplicationDetail, BookingWorkspace, CommitteeAgenda, ApplicationSummary, ApplicationView, CollectionAccountView, CollectionContact, CollectionsQueueRow, CollectionsSummary, ContactChannel, DraftDetail, DraftSummary, OfficerOption, ProblemDetails, Product, PromiseView, RecordPromiseBody, SimulatorMode, User } from './types';
+import type { Applicant, ApplicantOption, ApplicationDetail, BookingWorkspace, CommitteeAgenda, ApplicationSummary, ApplicationView, CollectionAccountView, CollectionContact, CollectionsQueueRow, CollectionsSummary, ContactChannel, DraftDetail, DraftSummary, OfficerOption, ProblemDetails, Product, PromiseView, RecordPromiseBody, SimulatorMode, User, CreateRestructureBody, ProposeRestructureBody, RestructureStatus, RestructureView } from './types';
 
 export class ApiError extends Error {
   constructor(public problem: ProblemDetails) {
@@ -167,4 +167,25 @@ export function recordCollectionPromise(id: string, body: RecordPromiseBody): Pr
 
 export function logCollectionContact(id: string, body: { channel: ContactChannel; outcome: string; note?: string }): Promise<CollectionContact> {
   return apiFetch<CollectionContact>(`/collections/accounts/${encodeURIComponent(id)}/contacts`, { method: 'POST', body: JSON.stringify(body) });
+}
+
+export function getRestructures(status?: RestructureStatus): Promise<RestructureView[]> {
+  return apiFetch<RestructureView[]>(`/collections/restructures${status ? `?status=${encodeURIComponent(status)}` : ''}`);
+}
+
+export function createCollectionRestructure(loanId: string, body: CreateRestructureBody): Promise<RestructureView> {
+  return apiFetch<RestructureView>(`/collections/accounts/${encodeURIComponent(loanId)}/restructures`, { method: 'POST', body: JSON.stringify(body) });
+}
+
+export function proposeCollectionRestructure(id: string, body: ProposeRestructureBody): Promise<RestructureView> {
+  return apiFetch<RestructureView>(`/collections/restructures/${encodeURIComponent(id)}/propose`, { method: 'POST', body: JSON.stringify(body) });
+}
+
+/** Approve and book, or retry the booking, or reject. Approve and book carry an Idempotency-Key. */
+export function decideRestructure(id: string, action: 'approve' | 'book', key: string): Promise<RestructureView> {
+  return apiFetch<RestructureView>(`/collections/restructures/${encodeURIComponent(id)}/${action}`, { method: 'POST', headers: { 'Idempotency-Key': key } });
+}
+
+export function rejectCollectionRestructure(id: string, reason: string): Promise<RestructureView> {
+  return apiFetch<RestructureView>(`/collections/restructures/${encodeURIComponent(id)}/reject`, { method: 'POST', body: JSON.stringify({ reason }) });
 }

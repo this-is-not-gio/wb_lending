@@ -75,6 +75,14 @@ describe('AppSidebar', () => {
     expect(screen.queryByRole('link', { name: 'Credit committee' })).toBeNull();
   });
 
+  it("shows an approver the Restructuring entry (Rina's sidebar) and no one else", () => {
+    renderSidebar('APPROVER');
+    expect(screen.getByRole('link', { name: 'Restructuring' }).getAttribute('href')).toBe('/restructuring');
+    cleanup();
+    renderSidebar('LOAN_OFFICER');
+    expect(screen.queryByRole('link', { name: 'Restructuring' })).toBeNull();
+  });
+
   it('marks New application (not Work queues) active on /cases/new', () => {
     pathname = '/cases/new';
     renderSidebar('LOAN_OFFICER');

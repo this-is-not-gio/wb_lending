@@ -47,7 +47,7 @@ describe('collections navigation', () => {
 
 describe('Credit committee nav', () => {
   it('Approver sees Credit committee', () => {
-    expect(labels('APPROVER')).toEqual(['Work queues', 'Credit committee']);
+    expect(labels('APPROVER')).toEqual(['Work queues', 'Credit committee', 'Restructuring']);
     expect(navItems('APPROVER')[1]).toMatchObject({ href: '/committee', icon: 'committee' });
   });
 
@@ -58,6 +58,21 @@ describe('Credit committee nav', () => {
   it('marks Credit committee active on its own page', () => {
     expect(isActive('/committee', '/committee')).toBe(true);
     expect(isActive('/cases', '/committee')).toBe(false);
+  });
+});
+
+describe('restructuring navigation', () => {
+  it('shows an approver a Restructuring entry linking to /restructuring, after Credit committee', () => {
+    expect(navItems('APPROVER')[2]).toEqual({ label: 'Restructuring', href: '/restructuring', icon: 'restructuring' });
+  });
+
+  it.each(['LOAN_OFFICER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR', 'COLLECTIONS'] as const)('does not show Restructuring to %s', (role) => {
+    expect(labels(role)).not.toContain('Restructuring');
+  });
+
+  it('marks Restructuring active on its own page', () => {
+    expect(isActive('/restructuring', '/restructuring')).toBe(true);
+    expect(isActive('/restructuring', '/cases')).toBe(false);
   });
 });
 

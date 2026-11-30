@@ -9,7 +9,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { LogContactForm } from '@/components/collections/log-contact-form';
 import { PromisePanel } from '@/components/collections/promise-panel';
+import { ProposeRestructureForm } from '@/components/collections/propose-restructure-form';
 import { RecordPromiseForm } from '@/components/collections/record-promise-form';
+import { RestructurePanel } from '@/components/collections/restructure-panel';
 
 const MANILA = new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
@@ -24,6 +26,9 @@ export default async function CollectionAccountPage({ params }: { params: Promis
   const v = await getCollectionAccount(loanId);
   const rules = v.contactRules;
   const reason = blockedMessage(rules);
+  // Cosmetic: the API refuses a request on a current loan or while another is active.
+  const restructureStatus = v.restructure?.status;
+  const canPropose = v.dpd > 0 && (!restructureStatus || ['REQUESTED', 'REJECTED', 'BOOKED'].includes(restructureStatus));
 
   return (
     <div className="space-y-6">
@@ -122,6 +127,19 @@ export default async function CollectionAccountPage({ params }: { params: Promis
             <CardContent className="space-y-4">
               <PromisePanel promises={v.promises} />
               {v.promises[0]?.status !== 'OPEN' && <RecordPromiseForm loanId={v.loanAccountId} />}
+            </CardContent>
+          </Card>
+          <Card data-slot="restructure-panel">
+            <CardHeader><CardTitle>Restructuring</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              <RestructurePanel restructure={v.restructure} />
+              {canPropose && (
+                <ProposeRestructureForm
+                  loanId={v.loanAccountId}
+                  outstandingCentavos={v.outstandingPrincipalCentavos}
+                  requestId={v.restructure?.status === 'REQUESTED' ? v.restructure.id : undefined}
+                />
+              )}
             </CardContent>
           </Card>
           <Card>

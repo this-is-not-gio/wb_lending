@@ -1,5 +1,5 @@
 import {
-  CoreBanking, Disbursement, OpenAccountRequest, PayRequest, SERVICE_MODES, ServiceMode, ServiceUnavailableError,
+  CoreBanking, Disbursement, OpenAccountRequest, PayRequest, RestructureAccountRequest, SERVICE_MODES, ServiceMode, ServiceUnavailableError,
 } from '@wb-lending/contracts';
 
 /** Nest injection tokens for the ports (tests swap them; the switch endpoints always drive the simulators). */
@@ -50,6 +50,7 @@ abstract class Switchable {
 /** Simulated core banking. State is in memory, so a restart forgets accounts (documented limitation). */
 export class CoreBankingSimulator extends Switchable implements CoreBanking {
   private readonly accounts = new Map<string, string>();
+  private readonly restructures = new Map<string, string>();
 
   constructor(initial: ServiceMode = isServiceMode(process.env.CORE_BANKING_MODE) ? process.env.CORE_BANKING_MODE : 'NORMAL') {
     super('Core banking', initial);
@@ -63,6 +64,22 @@ export class CoreBankingSimulator extends Switchable implements CoreBanking {
       this.accounts.set(req.applicationRef, accountNumber);
     }
     return { accountNumber };
+  }
+
+  /** Number of distinct restructures recorded (for tests). */
+  get restructureCount(): number {
+    return this.restructures.size;
+  }
+
+  /** Idempotent per `restructureRef`: a repeat returns the original confirmation. */
+  async restructureAccount(req: RestructureAccountRequest): Promise<{ confirmation: string }> {
+    await this.checkMode();
+    let confirmation = this.restructures.get(req.restructureRef);
+    if (!confirmation) {
+      confirmation = `RS-${req.restructureRef}`;
+      this.restructures.set(req.restructureRef, confirmation);
+    }
+    return { confirmation };
   }
 }
 

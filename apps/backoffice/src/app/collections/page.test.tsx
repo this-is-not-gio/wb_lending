@@ -53,6 +53,11 @@ describe('CollectionsPage', () => {
     expect(teresa).not.toContain('Escalated');
   });
 
+  it('links to the Restructuring list', async () => {
+    const html = renderToStaticMarkup(await CollectionsPage());
+    expect(html).toContain('href="/collections/restructures"');
+  });
+
   it("links Teresa Villanueva's row to her loan collection page", async () => {
     const html = renderToStaticMarkup(await CollectionsPage());
     expect(html).toMatch(/<a [^>]*href="\/collections\/l1"[^>]*>Teresa Villanueva<\/a>/);

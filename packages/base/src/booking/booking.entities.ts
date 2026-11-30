@@ -128,6 +128,10 @@ export class InstallmentRow {
   /** Amount paid against this installment (collections C1); fully paid when it equals the total. */
   @Column({ name: 'paid_centavos', type: 'bigint', transformer: bigintCentavos, default: 0 })
   paidCentavos: number;
+
+  /** Set to the restructure request that replaced this unpaid installment (C4); null for a live installment. */
+  @Column({ name: 'superseded_by', type: 'uuid', nullable: true })
+  supersededBy: string | null;
 }
 
 @Entity('disbursement')

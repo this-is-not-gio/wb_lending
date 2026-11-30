@@ -47,3 +47,27 @@ describe('core-banking-simulator', () => {
     expect(took).toBeLessThan(800);
   });
 });
+
+describe('core-banking-simulator restructure account', () => {
+  const req = { accountNumber: 'LN-90001', restructureRef: 'rs-1', schedule };
+
+  it('Same restructure on repeat', async () => {
+    const core = new CoreBankingSimulator('NORMAL');
+    const a = await core.restructureAccount(req);
+    const b = await core.restructureAccount(req);
+    expect(b).toEqual(a);
+    expect(a.confirmation).toBe('RS-rs-1');
+    expect(core.restructureCount).toBe(1);
+    await core.restructureAccount({ ...req, restructureRef: 'rs-2' });
+    expect(core.restructureCount).toBe(2);
+  });
+
+  it('Outage applies and records nothing', async () => {
+    const core = new CoreBankingSimulator('OUTAGE');
+    await expect(core.restructureAccount(req)).rejects.toBeInstanceOf(ServiceUnavailableError);
+    expect(core.restructureCount).toBe(0);
+    core.setMode('NORMAL');
+    await core.restructureAccount(req);
+    expect(core.restructureCount).toBe(1);
+  });
+});

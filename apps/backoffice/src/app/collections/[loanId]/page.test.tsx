@@ -1,8 +1,15 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CollectionAccountView } from '@/lib/types';
+import type { CollectionAccountView, RestructureView } from '@/lib/types';
 
-vi.mock('@/app/actions', () => ({ logContact: vi.fn(), recordPromise: vi.fn() }));
+vi.mock('@/app/actions', () => ({ logContact: vi.fn(), recordPromise: vi.fn(), proposeRestructure: vi.fn(), createRestructure: vi.fn() }));
+
+const request: RestructureView = {
+  id: 'r1', loanAccountId: 'l1', accountNumber: 'LN-90002', borrowerName: 'Edwin Salazar', source: 'BORROWER',
+  reason: 'Reduced working hours', status: 'REQUESTED', tenorMonths: null, holiday: null, outstandingPrincipalCentavos: null, preview: null,
+  proposedByName: null, proposedAt: null, approvedByName: null, approvedAt: null, bookedAt: null,
+  rejectedByName: null, rejectedReason: null, rejectedAt: null, createdAt: '2026-11-29T01:00:00.000Z',
+};
 
 const base: CollectionAccountView = {
   loanAccountId: 'l1', accountNumber: 'LN-90002', borrowerName: 'Edwin Salazar', dpd: 12, bucket: '1-30',
@@ -20,6 +27,7 @@ const base: CollectionAccountView = {
     window: { start: '08:00', end: '20:00', timeZone: 'Asia/Manila' },
   },
   promises: [],
+  restructure: null,
 };
 let view = base;
 vi.mock('@/lib/api', () => ({ getCollectionAccount: async () => view }));
@@ -78,6 +86,66 @@ describe('CollectionAccountPage', () => {
     const html = await render();
     expect(html).toContain('>Broken<');
     expect(html).toContain('Record promise');
+  });
+
+  it('shows a Restructuring card with a form that starts a request (with a reason) when there is none', async () => {
+    const html = await render();
+    const card = html.slice(html.indexOf('data-slot="restructure-panel"'));
+    expect(card).toContain('No restructure request.');
+    expect(card).toContain('Propose restructure');
+    expect(card).toContain('id="restructure-reason"');
+  });
+
+  it('proposes terms on a REQUESTED borrower request, without asking for a reason again', async () => {
+    view = { ...base, restructure: request };
+    const card = (await render()).split('data-slot="restructure-panel"')[1];
+    expect(card).toContain('Borrower request');
+    expect(card).toContain('Reduced working hours');
+    expect(card).toContain('>Requested<');
+    expect(card).toContain('Propose restructure');
+    expect(card).not.toContain('id="restructure-reason"');
+  });
+
+  it('shows a PROPOSED request with its preview and total and hides the form', async () => {
+    view = {
+      ...base,
+      restructure: {
+        ...request, status: 'PROPOSED', tenorMonths: 2, holiday: false, outstandingPrincipalCentavos: 1000001, proposedByName: 'Jun Ramos',
+        preview: [
+          { number: 3, dueDate: '2026-12-29', principalCentavos: 500000, interestCentavos: 0, totalCentavos: 500000 },
+          { number: 4, dueDate: '2027-01-29', principalCentavos: 500001, interestCentavos: 0, totalCentavos: 500001 },
+        ],
+      },
+    };
+    const card = (await render()).split('data-slot="restructure-panel"')[1];
+    expect(card).toContain('>Proposed<');
+    expect(card).toContain('proposed by Jun Ramos');
+    const preview = card.slice(card.indexOf('data-testid="restructure-preview"'));
+    expect(preview).toContain('2026-12-29');
+    expect(preview).toContain('₱5,000.01');
+    expect(preview).toContain('₱10,000.01');
+    expect(card).not.toContain('Propose restructure');
+  });
+
+  it('says an APPROVED request is not yet booked and hides the form', async () => {
+    view = { ...base, restructure: { ...request, status: 'APPROVED', tenorMonths: 12, holiday: false } };
+    const card = (await render()).split('data-slot="restructure-panel"')[1];
+    expect(card).toContain('Approved, not yet booked in core banking.');
+    expect(card).not.toContain('Propose restructure');
+  });
+
+  it('hides the form on a booked, current loan', async () => {
+    view = { ...base, dpd: 0, bucket: null, overdueCentavos: 0, restructure: { ...request, status: 'BOOKED', tenorMonths: 12, holiday: false } };
+    const card = (await render()).split('data-slot="restructure-panel"')[1];
+    expect(card).toContain('>Booked<');
+    expect(card).not.toContain('Propose restructure');
+  });
+
+  it('shows the rejection reason and lets a new request be started', async () => {
+    view = { ...base, restructure: { ...request, status: 'REJECTED', rejectedReason: 'Income not verified', rejectedByName: 'Rina Aquino' } };
+    const card = (await render()).split('data-slot="restructure-panel"')[1];
+    expect(card).toContain('Rejected: Income not verified');
+    expect(card).toContain('Propose restructure');
   });
 
   it('takes n from contactsToday', async () => {
