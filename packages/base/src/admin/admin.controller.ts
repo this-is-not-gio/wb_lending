@@ -1,10 +1,11 @@
-import { BadRequestException, Controller, Get, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Param, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { Role, Roles } from '@wb-lending/core';
+import { AuthUser, CurrentUser, Role, Roles } from '@wb-lending/core';
 import { AdminAudit } from './admin.entities';
 import { IntegrationRegistry } from './integration-registry';
+import { TenantService } from './tenant.service';
 
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
@@ -27,6 +28,7 @@ export class AdminController {
   constructor(
     @InjectDataSource() private readonly ds: DataSource,
     private readonly registry: IntegrationRegistry,
+    private readonly tenant: TenantService,
   ) {}
 
   @Get('integrations')
@@ -106,5 +108,20 @@ export class AdminController {
       from: r.fromValue,
       to: r.toValue,
     }));
+  }
+
+  @Get('tenant')
+  tenantCard() {
+    return this.tenant.getTenant();
+  }
+
+  @Put('tenant/modules/:key')
+  setModule(@Param('key') key: string, @Body() body: { enabled?: unknown } | undefined, @CurrentUser() user: AuthUser) {
+    return this.tenant.setModule(key, body?.enabled, user);
+  }
+
+  @Get('users')
+  users() {
+    return this.tenant.listUsers();
   }
 }

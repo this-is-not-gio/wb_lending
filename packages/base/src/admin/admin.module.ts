@@ -7,11 +7,13 @@ import { DecisioningModule } from '../decisioning/decisioning.module';
 import { AdminController } from './admin.controller';
 import { AdminCoreModule } from './admin-core.module';
 import { IntegrationRegistry } from './integration-registry';
+import { TenantService } from './tenant.service';
 
 /** Admin console API and the three simulated adapters it can switch. */
 @Module({
   imports: [AdminCoreModule, DecisioningModule, BookingModule],
   controllers: [AdminController],
+  providers: [TenantService],
 })
 export class AdminModule implements OnModuleInit {
   constructor(
