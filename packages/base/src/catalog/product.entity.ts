@@ -31,6 +31,23 @@ export class Product {
   @Column({ name: 'config_version' })
   configVersion: string;
 
+  /** Core-banking product reference. Projected from the published version (see configuration module). */
+  @Column({ name: 'core_product_ref', type: 'varchar' })
+  coreProductRef: string;
+
+  @Column({ name: 'decline_below', type: 'int' })
+  declineBelow: number;
+
+  @Column({ name: 'approve_from', type: 'int' })
+  approveFrom: number;
+
+  @Column({ name: 'rule_set_version', type: 'int' })
+  ruleSetVersion: number;
+
+  /** The PUBLISHED product_version this row projects. Written only inside the publish transaction. */
+  @Column({ name: 'current_version_id', type: 'uuid' })
+  currentVersionId: string;
+
   /** Document types an application for this product must include. */
   @Column({ name: 'required_documents', type: 'jsonb', default: () => `'[]'` })
   requiredDocuments: RequiredDocument[];

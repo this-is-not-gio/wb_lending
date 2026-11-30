@@ -110,6 +110,8 @@ export class ApplicationService {
         m.create(Application, {
           applicantId: applicant.id,
           productId: product.id,
+          // Pinned: decisioning and later checks use this version, never a version published afterwards.
+          productVersionId: product.currentVersionId,
           amountCentavos: dto.amount,
           tenorMonths: dto.tenorMonths,
           purpose: dto.purpose.trim(),

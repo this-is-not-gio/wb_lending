@@ -75,7 +75,7 @@ export async function seedCollections(ds: DataSource, today: string, staffId: st
       const schedule = buildSchedule(pricing, firstUnpaid).map((i, idx) => ({ ...i, dueDate: addMonths(firstUnpaid, idx - paidCount) }));
       const firstDue = schedule[0].dueDate;
       const app = await m.save(Application, m.create(Application, {
-        applicantId: d.id, productId: '10000000-0000-4000-8000-000000000001', amountCentavos: d.principal, tenorMonths: d.tenor,
+        applicantId: d.id, productId: '10000000-0000-4000-8000-000000000001', productVersionId: '11000000-0000-4000-8000-000000000006', amountCentavos: d.principal, tenorMonths: d.tenor,
         purpose: 'Personal expenses', status: 'DISBURSED', createdById: staffId,
         approvedAmountCentavos: d.principal, approvedTenorMonths: d.tenor, approvedGrade: 'B',
       }));

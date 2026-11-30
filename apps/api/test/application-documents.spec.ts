@@ -168,7 +168,7 @@ describe('application-documents', () => {
 
     it('All four roles can download', async () => {
       const doc = await uploadDocument(ctx, officer, DocumentType.PAYSLIP);
-      for (const id of Object.values(SEED.staff).filter((s) => s !== SEED.staff.leo)) {
+      for (const id of Object.values(SEED.staff).filter((s) => s !== SEED.staff.leo && s !== SEED.staff.celia)) {
         await ctx.http().get(`/documents/${doc.id}/content`).set(auth(await tokenFor(ctx, id))).expect(200);
       }
     });

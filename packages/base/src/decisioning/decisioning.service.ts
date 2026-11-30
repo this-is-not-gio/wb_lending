@@ -6,7 +6,9 @@ import { CallRecorder } from '../admin/call-recorder';
 import { Application, ApplicationStatus } from '../application/application.entity';
 import { transition, type TransitionOptions } from '../application/transition';
 import { Applicant } from '../catalog/applicant.entity';
-import { Product } from '../catalog/product.entity';
+import { toBands, toProductConfig, toRuleSet } from '../configuration/mappers';
+import { ProductVersion } from '../configuration/product-version.entity';
+import { RuleSetVersion } from '../configuration/rule-set-version.entity';
 import { escalateIfSanctioned } from '../compliance/aml-escalation';
 import { CREDIT_BUREAU, fetchBureauResult } from './bureau.simulator';
 import { DecisionRecord } from './decision-record.entity';
@@ -47,7 +49,7 @@ function assertIntegerCentavos(input: DecisionInput): void {
 export function buildDecisionInput(
   app: Application,
   applicant: Applicant,
-  product: Product,
+  product: ProductVersion,
   bureau: DecisionInput['bureau'],
   decisionDate: string = new Date().toISOString().slice(0, 10),
   screening?: ScreeningResult,
@@ -69,11 +71,7 @@ export function buildDecisionInput(
       recentMissedPayment: applicant.recentMissedPayment,
     },
     bureau,
-    product: {
-      code: product.code,
-      configVersion: product.configVersion,
-      autoApproveLimitCentavos: product.autoApproveLimitCentavos,
-    },
+    product: toProductConfig(product),
   };
   if (screening) input.screening = screening;
   return input;
@@ -116,7 +114,7 @@ export class DecisioningService {
   async decide(applicationId: string, opts?: TransitionOptions): Promise<DecideOutcome> {
     const app = await this.ds
       .getRepository(Application)
-      .findOne({ where: { id: applicationId }, relations: { applicant: true, product: true } });
+      .findOne({ where: { id: applicationId }, relations: { applicant: true, productVersion: true } });
     if (!app) throw new NotFoundException(`Application ${applicationId} was not found.`);
 
     const existing = await this.ds.getRepository(DecisionRecord).findOneBy({ applicationId });
@@ -133,9 +131,12 @@ export class DecisioningService {
       ),
       this.screening.screen(app.applicantId, app.id),
     ]);
-    const input = buildDecisionInput(app, app.applicant!, app.product!, bureau, undefined, screening);
+    // The version the application was pinned to at creation: its limit, bands and rule set, never a later publish.
+    const pinned = app.productVersion!;
+    const ruleSet = await this.ds.getRepository(RuleSetVersion).findOneByOrFail({ version: pinned.ruleSetVersion });
+    const input = buildDecisionInput(app, app.applicant!, pinned, bureau, undefined, screening);
     assertIntegerCentavos(input);
-    const result = decide(input);
+    const result = decide(input, toRuleSet(ruleSet), undefined, toBands(pinned));
 
     return this.ds.transaction(async (m) => {
       // Lock the application row: a concurrent retry waits here, then finds the record (D3).

@@ -95,8 +95,8 @@ describe('staff-access', () => {
     await createApplicationWithDocs(ctx, token);
   });
 
-  it('all four roles can list applications', async () => {
-    for (const id of Object.values(SEED.staff).filter((s) => s !== SEED.staff.leo)) {
+  it('every case-working role can list applications (tenant admin and credit risk are deny-by-default)', async () => {
+    for (const id of Object.values(SEED.staff).filter((s) => s !== SEED.staff.leo && s !== SEED.staff.celia)) {
       const token = await tokenFor(ctx, id);
       await ctx.http().get('/applications').set('Authorization', `Bearer ${token}`).expect(200);
     }
@@ -135,6 +135,40 @@ describe('staff-access', () => {
     it('Other roles keep their access', async () => {
       const paolo = await tokenFor(ctx, SEED.staff.paolo);
       await ctx.http().get('/products').set('Authorization', `Bearer ${paolo}`).expect(200);
+    });
+  });
+
+  describe('Credit risk', () => {
+    let celia: string;
+    const auth = () => ({ Authorization: `Bearer ${celia}` });
+    beforeAll(async () => {
+      celia = await tokenFor(ctx, SEED.staff.celia);
+    });
+
+    it('Credit risk identity', async () => {
+      const login = await ctx.http().post('/auth/demo-login').send({ userId: SEED.staff.celia }).expect(200);
+      expect(login.body.user).toEqual({ id: SEED.staff.celia, name: 'Celia Ortiz', role: 'CREDIT_RISK' });
+      const res = await ctx.http().get('/auth/me').set(auth()).expect(200);
+      expect(res.body).toMatchObject({ id: SEED.staff.celia, role: 'CREDIT_RISK' });
+    });
+
+    it('Credit risk cannot work cases', async () => {
+      for (const path of ['/applications', '/products', '/applicants', '/applications/drafts']) {
+        const res = await ctx.http().get(path).set(auth()).expect(403);
+        expect(res.body).toMatchObject({ status: 403 });
+      }
+    });
+
+    it('Credit risk reaches the configuration routes that name the role', async () => {
+      await ctx.http().get('/config/products').set(auth()).expect(200);
+      await ctx.http().get('/config/rule-sets').set(auth()).expect(200);
+    });
+
+    it('Other roles keep their access to GET /products; the tenant administrator stays refused', async () => {
+      const paolo = await tokenFor(ctx, SEED.staff.paolo);
+      await ctx.http().get('/products').set('Authorization', `Bearer ${paolo}`).expect(200);
+      const leo = await tokenFor(ctx, SEED.staff.leo);
+      await ctx.http().get('/products').set('Authorization', `Bearer ${leo}`).expect(403);
     });
   });
 

@@ -6,7 +6,7 @@ import { Application, ApplicationStatus } from '../application/application.entit
 import { ApplicationService } from '../application/application.service';
 import { productLimitErrors } from '../application/product-limits';
 import { transition } from '../application/transition';
-import { Product } from '../catalog/product.entity';
+import { ProductVersion } from '../configuration/product-version.entity';
 import { DecisionRecord } from '../decisioning/decision-record.entity';
 import { Staff } from '../staff/staff.entity';
 import { assertMakerChecker, canApprove } from './authority/authority';
@@ -53,13 +53,14 @@ export class ReviewService {
       } else if (counter) {
         amount = dto.amount!;
         tenor = dto.tenorMonths!;
-        const product = await m.findOneByOrFail(Product, { id: app.productId });
+        // In-flight applications keep the limits of the version they were created on.
+        const product = await m.findOneByOrFail(ProductVersion, { id: app.productVersionId });
         const limitErrors = productLimitErrors(product, amount, tenor);
         if (amount > app.amountCentavos) {
           limitErrors.push(`amount must not exceed the requested ${app.amountCentavos} centavos; a higher amount is a new application`);
         }
         if (limitErrors.length) {
-          throw new UnprocessableProblem(`Counter-offer is outside product ${product.code} limits.`, limitErrors);
+          throw new UnprocessableProblem(`Counter-offer is outside product ${product.productCode} limits.`, limitErrors);
         }
       }
       const saved = await m.save(

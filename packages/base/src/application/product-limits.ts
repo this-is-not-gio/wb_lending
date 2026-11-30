@@ -1,8 +1,15 @@
 import { formatCentavos } from '@wb-lending/core';
-import type { Product } from '../catalog/product.entity';
+
+/** The limit fields of a Product (the published projection) or of a pinned ProductVersion. */
+export interface ProductLimits {
+  minAmountCentavos: number;
+  maxAmountCentavos: number;
+  minTenorMonths: number;
+  maxTenorMonths: number;
+}
 
 /** Product amount/tenor limit errors, in integer centavos. Shared by create and counter-offer. */
-export function productLimitErrors(product: Product, amountCentavos: number, tenorMonths: number): string[] {
+export function productLimitErrors(product: ProductLimits, amountCentavos: number, tenorMonths: number): string[] {
   const errors: string[] = [];
   if (amountCentavos < product.minAmountCentavos || amountCentavos > product.maxAmountCentavos) {
     errors.push(
