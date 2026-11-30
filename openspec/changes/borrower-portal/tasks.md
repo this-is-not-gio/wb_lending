@@ -48,10 +48,10 @@
 - [ ] 9.4 Seed changes (D11).
 
 ## 10. Portal app (`apps/web`)
-- [ ] 10.1 Scaffold Next.js app on port 3001 mirroring backoffice config, using `packages/ui`.
-- [ ] 10.2 `/login`, `/applications`, `/applications/new` (pesos in, centavos out, uploads, three consents), `/applications/[id]` (status, documents, request form, offer accept/decline, agreement + disclosure + sign, certificate).
-- [ ] 10.3 Component tests: apply from the portal lands on "Offer ready"; open request shows items and upload-and-respond form.
-- [ ] 10.4 Add the portal to `scripts/preview.mjs` and its hub.
+- [x] 10.1 Scaffold Next.js app on port 3001 mirroring backoffice config, using `packages/ui`.
+- [x] 10.2 `/login`, `/applications`, `/applications/new` (pesos in, centavos out, uploads, three consents), `/applications/[id]` (status, documents, request form, offer accept/decline, agreement + disclosure + sign, certificate).
+- [x] 10.3 Component tests: apply from the portal lands on "Offer ready"; open request shows items and upload-and-respond form.
+- [x] 10.4 Add the portal to `scripts/preview.mjs` and its hub.
 
 ## 11. Docs and verification
 - [ ] 11.1 `docs/CONTEXT.md`: replace "Offer acceptance is assumed" with the portal flow; add assumption "borrower demo sign-in has no secret (synthetic demo)".
