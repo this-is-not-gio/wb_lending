@@ -1,8 +1,15 @@
 import type { Grade } from './types';
 
 /** Rule set v4 (CONTEXT.md). A new version is a new object, never an edit. */
+export type ReferralToggleKey = 'dti' | 'mismatch' | 'thin' | 'limit';
+
 export interface RuleSet {
   version: string; minAge: number; maxAge: number; dtiCapBasisPoints: number; incomeMismatchPct: number; dtiProxyGrade: Grade;
+  /**
+   * Referral rules a tenant switched off (false). Missing = active, so RULE_SET_V4 is unchanged.
+   * Knockouts (age, sanctions, default) and the AML-screening referral have no toggle: they are always on.
+   */
+  referrals?: Partial<Record<ReferralToggleKey, boolean>>;
 }
 
 export const RULE_SET_V4: Readonly<RuleSet> = {

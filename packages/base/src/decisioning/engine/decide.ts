@@ -1,7 +1,7 @@
 // One-way dependency: the engine reuses pure pricing from booking/schedule (which never imports decisioning).
 import { InputRangeError } from '@wb-lending/core';
 import { price } from '../../booking/schedule/pricing';
-import { PL_BANDS, PL_SCORE_3_2, RULE_SET_V4, type Bands, type RuleSet, type Scorecard } from './config';
+import { PL_BANDS, PL_SCORE_3_2, RULE_SET_V4, type Bands, type ReferralToggleKey, type RuleSet, type Scorecard } from './config';
 import { reason } from './reason-codes';
 import type { DecisionInput, DecisionResult, Grade, RuleResult, ScoreBreakdown, BureauFileType } from './types';
 
@@ -60,7 +60,8 @@ export function referralRules(input: DecisionInput, dti: number | null, rules: R
   if (input.screening) {
     results.push({ id: 'screening', type: 'REFERRAL', passed: input.screening.status === 'OK', value: input.screening.status, threshold: 'available', reasonCode: 'AML_UNAVAILABLE' });
   }
-  return results;
+  // A switched-off referral is recorded as passed with threshold "disabled" and can never trigger a referral.
+  return results.map((r) => (rules.referrals?.[r.id as ReferralToggleKey] === false ? { ...r, passed: true, threshold: 'disabled' } : r));
 }
 
 export function gradeFor(score: number, card: Scorecard = PL_SCORE_3_2): Grade {
