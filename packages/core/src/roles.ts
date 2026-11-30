@@ -22,6 +22,11 @@ export interface AuthUser {
   role: Role;
 }
 
+/** `GET /auth/me`: the token identity plus the optional modules currently enabled. */
+export interface MeUser extends AuthUser {
+  enabledModules: string[];
+}
+
 export const ROLES_KEY = 'roles';
 export const IS_PUBLIC_KEY = 'isPublic';
 export const ANY_SIGNED_IN_KEY = 'anySignedIn';

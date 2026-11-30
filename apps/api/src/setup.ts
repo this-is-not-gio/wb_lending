@@ -4,6 +4,14 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 /** Shared by main.ts and the e2e tests so both run the same pipeline. */
 export function configureApp(app: INestApplication): INestApplication {
+  // Express does not route `//` as `/`, so a doubled slash would reach no handler and no guard. Collapse them in the
+  // path (query untouched) so ModuleGuard sees the same route as for the single-slash path (tenant-settings).
+  app.use((req: { url: string }, _res: unknown, next: () => void) => {
+    const q = req.url.indexOf('?');
+    const path = q === -1 ? req.url : req.url.slice(0, q);
+    if (path.includes('//')) req.url = path.replace(/\/{2,}/g, '/') + (q === -1 ? '' : req.url.slice(q));
+    next();
+  });
   app.enableCors({ origin: process.env.BACKOFFICE_ORIGIN ?? 'http://localhost:3000' });
   app.useGlobalPipes(
     new ValidationPipe({

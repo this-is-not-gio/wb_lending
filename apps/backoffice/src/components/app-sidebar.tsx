@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { AlarmClock, BookOpenCheck, FilePlus2, FileX2, FolderOpen, LogOut, Plug, RefreshCw, Send, ShieldAlert, TriangleAlert, Upload, Users } from 'lucide-react';
+import { AlarmClock, BookOpenCheck, Building2, FilePlus2, FileX2, FolderOpen, History, LogOut, Plug, RefreshCw, Send, ShieldAlert, TriangleAlert, Upload, UserCog, Users } from 'lucide-react';
 import { signOut } from '@/app/actions';
 import { Logo } from '@/components/brand/logo';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -38,6 +38,9 @@ const ICONS: Record<NavItem['icon'], typeof FolderOpen> = {
   plug: Plug,
   upload: Upload,
   compliance: ShieldAlert,
+  tenant: Building2,
+  users: UserCog,
+  audit: History,
 };
 
 /** Items in nav order, split into sections: the unlabelled one first, then each named group. */
@@ -51,7 +54,7 @@ function sections(items: NavItem[]): { label?: string; items: NavItem[] }[] {
   return out;
 }
 
-export function AppSidebar({ name, role }: { name: string; role: Role }) {
+export function AppSidebar({ name, role, enabledModules }: { name: string; role: Role; enabledModules?: string[] }) {
   const pathname = usePathname();
   return (
     <Sidebar>
@@ -61,7 +64,7 @@ export function AppSidebar({ name, role }: { name: string; role: Role }) {
         </Link>
       </SidebarHeader>
       <SidebarContent>
-        {sections(navItems(role)).map((section) => (
+        {sections(navItems(role, enabledModules)).map((section) => (
         <SidebarGroup key={section.label ?? 'main'}>
           {section.label && <SidebarGroupLabel className="text-white/45">{section.label}</SidebarGroupLabel>}
           <SidebarGroupContent>

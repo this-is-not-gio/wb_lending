@@ -34,10 +34,10 @@ afterEach(() => {
   pathname = '/cases';
 });
 
-function renderSidebar(role: 'LOAN_OFFICER' | 'APPROVER' | 'LOAN_OPS' | 'LOAN_OPS_SUPERVISOR' | 'TENANT_ADMIN' | 'COMPLIANCE') {
+function renderSidebar(role: 'LOAN_OFFICER' | 'APPROVER' | 'LOAN_OPS' | 'LOAN_OPS_SUPERVISOR' | 'TENANT_ADMIN' | 'COLLECTIONS' | 'COMPLIANCE', enabledModules?: string[]) {
   return render(
     <SidebarProvider>
-      <AppSidebar name="Paolo Tan" role={role} />
+      <AppSidebar name="Paolo Tan" role={role} enabledModules={enabledModules} />
     </SidebarProvider>,
   );
 }
@@ -83,6 +83,17 @@ describe('AppSidebar', () => {
     cleanup();
     renderSidebar('LOAN_OFFICER');
     expect(screen.queryByRole('link', { name: 'Restructuring' })).toBeNull();
+  });
+
+  it('hides Restructuring and Write-offs from an approver while Collections is off', () => {
+    renderSidebar('APPROVER', ['EMAIL_INTAKE']);
+    expect(screen.queryByRole('link', { name: 'Restructuring' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Write-offs' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Credit committee' })).toBeTruthy();
+    cleanup();
+    renderSidebar('APPROVER', ['COLLECTIONS']);
+    expect(screen.getByRole('link', { name: 'Restructuring' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Write-offs' })).toBeTruthy();
   });
 
   it("shows an approver the Write-offs entry (Rina's sidebar) and no one else", () => {
@@ -153,6 +164,39 @@ describe('AppSidebar', () => {
     expect(screen.getByRole('link', { name: 'Integrations' }).getAttribute('href')).toBe('/admin/integrations');
     expect(screen.queryByRole('link', { name: 'Work queues' })).toBeNull();
     expect(screen.getByText('Tenant Administrator')).toBeTruthy();
+  });
+
+  it('Four items: Configuration lists Integrations, Tenant settings, Users and roles and Audit log', () => {
+    renderSidebar('TENANT_ADMIN');
+    expect(screen.getByRole('link', { name: 'Tenant settings' }).getAttribute('href')).toBe('/admin/tenant');
+    expect(screen.getByRole('link', { name: 'Users and roles' }).getAttribute('href')).toBe('/admin/users');
+    expect(screen.getByRole('link', { name: 'Audit log' }).getAttribute('href')).toBe('/admin/audit');
+  });
+
+  it('Active item: on /admin/users Users and roles is active and Integrations is not', () => {
+    pathname = '/admin/users';
+    renderSidebar('TENANT_ADMIN');
+    expect(screen.getByRole('link', { name: 'Users and roles' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('link', { name: 'Integrations' }).getAttribute('aria-current')).toBeNull();
+  });
+
+  it('Collections entry hidden when the module is off', () => {
+    renderSidebar('COLLECTIONS', ['EMAIL_INTAKE']);
+    expect(screen.queryByRole('link', { name: 'Collections' })).toBeNull();
+  });
+
+  it('Intake entry hidden when the module is off; New application still shown', () => {
+    renderSidebar('LOAN_OFFICER', ['COLLECTIONS']);
+    expect(screen.queryByRole('link', { name: 'Email and file intake' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'New application' })).toBeTruthy();
+  });
+
+  it('All modules on: both entries are shown', () => {
+    renderSidebar('COLLECTIONS', ['COLLECTIONS', 'EMAIL_INTAKE']);
+    expect(screen.getByRole('link', { name: 'Collections' }).getAttribute('href')).toBe('/collections');
+    cleanup();
+    renderSidebar('LOAN_OFFICER', ['COLLECTIONS', 'EMAIL_INTAKE']);
+    expect(screen.getByRole('link', { name: 'Email and file intake' })).toBeTruthy();
   });
 
   it('Integrations is active', () => {

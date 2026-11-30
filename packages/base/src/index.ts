@@ -31,9 +31,16 @@ export { DocumentFile, ApplicationDraft, InformationRequest, CommitteeCase, Comm
 import { IntegrationsConsole1765500000000 } from './migrations/1765500000000-IntegrationsConsole';
 import { AdminAudit, IntegrationCall } from './admin/admin.entities';
 
-export { AdminAudit, IntegrationCall };
+import { TenantSettings1765800000000 } from './migrations/1765800000000-TenantSettings';
+import { TenantModule } from './admin/tenant-module.entity';
+
+export { AdminAudit, IntegrationCall, TenantModule };
 export * from './admin/admin.entities';
 export * from './admin/admin.service';
+export * from './admin/tenant.service';
+export * from './admin/tenant.config';
+export * from './admin/module-routes';
+export * from './admin/module.guard';
 export * from './admin/admin.module';
 export * from './admin/admin-core.module';
 export * from './admin/call-recorder';
@@ -115,8 +122,8 @@ export * from './seed/intake-seed';
 export const ENTITIES = [Staff, Product, Applicant, Application, ActivityHistory, DecisionRecord, ReviewAction,
   BookingRequest, LoanAccount, InstallmentRow, DisbursementRecord, IdempotencyRecord, DocumentFile, ApplicationDraft, InformationRequest,
   CollectionActivity, CommitteeCase, CommitteeVote, CommitteeResolution, PromiseToPay, RestructureRequest, AdminAudit, IntegrationCall, WriteOffRequest, WriteOffRecovery,
-  IntakeBatch, DraftHistory, ScreeningCheck, AmlEscalation];
+  IntakeBatch, DraftHistory, ScreeningCheck, AmlEscalation, TenantModule];
 export const MIGRATIONS = [Foundation1764300000000, Decisioning1764400000000, ReviewApproval1764500000000, Booking1764600000000,
   ApplicationDocuments1764700000000, ApplicantEmployer1764800000000, ApplicationDrafts1764900000000, InformationRequest1765000000000,
   CollectionsQueue1765100000000, CreditCommittee1765200000000, PromiseToPay1765300000000, Restructuring1765400000000, IntegrationsConsole1765500000000, WriteOff1765600000000,
-  EmailFileIntake1765700000000, ScreeningCheck1765900000000, AmlEscalation1766000000000];
+  EmailFileIntake1765700000000, TenantSettings1765800000000, ScreeningCheck1765900000000, AmlEscalation1766000000000];

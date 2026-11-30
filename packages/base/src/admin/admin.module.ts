@@ -13,11 +13,13 @@ import { ScreeningSimulator } from '../screening/screening.simulator';
 import { AWAITING_SCREENING_SQL } from '../screening/screening-checks';
 import { AdminCoreModule } from './admin-core.module';
 import { IntegrationRegistry } from './integration-registry';
+import { TenantService } from './tenant.service';
 
 /** Admin console API and the three simulated adapters it can switch. */
 @Module({
   imports: [AdminCoreModule, DecisioningModule, BookingModule, ScreeningCoreModule],
   controllers: [AdminController, IntegrationStatusController],
+  providers: [TenantService],
 })
 export class AdminModule implements OnModuleInit {
   constructor(

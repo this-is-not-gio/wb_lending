@@ -2,6 +2,9 @@ export type Role = 'LOAN_OFFICER' | 'APPROVER' | 'LOAN_OPS' | 'LOAN_OPS_SUPERVIS
 
 export interface User { id: string; name: string; role: Role }
 
+/** `GET /auth/me`: the identity plus the optional modules currently enabled. */
+export interface Me extends User { enabledModules: string[] }
+
 export interface Product {
   id: string;
   code: string;
@@ -372,6 +375,12 @@ export interface AdminAuditRow {
   from: string | null;
   to: string | null;
 }
+
+/** Tenant settings (tenant-settings): read-only card, switchable modules, read-only users list. */
+export interface TenantCard { name: string; region: string; currency: string; languages: string[]; holidayCalendar: string }
+export interface TenantModuleState { key: string; label: string; description: string; enabled: boolean; updatedAt: string | null }
+export interface TenantOverview { tenant: TenantCard; modules: TenantModuleState[] }
+export interface AdminUser { id: string; name: string; role: Role; approvalLimitCentavos: number | null; allowedGrades: string[] }
 
 /** One thing the officer asked the borrower for. Every item is optional: there is no required flag. */
 export interface InformationRequestItem { label: string }
