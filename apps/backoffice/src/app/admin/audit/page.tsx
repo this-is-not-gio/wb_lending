@@ -1,5 +1,6 @@
 import { History } from 'lucide-react';
 import { ProblemAlert } from '@/components/legacy';
+import { CaseCard } from '@/components/case/case-card';
 import { PageHeader } from '@/components/typography';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ApiError, getAdminAudit } from '@/lib/api';
@@ -22,8 +23,8 @@ export default async function AuditPage() {
             <p className="text-sm text-muted-foreground">No configuration changes yet.</p>
           </div>
         ) : (
-          <div className="rounded-lg border bg-card shadow-sm">
-            <Table>
+          <CaseCard title="Configuration changes" flush className="gap-0 pb-0">
+            <Table className="[&_td:first-child]:pl-6 [&_td:last-child]:pr-6 [&_th:first-child]:pl-6 [&_th:last-child]:pr-6">
               <TableHeader>
                 <TableRow>
                   <TableHead>Time</TableHead>
@@ -45,7 +46,7 @@ export default async function AuditPage() {
                 ))}
               </TableBody>
             </Table>
-          </div>
+          </CaseCard>
         )}
       </div>
     );
