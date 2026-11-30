@@ -55,6 +55,17 @@ services:
     depends_on:
       api: { condition: service_healthy }
 
+  # Borrower portal, served by Caddy under /portal (basePath baked in at build).
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    image: wb-lending-web
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:3001
+      LOGIN_URL: https://${SITE_ADDRESS}/login
+    depends_on:
+      api: { condition: service_healthy }
+
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
@@ -69,6 +80,7 @@ services:
       - caddy_config:/config
     depends_on:
       backoffice: { condition: service_healthy }
+      web: { condition: service_healthy }
 
 volumes:
   pgdata:

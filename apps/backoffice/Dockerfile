@@ -17,6 +17,8 @@ COPY packages/core/package.json packages/core/
 COPY packages/ui/package.json packages/ui/
 RUN pnpm install --frozen-lockfile --filter "@wb-lending/backoffice..."
 COPY apps/backoffice apps/backoffice
+ARG PORTAL_URL=/portal
+ENV PORTAL_URL=$PORTAL_URL
 RUN pnpm --filter "@wb-lending/backoffice" build
 
 FROM node:22-bookworm-slim AS runtime
