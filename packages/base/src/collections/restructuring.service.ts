@@ -17,6 +17,7 @@ import {
   CreateRestructureBody, ProposeBody, RejectBody, RestructureStatus, RestructureView, restructureSchedule, toCoreSchedule,
 } from './restructure-rules';
 import { loadRestructureViews } from './restructure-view';
+import { assertNotWrittenOff } from './write-off-view';
 
 interface LockedLoan {
   id: string;
@@ -241,6 +242,7 @@ export class RestructuringService {
 
   /** The loan must be delinquent and have no active request. Returns its outstanding principal. */
   private async assertCanRequest(m: EntityManager, loan: LockedLoan): Promise<number> {
+    await assertNotWrittenOff(m, loan.id);
     const outstanding = await this.requireDelinquent(m, loan);
     const active: unknown[] = await m.query(
       `SELECT 1 FROM restructure_request WHERE loan_account_id = $1 AND status IN ('REQUESTED', 'PROPOSED', 'APPROVED')`, [loan.id],
