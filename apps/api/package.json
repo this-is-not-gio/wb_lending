@@ -9,7 +9,8 @@
     "migration:run": "ts-node --transpile-only src/cli/migrate.ts",
     "seed": "ts-node --transpile-only src/cli/seed.ts",
     "db:setup": "pnpm migration:run && pnpm seed",
-    "test": "jest --runInBand"
+    "test": "jest --runInBand",
+    "test:changed": "jest --runInBand --changedSince=main --passWithNoTests"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",

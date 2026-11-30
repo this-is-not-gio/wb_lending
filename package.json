@@ -14,7 +14,9 @@
     "preview": "node scripts/preview.mjs up",
     "preview:down": "node scripts/preview.mjs down",
     "preview:list": "node scripts/preview.mjs list",
-    "preview:hub": "node scripts/preview.mjs hub"
+    "preview:hub": "node scripts/preview.mjs hub",
+    "test:changed": "turbo run test:changed --concurrency=2",
+    "test:full": "turbo run test --concurrency=2"
   },
   "devDependencies": {
     "@fission-ai/openspec": "^2.2.0",
