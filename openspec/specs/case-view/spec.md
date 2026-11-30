@@ -73,9 +73,13 @@ The case page SHALL show a Next action card containing the actions the signed-in
 - **WHEN** an approver opens a `REFERRED` case
 - **THEN** the Next action card says there is no action for their role and that a loan officer acts next
 
-#### Scenario: Loan ops on an approved case
-- **WHEN** loan operations opens an `APPROVED` case
+#### Scenario: Loan ops on a signed case
+- **WHEN** loan operations opens a `SIGNED` case
 - **THEN** the Next action card contains the prepare booking action
+
+#### Scenario: Loan ops on an approved case
+- **WHEN** loan operations opens an `APPROVED` or `OFFER_ACCEPTED` case
+- **THEN** the Next action card has no booking action and says the borrower acts next (accept the offer, or sign the agreement)
 
 #### Scenario: Send without a message
 - **WHEN** an officer picks one item, leaves the message empty and sends

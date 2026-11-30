@@ -32,3 +32,8 @@ The tenant administrator SHALL be allowed only on routes whose role list names `
 #### Scenario: Other roles keep their access
 - **WHEN** Paolo requests `GET /products`
 - **THEN** the response is 200
+
+#### Scenario: Disabled module answers 404 before the role refusal
+- **GIVEN** Leo turned `COLLECTIONS` off
+- **WHEN** Leo requests `GET /collections/queue`
+- **THEN** the response is 404 with type `/problems/module-disabled`; with the module on it is 403

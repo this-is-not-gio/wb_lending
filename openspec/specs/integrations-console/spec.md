@@ -173,7 +173,7 @@ The Call log tab SHALL be a table (Time, Service, Operation, Case, Outcome, Late
 The case page's Next action card SHALL NOT show any simulator switch. When a booking has failed as retryable, the card SHALL show "Core banking unavailable: retry when restored" (or "Disbursement unavailable: retry when restored", matching the stored error) next to the supervisor's retry action.
 
 #### Scenario: Switches gone
-- **WHEN** loan operations or the supervisor opens a case that is `APPROVED` or `PENDING_CHECKER`
+- **WHEN** loan operations or the supervisor opens a case that is `SIGNED` or `PENDING_CHECKER`
 - **THEN** no core banking or disbursement select is shown
 
 #### Scenario: Retryable failure hint

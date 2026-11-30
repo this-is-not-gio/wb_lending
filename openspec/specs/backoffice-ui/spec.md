@@ -51,19 +51,19 @@ The backoffice SHALL display every application status as a badge with a plain-En
 - **THEN** a neutral badge shows the raw status value and the page still renders
 
 ### Requirement: Sidebar application shell
-Every authenticated backoffice page SHALL be wrapped in a sidebar shell that shows the WhiteBank logo, navigation (Work queues, plus New application and Email and file intake for loan officers and Credit committee for approvers; for the tenant administrator a Configuration group with Integrations instead of Work queues) with the current page marked active, the signed-in user's name and role, and a Switch role action. Hiding navigation by role is cosmetic; the backend continues to enforce permissions.
+Every authenticated backoffice page SHALL be wrapped in a sidebar shell that shows the WhiteBank logo, navigation (Work queues, plus New application for loan officers and Credit committee for approvers; for the tenant administrator a Configuration group with Integrations, Tenant settings, Users and roles and Audit log instead of Work queues) with the current page marked active, the signed-in user's name and role, and a Switch role action. Hiding navigation by role is cosmetic; the backend continues to enforce permissions.
 
 #### Scenario: Officer sees New application
 - **WHEN** a loan officer is signed in
-- **THEN** the nav items are Work queues, New application and Email and file intake
+- **THEN** the nav items are Work queues and New application
 
 #### Scenario: Approver does not see New application
 - **WHEN** an approver is signed in
-- **THEN** the nav items include Work queues but not New application or Email and file intake
+- **THEN** the nav items include Work queues but not New application
 
 #### Scenario: Tenant administrator sees Configuration
 - **WHEN** the tenant administrator is signed in
-- **THEN** the nav shows a Configuration group with Integrations, and no Work queues or New application; for every other role there is no Configuration group
+- **THEN** the nav shows a Configuration group with Integrations, Tenant settings, Users and roles and Audit log, and no Work queues or New application; for every other role there is no Configuration group
 
 #### Scenario: Current page is active
 - **WHEN** the user is on `/cases/new`
@@ -82,7 +82,7 @@ Every authenticated backoffice page SHALL be wrapped in a sidebar shell that sho
 - **THEN** the nav includes Credit committee; for a loan officer, loan operations or the ops supervisor it does not
 
 ### Requirement: Branded sign-in page
-The sign-in page SHALL present the WhiteBank logo and product name on an ink brand panel, label the environment as simulated with synthetic data only, and show a sign-in form in a card. The backend sign-in mechanism SHALL remain the existing demo login.
+The sign-in page SHALL present the WhiteBank logo and product name on an ink brand panel, label the environment as simulated with synthetic data only, and show a sign-in form in a card. It SHALL be the one sign-in page for staff and customers. The backend sign-in mechanisms SHALL remain the existing staff demo login and the borrower demo sign-in.
 
 #### Scenario: Brand and simulated label shown
 - **WHEN** an unauthenticated user opens `/login`
@@ -90,44 +90,37 @@ The sign-in page SHALL present the WhiteBank logo and product name on an ink bra
 
 #### Scenario: Credentials form shown by default
 - **WHEN** the sign-in page renders
-- **THEN** it shows labelled "Email or employee ID" and "Password" fields and a Sign in button, and does not list the demo accounts
-
-### Requirement: Simulated credential sign-in
-The sign-in form SHALL accept a seeded staff member's employee ID or email (case-insensitive, surrounding whitespace ignored) with the shared demo password, and then sign in through the existing demo login. This check SHALL only gate the form; the backend SHALL remain the authority for every role and limit.
-
-#### Scenario: Valid credentials
-- **WHEN** a user enters `WB-1002` (or `rina.aquino@whitebank.example`) and the password `whitebank-demo` and presses Sign in
-- **THEN** the demo login runs for that staff member and the user lands on `/cases`
-
-#### Scenario: Wrong credentials
-- **WHEN** the identifier is unknown or the password is wrong
-- **THEN** a danger-styled alert says the details didn't match and the form is enabled again
+- **THEN** it shows a select reading "Choose a customer", a Sign in button and a "Sign in as employee" button, and no email, employee ID or password fields
 
 ### Requirement: Employee account picker
-The sign-in form SHALL offer a "Sign in as employee" mode that replaces the credential fields with a select listing every seeded staff member with their initials, name and role, and SHALL sign in as the chosen account.
+The sign-in form SHALL show one select whose options depend on the audience: seeded customers (initials, name, "Customer") by default, or every seeded staff member (initials, name, role) after "Sign in as employee". A customer sign-in SHALL use the borrower demo sign-in and continue in the borrower portal; an employee sign-in SHALL use the staff demo login. The backend SHALL remain the authority for every role and limit.
+
+#### Scenario: Choose a customer
+- **WHEN** a user chooses Maria Santos and presses Sign in
+- **THEN** the borrower demo sign-in runs for her and she lands on the portal's "My applications"
 
 #### Scenario: Choose an employee
 - **WHEN** a user presses "Sign in as employee", chooses an account and presses Sign in
-- **THEN** the demo login runs for that account
+- **THEN** the staff demo login runs for that account and the user lands on `/cases`
 
 #### Scenario: No account chosen
-- **WHEN** employee mode is open and no account is chosen
+- **WHEN** no account is chosen
 - **THEN** the Sign in button is disabled
 
 #### Scenario: Back to credentials
-- **WHEN** a user presses "Use email or employee ID"
-- **THEN** the credential fields return and any alert is cleared
+- **WHEN** a user in employee mode presses "Sign in as customer"
+- **THEN** the customer options return, the choice is cleared and any alert is cleared
 
 ### Requirement: Accessible sign-in states
 The sign-in form SHALL be keyboard operable. While a sign-in is in progress it SHALL show a progress state and disable its controls, and it SHALL show errors only for real failures.
 
 #### Scenario: Keyboard sign-in
-- **WHEN** a user fills the fields and presses Enter
+- **WHEN** a user chooses an account with the keyboard and presses Enter
 - **THEN** sign-in starts
 
 #### Scenario: Pending state
 - **WHEN** sign-in is in progress
-- **THEN** the button shows "Signing you in…" and the fields and buttons are disabled
+- **THEN** the button shows "Signing you in…" and the select and buttons are disabled
 
 #### Scenario: Successful redirect is not an error
 - **WHEN** sign-in succeeds and the server action redirects
@@ -162,3 +155,60 @@ After sign-in, and when the root path is opened, the backoffice SHALL send the t
 #### Scenario: Root path
 - **WHEN** a signed-in tenant administrator opens `/`
 - **THEN** he is sent to `/admin/integrations`
+
+### Requirement: Compliance navigation
+For the Compliance role the sidebar SHALL show Work queues and a Compliance group with AML escalations, and no New application, Email and file intake, Credit committee or Configuration. Hiding is cosmetic; the backend enforces permissions.
+
+#### Scenario: Diane's nav
+- **WHEN** Diane is signed in
+- **THEN** the nav shows Work queues and a Compliance group with AML escalations, and nothing else
+
+#### Scenario: AML escalations is active
+- **WHEN** Diane is on `/compliance/aml-escalations`
+- **THEN** the AML escalations item is marked active
+
+#### Scenario: Others have no Compliance group
+- **WHEN** any other role is signed in
+- **THEN** there is no Compliance group
+
+### Requirement: Navigation follows module flags
+The sidebar SHALL hide the entry of a module that is disabled, for every role, using the modules reported by `GET /auth/me`. Hiding is cosmetic; the backend enforces the flag.
+
+#### Scenario: Collections entry hidden
+- **GIVEN** `COLLECTIONS` is not in the user's `enabledModules`
+- **WHEN** the collections team member's sidebar renders
+- **THEN** the Collections item is not shown
+
+#### Scenario: Intake entry hidden
+- **GIVEN** `EMAIL_INTAKE` is not in `enabledModules`
+- **WHEN** a loan officer's sidebar renders
+- **THEN** Email and file intake is not shown and New application still is
+
+#### Scenario: All modules on
+- **GIVEN** both modules are enabled
+- **WHEN** their entries apply to the role
+- **THEN** they are shown as before
+
+### Requirement: Approver sub-features follow Collections
+The approver's Restructuring and Write-offs entries SHALL be hidden while `COLLECTIONS` is disabled, because both are Collections sub-features. Their pages SHALL show the disabled-module notice when the API answers `/problems/module-disabled`.
+
+#### Scenario: Restructuring and Write-offs hidden while Collections is off
+- **GIVEN** `COLLECTIONS` is not in `enabledModules`
+- **WHEN** Rina's sidebar renders
+- **THEN** Restructuring and Write-offs are not shown and Credit committee still is; with Collections on both are shown
+
+#### Scenario: Restructuring and Write-offs pages show the notice
+- **GIVEN** Collections is off
+- **WHEN** Rina opens `/restructuring` or `/write-offs`
+- **THEN** each page shows "This module is turned off. Ask your tenant administrator to turn it on."
+
+### Requirement: Configuration group pages
+The tenant administrator's Configuration group SHALL list Integrations, Tenant settings, Users and roles and Audit log, each marked active on its own page.
+
+#### Scenario: Four items
+- **WHEN** Leo is signed in
+- **THEN** the Configuration group lists Integrations, Tenant settings, Users and roles and Audit log
+
+#### Scenario: Active item
+- **WHEN** Leo is on `/admin/users`
+- **THEN** Users and roles is marked active and Integrations is not

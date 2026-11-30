@@ -76,7 +76,7 @@ The system SHALL have a `COLLECTIONS` staff role. The demo staff SHALL include J
 - **THEN** the response is 403
 
 ### Requirement: Tenant administrator reaches only routes that name the role
-The tenant administrator SHALL be allowed only on routes whose role list names `TENANT_ADMIN`, plus `GET /auth/me`. Every other authenticated route, including routes added later without a role list, SHALL respond 403 to this role. Other roles are unaffected: a route without a role list stays open to every other signed-in role.
+The tenant administrator SHALL be allowed only on routes whose role list names `TENANT_ADMIN`, plus `GET /auth/me`. Every other authenticated route, including routes added later without a role list, SHALL respond 403 to this role. Other staff roles are unaffected: a route without a role list stays open to every other signed-in staff role; `BORROWER` is also deny-by-default (see Borrower reaches only routes that name the role).
 
 #### Scenario: Unlisted route refused
 - **WHEN** Leo requests `GET /products`, `GET /applicants` or `GET /applications/drafts`
@@ -88,4 +88,45 @@ The tenant administrator SHALL be allowed only on routes whose role list names `
 
 #### Scenario: Other roles keep their access
 - **WHEN** Paolo requests `GET /products`
+- **THEN** the response is 200
+
+#### Scenario: Disabled module answers 404 before the role refusal
+- **GIVEN** Leo turned `COLLECTIONS` off
+- **WHEN** Leo requests `GET /collections/queue`
+- **THEN** the response is 404 with type `/problems/module-disabled`; with the module on it is 403
+
+### Requirement: Compliance role
+The system SHALL have a read-only Compliance role held by the seeded user Diane Yu (`00000000-0000-4000-8000-000000000010`, sign-in `WB-1010`). Compliance SHALL be able to list and view applications and list AML escalations, and SHALL be refused on every route that changes data.
+
+#### Scenario: Sign in as Diane
+- **WHEN** a client signs in as Diane Yu
+- **THEN** the token identifies Diane Yu with role `COMPLIANCE`, and she appears in the sign-in list
+
+#### Scenario: Compliance can read cases
+- **WHEN** Diane requests `GET /applications` or `GET /applications/:id`
+- **THEN** the system returns the case data
+
+#### Scenario: Compliance cannot change anything
+- **WHEN** Diane sends any non-GET request to any route that does not name the Compliance role, including routes with no role list such as `POST /simulators/borrower/restructure-requests`
+- **THEN** the system responds 403 with a problem-details body and nothing changes
+
+#### Scenario: Routes added later stay closed
+- **GIVEN** a new non-GET route with no role list
+- **WHEN** Diane calls it
+- **THEN** the system responds 403, while other non-admin staff roles are unaffected
+
+### Requirement: Borrower reaches only routes that name the role
+The `BORROWER` role SHALL be deny-by-default: a borrower token SHALL reach only routes whose role list names `BORROWER`, plus public routes and `GET /auth/me`. Every other route, including staff routes with no role list such as the application list and detail, SHALL respond 403 problem-details to a borrower.
+
+#### Scenario: Borrower on the application list
+- **GIVEN** Maria is signed in as a borrower
+- **WHEN** she calls `GET /applications` or `GET /applications/<Joel's id>`
+- **THEN** each responds 403 problem-details and returns no application data
+
+#### Scenario: Borrower on every staff route
+- **WHEN** a borrower token calls each registered non-portal, non-public route
+- **THEN** every one responds 403
+
+#### Scenario: Borrower on a portal route
+- **WHEN** Maria calls `GET /portal/applications`
 - **THEN** the response is 200
