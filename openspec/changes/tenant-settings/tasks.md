@@ -1,22 +1,22 @@
 ## 0. Preconditions
-- [ ] 0.1 Confirm `integrations-console` is merged into main (role, `admin_audit`, `AuditService`, admin module, Configuration nav group, app shell) and merge main into this branch. Stop and report if it is not
-- [ ] 0.2 Check whether `collections-queue` and `email-file-intake` are merged (`/collections`, `/intake` controllers and pages); note which of groups 6 and 7 apply
+- [x] 0.1 Confirm `integrations-console` is merged into main (role, `admin_audit`, `AuditService`, admin module, Configuration nav group, app shell) and merge main into this branch. Stop and report if it is not
+- [x] 0.2 Check whether `collections-queue` and `email-file-intake` are merged (`/collections`, `/intake` controllers and pages); note which of groups 6 and 7 apply
 
 ## 1. Migration and entities
-- [ ] 1.1 Migration: `tenant_module` with the check on keys, seeded with `COLLECTIONS` and `EMAIL_INTAKE` enabled (design decision 1); down migration drops it
-- [ ] 1.2 `TenantModule` entity registered; `helpers.ts` `resetCases` resets both flags to enabled
+- [x] 1.1 Migration: `tenant_module` with the check on keys, seeded with `COLLECTIONS` and `EMAIL_INTAKE` enabled (design decision 1); down migration drops it
+- [x] 1.2 `TenantModule` entity registered; `helpers.ts` `resetCases` resets both flags to enabled
 
 ## 2. Guard and services
-- [ ] 2.1 `module-routes.ts` and `ModuleGuard` (normalised, case-insensitive, segment-wise prefix match; 404 `/problems/module-disabled`), added to `apps/api/src/app.module.ts` as an `APP_GUARD` provider between `JwtAuthGuard` and `RolesGuard` (design decision 2)
-- [ ] 2.2 `TenantService`: `getTenant()`, `setModule()` (one transaction: audit row then update), `enabledModules()`; `tenant.config.ts` (design decisions 4–5)
-- [ ] 2.3 `AdminController`: `GET /admin/tenant`, `PUT /admin/tenant/modules/:key`, `GET /admin/users` (all `TENANT_ADMIN`); `GET /auth/me` returns `enabledModules`, queried directly in `AuthController` via its `DataSource` (design decisions 5–6)
+- [x] 2.1 `module-routes.ts` and `ModuleGuard` (normalised, case-insensitive, segment-wise prefix match; 404 `/problems/module-disabled`), added to `apps/api/src/app.module.ts` as an `APP_GUARD` provider between `JwtAuthGuard` and `RolesGuard` (design decision 2)
+- [x] 2.2 `TenantService`: `getTenant()`, `setModule()` (one transaction: audit row then update), `enabledModules()`; `tenant.config.ts` (design decisions 4–5)
+- [x] 2.3 `AdminController`: `GET /admin/tenant`, `PUT /admin/tenant/modules/:key`, `GET /admin/users` (all `TENANT_ADMIN`); `GET /auth/me` returns `enabledModules`, queried directly in `AuthController` via its `DataSource` (design decisions 5–6)
 
 ## 3. API tests (`apps/api/test/tenant-settings.spec.ts`)
-- [ ] 3.1 Scenarios "Leo reads the tenant", "Both on by default", and "Other roles refused" for the tenant card (also the toggle endpoint)
-- [ ] 3.2 Scenarios "Toggle is audited", "Same state writes nothing", "Non-admin refused", "Bad input" (unknown key 404, non-boolean 400, no row); plus a test that a failing flag update rolls back its audit row (design decision 4)
-- [ ] 3.3 Guard unit tests: segment-wise matching (`/collections`, `/collections/x` match, `/collections-x` does not), disabled → 404 for every role including one the route would refuse, missing token still 401, the table lists exactly the two modules and their prefixes, and normalisation: `/Collections/queue`, `/INTAKE//batches/` and `/intake/batches?x=1` all match (Scenario "Letter case and slashes do not bypass")
-- [ ] 3.4 Scenarios "Other routes unaffected" and "Modules listed" (`enabledModules` for Paolo with Collections off); probe controllers at `/collections/_probe` and `/intake/_probe` in the test module cover "Collections off", "Role refusals do not leak a disabled module" (Rina and Leo get 404 while off, 403 when on), "Back on, records intact" (probe data kept in memory) and "Intake off" until the real routes exist
-- [ ] 3.5 Scenario "Staff listed with Rina's limit" (limit 100000000 centavos, grades A, B, C, no Decision engine) and "Other roles refused" for the users list (Marco gets 403)
+- [x] 3.1 Scenarios "Leo reads the tenant", "Both on by default", and "Other roles refused" for the tenant card (also the toggle endpoint)
+- [x] 3.2 Scenarios "Toggle is audited", "Same state writes nothing", "Non-admin refused", "Bad input" (unknown key 404, non-boolean 400, no row); plus a test that a failing flag update rolls back its audit row (design decision 4)
+- [x] 3.3 Guard unit tests: segment-wise matching (`/collections`, `/collections/x` match, `/collections-x` does not), disabled → 404 for every role including one the route would refuse, missing token still 401, the table lists exactly the two modules and their prefixes, and normalisation: `/Collections/queue`, `/INTAKE//batches/` and `/intake/batches?x=1` all match (Scenario "Letter case and slashes do not bypass")
+- [x] 3.4 Scenarios "Other routes unaffected" and "Modules listed" (`enabledModules` for Paolo with Collections off); probe controllers at `/collections/_probe` and `/intake/_probe` in the test module cover "Collections off", "Role refusals do not leak a disabled module" (Rina and Leo get 404 while off, 403 when on), "Back on, records intact" (probe data kept in memory) and "Intake off" until the real routes exist
+- [x] 3.5 Scenario "Staff listed with Rina's limit" (limit 100000000 centavos, grades A, B, C, no Decision engine) and "Other roles refused" for the users list (Marco gets 403)
 
 ## 4. Backoffice data and nav
 - [ ] 4.1 `lib/types.ts` (`enabledModules`, tenant, user and audit types), `lib/api.ts` (`getTenant`, `getAdminUsers`, `getAdminAudit` if not present), `setModule` server action in `app/actions.ts`
