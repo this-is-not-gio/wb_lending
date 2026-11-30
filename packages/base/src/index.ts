@@ -60,6 +60,7 @@ export * from './seed/collections-seed';
 export { CollectionActivity };
 export * from './collections/dpd';
 export * from './collections/strategy';
+export * from './collections/contact-rules';
 export * from './collections/business-clock';
 export * from './collections/collections.service';
 

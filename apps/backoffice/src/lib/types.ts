@@ -394,3 +394,39 @@ export interface CollectionsSummary {
   totalCount: number;
   totalOverdueCentavos: number;
 }
+
+/** Loan collection view and contact rules (LND-CLX-004/007, CMP-009). */
+export type ContactChannel = 'CALL' | 'SMS';
+export type BlockedReason = 'NOT_DELINQUENT' | 'CONTACT_HOURS' | 'CONTACT_LIMIT';
+
+export interface ContactRules {
+  allowedNow: boolean;
+  blockedReason: BlockedReason | null;
+  contactsToday: number;
+  dailyLimit: number;
+  window: { start: string; end: string; timeZone: string };
+}
+
+export interface CollectionContact {
+  id: string;
+  occurredAt: string;
+  channel: ContactChannel;
+  outcome: string | null;
+  summary: string;
+  automated: boolean;
+  actorName: string | null;
+}
+
+export interface CollectionAccountView {
+  loanAccountId: string;
+  accountNumber: string;
+  borrowerName: string;
+  dpd: number;
+  bucket: Bucket | null;
+  overdueCentavos: number;
+  outstandingPrincipalCentavos: number;
+  nextAction: string | null;
+  installments: { number: number; dueDate: string; totalCentavos: number; paidCentavos: number }[];
+  history: CollectionContact[];
+  contactRules: ContactRules;
+}

@@ -2,7 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { API_URL, SESSION_COOKIE } from './config';
-import type { Applicant, ApplicantOption, ApplicationDetail, BookingWorkspace, CommitteeAgenda, ApplicationSummary, ApplicationView, CollectionsQueueRow, CollectionsSummary, DraftDetail, DraftSummary, OfficerOption, ProblemDetails, Product, SimulatorMode, User } from './types';
+import type { Applicant, ApplicantOption, ApplicationDetail, BookingWorkspace, CommitteeAgenda, ApplicationSummary, ApplicationView, CollectionAccountView, CollectionContact, CollectionsQueueRow, CollectionsSummary, ContactChannel, DraftDetail, DraftSummary, OfficerOption, ProblemDetails, Product, SimulatorMode, User } from './types';
 
 export class ApiError extends Error {
   constructor(public problem: ProblemDetails) {
@@ -149,4 +149,18 @@ export function getCollectionsQueue(): Promise<CollectionsQueueRow[]> {
 
 export function getCollectionsSummary(): Promise<CollectionsSummary> {
   return apiFetch<CollectionsSummary>('/collections/summary');
+}
+
+/** One loan's collection view, or notFound() for an unknown id. */
+export async function getCollectionAccount(id: string): Promise<CollectionAccountView> {
+  try {
+    return await apiFetch<CollectionAccountView>(`/collections/accounts/${encodeURIComponent(id)}`);
+  } catch (e) {
+    if (e instanceof ApiError && e.problem.status === 404) notFound();
+    throw e;
+  }
+}
+
+export function logCollectionContact(id: string, body: { channel: ContactChannel; outcome: string; note?: string }): Promise<CollectionContact> {
+  return apiFetch<CollectionContact>(`/collections/accounts/${encodeURIComponent(id)}/contacts`, { method: 'POST', body: JSON.stringify(body) });
 }

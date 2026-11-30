@@ -35,4 +35,9 @@ describe('CollectionsPage', () => {
     expect(row).toContain('₱22,000.00');
     expect(row).toContain('SMS reminder sent · Automated');
   });
+
+  it("links Teresa Villanueva's row to her loan collection page", async () => {
+    const html = renderToStaticMarkup(await CollectionsPage());
+    expect(html).toMatch(/<a [^>]*href="\/collections\/l1"[^>]*>Teresa Villanueva<\/a>/);
+  });
 });

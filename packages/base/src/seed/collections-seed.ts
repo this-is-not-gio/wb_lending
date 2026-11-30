@@ -25,6 +25,24 @@ export const DELINQUENT = [
   { id: COLLECTIONS_SEED.applicant.arnel, name: 'Arnel Pascual', dpd: 128, principal: peso(200_000), tenor: 24, account: 'LN-90004' },
 ] as const;
 
+/**
+ * Three manual contacts on Edwin Salazar's loan (LN-90002) on `today`, at 09:00, 10:00 and 11:00 Manila. With the
+ * automated SMS on the day before, he is exactly at the daily limit on the seed date, so a 4th contact that day
+ * shows the limit (collection-contacts D8). Skips if the loan has a manual contact already or does not exist.
+ */
+export async function seedEdwinContacts(ds: DataSource, today: string, staffId: string): Promise<void> {
+  const loan = await ds.getRepository(LoanAccount).findOneBy({ accountNumber: 'LN-90002' });
+  if (!loan) return;
+  const manual = await ds.getRepository(CollectionActivity).countBy({ loanAccountId: loan.id, automated: false });
+  if (manual > 0) return;
+  const at = (hourUtc: string) => new Date(`${today}T${hourUtc}:00:00Z`);
+  await ds.getRepository(CollectionActivity).insert([
+    { loanAccountId: loan.id, channel: 'CALL', outcome: 'NO_ANSWER', summary: 'Call · No answer', automated: false, actorId: staffId, occurredAt: at('01') },
+    { loanAccountId: loan.id, channel: 'SMS', outcome: 'SMS_SENT', summary: 'SMS sent', automated: false, actorId: staffId, occurredAt: at('02') },
+    { loanAccountId: loan.id, channel: 'CALL', outcome: 'NO_ANSWER', summary: 'Call · No answer', automated: false, actorId: staffId, occurredAt: at('03') },
+  ]);
+}
+
 function shiftDays(isoDate: string, days: number): string {
   return new Date(Date.parse(`${isoDate}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
