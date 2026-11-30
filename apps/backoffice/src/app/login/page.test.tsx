@@ -26,7 +26,7 @@ describe('LoginPage', () => {
     expect(out).not.toContain('type="password"');
     expect(out).toContain('Sign in</button>');
     expect(out).toContain('Sign in as employee');
-    expect(out).toContain('Use email or employee ID');
+    expect(out).not.toContain('Use email or employee ID');
   });
 
   it('puts the form in a card and does not list demo accounts', async () => {

@@ -1,11 +1,10 @@
 'use client';
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, Loader2, LogIn, UsersRound } from 'lucide-react';
-import { signIn, signInCustomer, signInWithCredentials } from '../actions';
+import { Loader2, LogIn, UserRound, UsersRound } from 'lucide-react';
+import { signIn, signInCustomer } from '../actions';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ProblemAlert } from '@/components/legacy';
 import { DEMO_STAFF } from '@/lib/config';
@@ -17,7 +16,7 @@ function isRedirect(err: unknown): boolean {
   return typeof digest === 'string' && digest.startsWith('NEXT_REDIRECT');
 }
 
-type Mode = 'credentials' | 'employee' | 'customer';
+type Mode = 'employee' | 'customer';
 export interface CustomerOption {
   id: string;
   fullName: string;
@@ -26,24 +25,34 @@ export interface CustomerOption {
 const initialsOf = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
 
-/** One sign-in page for everyone. The select is the same component; only its options change with the audience. */
+/** One row layout for the option, the chosen value and the empty state, so they all look alike. */
+function Row({ title, sub, children }: { title: string; sub: string; children: React.ReactNode }) {
+  return (
+    <span className="flex flex-row items-center gap-3">
+      <Avatar className="size-8">{children}</Avatar>
+      <span className="flex min-w-0 flex-col text-left">
+        <span className="truncate text-sm font-semibold text-foreground">{title}</span>
+        <span className="truncate text-xs text-muted-foreground">{sub}</span>
+      </span>
+    </span>
+  );
+}
+
+/** One sign-in page for everyone, opening on the customer select. Only the options change with the audience. */
 export function LoginForm({ customers = [] }: { customers?: CustomerOption[] }) {
   const [mode, setMode] = useState<Mode>('customer');
-  const demoMode = mode !== 'credentials';
-  const [identifier, setIdentifier] = useState('');
-  const [password, setPassword] = useState('');
-  const [staffId, setStaffId] = useState('');
+  const [accountId, setAccountId] = useState('');
   // Stays true through a successful sign-in (the server action redirects away); cleared on a problem or throw.
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<ProblemDetails | null>(null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (demoMode && !staffId) return;
+    if (!accountId) return;
     setProblem(null);
     setPending(true);
     try {
-      const p = await (mode === 'customer' ? signInCustomer(staffId) : demoMode ? signIn(staffId) : signInWithCredentials(identifier, password));
+      const p = await (mode === 'customer' ? signInCustomer(accountId) : signIn(accountId));
       if (p) {
         setProblem(p);
         setPending(false);
@@ -63,7 +72,7 @@ export function LoginForm({ customers = [] }: { customers?: CustomerOption[] }) 
 
   function choose(next: Mode) {
     setMode(next);
-    setStaffId('');
+    setAccountId('');
     setProblem(null);
   }
 
@@ -75,74 +84,44 @@ export function LoginForm({ customers = [] }: { customers?: CustomerOption[] }) 
           return { id: s.id, name: s.name, sub: v.roleLabel, initials: v.initials };
         });
 
+  const emptyTitle = mode === 'customer' ? 'Choose a customer' : 'Choose an employee';
+  const emptySub = 'Who you want to be today';
+  const other: Mode = mode === 'customer' ? 'employee' : 'customer';
+
   return (
     <Card>
       <CardContent>
         <form onSubmit={submit} className="space-y-4" aria-busy={pending}>
           {problem && <ProblemAlert {...problem} />}
-          {demoMode ? (
-            <div className="space-y-1.5">
-              <Select value={staffId} onValueChange={setStaffId} disabled={pending}>
-                <SelectTrigger
-                  id="demo-account"
-                  aria-label={mode === 'customer' ? 'Customer account' : 'Demo account'}
-                  className="w-full data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none"
-                >
-                  <SelectValue placeholder={mode === 'customer' ? 'Choose which customer you want to be' : 'Choose who you want to be today'} />
-                </SelectTrigger>
-                <SelectContent>
-                  {options.map((o) => (
-                    <SelectItem key={o.id} value={o.id}>
-                      <span className="flex flex-row items-center gap-3">
-                        <Avatar className="size-8">
-                          <AvatarFallback className="bg-primary text-xs font-extrabold text-primary-foreground">{o.initials}</AvatarFallback>
-                        </Avatar>
-                        <span className="flex min-w-0 flex-col text-left">
-                          <span className="truncate text-sm font-semibold text-foreground">{o.name}</span>
-                          <span className="truncate text-xs text-muted-foreground">{o.sub}</span>
-                        </span>
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          ) : (
-            <>
-              <div className="space-y-1.5">
-                <label htmlFor="identifier" className="text-sm font-medium">
-                  Email or employee ID
-                </label>
-                <Input
-                  id="identifier"
-                  name="identifier"
-                  autoComplete="username"
-                  autoFocus
-                  required
-                  placeholder="name@whitebank.example or WB-1001"
-                  value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
-                  disabled={pending}
+          <div className="space-y-1.5">
+            <Select value={accountId} onValueChange={setAccountId} disabled={pending}>
+              <SelectTrigger
+                id="demo-account"
+                aria-label={mode === 'customer' ? 'Customer account' : 'Demo account'}
+                className="w-full data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none"
+              >
+                <SelectValue
+                  placeholder={
+                    <Row title={emptyTitle} sub={emptySub}>
+                      <AvatarFallback className="bg-muted text-muted-foreground">
+                        <UserRound className="size-4" strokeWidth={1.8} aria-hidden="true" />
+                      </AvatarFallback>
+                    </Row>
+                  }
                 />
-              </div>
-              <div className="space-y-1.5">
-                <label htmlFor="password" className="text-sm font-medium">
-                  Password
-                </label>
-                <Input
-                  id="password"
-                  name="password"
-                  type="password"
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={pending}
-                />
-              </div>
-            </>
-          )}
-          <Button type="submit" className="w-full" disabled={pending || (demoMode && !staffId)}>
+              </SelectTrigger>
+              <SelectContent>
+                {options.map((o) => (
+                  <SelectItem key={o.id} value={o.id}>
+                    <Row title={o.name} sub={o.sub}>
+                      <AvatarFallback className="bg-primary text-xs font-extrabold text-primary-foreground">{o.initials}</AvatarFallback>
+                    </Row>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <Button type="submit" className="w-full" disabled={pending || !accountId}>
             {pending ? (
               <Loader2 className="animate-spin" strokeWidth={1.8} aria-hidden="true" />
             ) : (
@@ -150,24 +129,10 @@ export function LoginForm({ customers = [] }: { customers?: CustomerOption[] }) 
             )}
             {pending ? 'Signing you in…' : 'Sign in'}
           </Button>
-          {mode !== 'customer' && (
-            <Button type="button" variant="outline" className="w-full" disabled={pending} onClick={() => choose('customer')}>
-              <UsersRound strokeWidth={1.8} aria-hidden="true" />
-              Sign in as customer
-            </Button>
-          )}
-          {mode !== 'employee' && (
-            <Button type="button" variant="outline" className="w-full" disabled={pending} onClick={() => choose('employee')}>
-              <UsersRound strokeWidth={1.8} aria-hidden="true" />
-              Sign in as employee
-            </Button>
-          )}
-          {demoMode && (
-            <Button type="button" variant="outline" className="w-full" disabled={pending} onClick={() => choose('credentials')}>
-              <ArrowLeft strokeWidth={1.8} aria-hidden="true" />
-              Use email or employee ID
-            </Button>
-          )}
+          <Button type="button" variant="outline" className="w-full" disabled={pending} onClick={() => choose(other)}>
+            <UsersRound strokeWidth={1.8} aria-hidden="true" />
+            {other === 'employee' ? 'Sign in as employee' : 'Sign in as customer'}
+          </Button>
         </form>
       </CardContent>
     </Card>
