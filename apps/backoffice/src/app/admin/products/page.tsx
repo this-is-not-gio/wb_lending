@@ -31,8 +31,8 @@ export default async function ProductsPage() {
             <p className="mt-1 text-sm text-muted-foreground">Create a product to start a draft.</p>
           </div>
         ) : (
-          <CaseCard title="Loan products" flush>
-            <Table>
+          <CaseCard title="Loan products" flush className="gap-0 pb-0">
+            <Table className="[&_td:first-child]:pl-6 [&_td:last-child]:pr-6 [&_th:first-child]:pl-6 [&_th:last-child]:pr-6">
               <TableHeader>
                 <TableRow><TableHead>Product</TableHead><TableHead className="text-right">Amounts</TableHead><TableHead>Tenor</TableHead><TableHead className="text-right">Auto-approval limit</TableHead><TableHead>Published</TableHead><TableHead>Open draft</TableHead></TableRow>
               </TableHeader>

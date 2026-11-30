@@ -169,8 +169,8 @@ export function ProductEditor({ detail, me, ruleSets }: { detail: ConfigProductD
           </TabsContent>
         ))}
         <TabsContent value="versions">
-          <CaseCard title="Version history" flush>
-              <Table>
+          <CaseCard title="Version history" flush className="gap-0 pb-0">
+              <Table className="[&_td:first-child]:pl-6 [&_td:last-child]:pr-6 [&_th:first-child]:pl-6 [&_th:last-child]:pr-6">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Version</TableHead>

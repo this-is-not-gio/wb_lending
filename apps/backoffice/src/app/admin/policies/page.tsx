@@ -29,8 +29,8 @@ export default async function PoliciesPage() {
             <p className="font-semibold">No rule sets yet</p>
           </div>
         ) : (
-          <CaseCard title="Credit-policy rule sets" flush>
-            <Table>
+          <CaseCard title="Credit-policy rule sets" flush className="gap-0 pb-0">
+            <Table className="[&_td:first-child]:pl-6 [&_td:last-child]:pr-6 [&_th:first-child]:pl-6 [&_th:last-child]:pr-6">
               <TableHeader>
                 <TableRow><TableHead>Rule set</TableHead><TableHead>Status</TableHead><TableHead>Author</TableHead><TableHead>Published</TableHead><TableHead>Used by products</TableHead></TableRow>
               </TableHeader>

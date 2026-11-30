@@ -170,8 +170,8 @@ export function RuleSetEditor({ rule, me }: { rule: RuleSetVersionView; me: Acto
         </Card>
       )}
 
-      <CaseCard title="Rules" flush>
-          <Table>
+      <CaseCard title="Rules" flush className="gap-0 pb-0">
+          <Table className="[&_td:first-child]:pl-6 [&_td:last-child]:pr-6 [&_th:first-child]:pl-6 [&_th:last-child]:pr-6">
             <TableHeader>
               <TableRow>
                 <TableHead>Rule</TableHead>
@@ -223,7 +223,7 @@ export function RuleSetEditor({ rule, me }: { rule: RuleSetVersionView; me: Acto
               </Select>
             </Field>
           </div>
-          <p className="mt-4 px-6 text-xs text-muted-foreground">The grey-zone score band and the AML screening referral are fixed. Knockout rules are always on and run first.</p>
+          <p className="mt-4 px-6 pb-5 text-xs text-muted-foreground">The grey-zone score band and the AML screening referral are fixed. Knockout rules are always on and run first.</p>
       </CaseCard>
     </div>
   );
