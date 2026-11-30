@@ -165,6 +165,18 @@ describe('Credit committee screen', () => {
     expect(html).not.toMatch(/>Approve<\/button>/);
   });
 
+  it('shows work-queue style tabs with counts, following the selected case', async () => {
+    state.agenda = { waiting: [row()], resolved: [row({ applicationId: 'app2', applicantName: 'Done Person', status: 'APPROVED' })] };
+    state.detail = detail();
+    const html = await render();
+    expect(html).toMatch(/aria-current="page"[^>]*>Waiting for committee<span[^>]*>1</);
+    expect(html).toContain('Nina Castillo');
+    expect(html).not.toContain('Done Person');
+    const resolved = await render({ case: 'app2' });
+    expect(resolved).toMatch(/aria-current="page"[^>]*>Recently resolved<span[^>]*>1</);
+    expect(resolved).toContain('Done Person');
+  });
+
   it('Nothing on the agenda', async () => {
     state.agenda = { waiting: [], resolved: [] };
     const html = await render();
