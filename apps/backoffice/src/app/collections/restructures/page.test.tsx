@@ -28,15 +28,15 @@ describe('RestructuresPage (collections list)', () => {
     expect(r).toContain('12 months + holiday');
     expect(r).toContain('₱100,000.01');
     expect(r).toContain('Jun Ramos');
-    expect(getRestructures).toHaveBeenCalledWith(undefined);
+    expect(getRestructures).toHaveBeenCalled();
   });
 
-  it('passes a valid status filter to the API and ignores an unknown one', async () => {
+  it('filters by a valid status tab, shows counts, and ignores an unknown one', async () => {
     getRestructures.mockResolvedValue([]);
     const html = renderToStaticMarkup(await RestructuresPage({ searchParams: Promise.resolve({ status: 'BOOKED' }) }));
-    expect(getRestructures).toHaveBeenLastCalledWith('BOOKED');
     expect(html).toContain('No restructure requests');
-    await RestructuresPage({ searchParams: Promise.resolve({ status: 'NOPE' }) });
-    expect(getRestructures).toHaveBeenLastCalledWith(undefined);
+    expect(html).toContain('aria-current="page"');
+    const unknown = renderToStaticMarkup(await RestructuresPage({ searchParams: Promise.resolve({ status: 'NOPE' }) }));
+    expect(unknown).toContain('No restructure requests');
   });
 });

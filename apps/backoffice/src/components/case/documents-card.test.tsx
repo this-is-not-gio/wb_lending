@@ -15,6 +15,53 @@ const request = (status: InformationRequestSummary['status']): InformationReques
 
 afterEach(cleanup);
 
+describe('DocumentsCard states and file buttons', () => {
+  it('shows a check for a document on file, a cross when missing and a circle when requested', () => {
+    const asked: InformationRequestSummary = { ...request('OPEN'), items: [{ label: 'Payslip' }] };
+    render(<DocumentsCard documents={[doc('VALID_ID', 'Valid ID')]} suggested={[...suggested, { type: 'COE', label: 'Certificate of employment' }]} requests={[asked]} />);
+    expect(within(screen.getByTestId('case-document')).getByRole('img', { name: 'On file' }).getAttribute('data-icon')).toBe('received');
+    const rows = screen.getAllByTestId('missing-document');
+    expect(within(rows[0]).getByRole('img', { name: 'Requested' }).getAttribute('data-icon')).toBe('requested');
+    expect(within(rows[1]).getByRole('img', { name: 'Missing' }).getAttribute('data-icon')).toBe('missing');
+  });
+
+  it('an uploaded document has View (new tab) and Download buttons for its file', () => {
+    render(<DocumentsCard documents={[doc('VALID_ID', 'Valid ID')]} />);
+    const view = screen.getByRole('link', { name: 'View Valid ID' });
+    expect(view.getAttribute('href')).toBe('/api/documents/d-VALID_ID');
+    expect(view.getAttribute('target')).toBe('_blank');
+    const dl = screen.getByRole('link', { name: 'Download Valid ID' });
+    expect(dl.getAttribute('download')).toBe('VALID_ID.pdf');
+  });
+});
+
+describe('DocumentsCard requested documents', () => {
+  it('a received requested document offers View and Download for its uploaded file', () => {
+    const complied: InformationRequestSummary = { ...request('COMPLIED'), items: [{ label: 'Proof of income' }] };
+    render(<DocumentsCard documents={[doc('OTHER', 'Proof of income')]} requests={[complied]} />);
+    const row = screen.getByTestId('requested-item');
+    expect(within(row).getByRole('link', { name: 'View Proof of income' })).toBeTruthy();
+    expect(within(row).getByRole('link', { name: 'Download Proof of income' })).toBeTruthy();
+  });
+  it('a still-pending request has no file buttons', () => {
+    render(<DocumentsCard documents={[]} requests={[request('OPEN')]} />);
+    expect(within(screen.getByTestId('requested-item')).queryByRole('link')).toBeNull();
+  });
+});
+
+describe('DocumentsCard other documents', () => {
+  it('groups files outside the suggested types under Other documents, several allowed', () => {
+    render(<DocumentsCard documents={[doc('VALID_ID', 'Valid ID'), doc('OTHER', 'Bank statement'), { ...doc('OTHER', 'Utility bill'), id: 'd-2' }]} suggested={suggested} />);
+    expect(screen.getByText('Other documents (2)')).toBeTruthy();
+    expect(screen.getAllByTestId('case-document')).toHaveLength(3);
+    expect(screen.getByRole('link', { name: 'View Utility bill' })).toBeTruthy();
+  });
+  it('shows no Other documents heading when every file matches a suggested type', () => {
+    render(<DocumentsCard documents={[doc('VALID_ID', 'Valid ID')]} suggested={suggested} />);
+    expect(screen.queryByText(/Other documents/)).toBeNull();
+  });
+});
+
 describe('DocumentsCard', () => {
   it('lists the suggested documents that are not on file as missing', () => {
     render(<DocumentsCard documents={[doc('VALID_ID', 'Valid ID')]} suggested={suggested} />);

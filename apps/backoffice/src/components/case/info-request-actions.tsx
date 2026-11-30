@@ -88,7 +88,7 @@ export function CaseFooterActions({
       </p>
       <div className="flex items-center gap-2">
         <Button type="button" variant="outline" size="sm" onClick={() => setOpen('reassign')}>Reassign</Button>
-        <Button type="button" variant="outline" size="sm" className="text-danger" onClick={() => setOpen('withdraw')}>Withdraw</Button>
+        <Button type="button" variant="destructive" size="sm" onClick={() => setOpen('withdraw')}>Withdraw</Button>
       </div>
       <Dialog open={open === 'reassign'} onOpenChange={close}>
         <DialogContent>
@@ -185,7 +185,7 @@ function WithdrawForm({ applicationId, onDone }: { applicationId: string; onDone
       </DialogBody>
       <DialogFooter>
         <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
-        <Button type="button" disabled={pending} onClick={submit}>{pending ? 'Withdrawing…' : 'Withdraw application'}</Button>
+        <Button type="button" variant="destructive" disabled={pending} onClick={submit}>{pending ? 'Withdrawing…' : 'Withdraw application'}</Button>
       </DialogFooter>
     </>
   );

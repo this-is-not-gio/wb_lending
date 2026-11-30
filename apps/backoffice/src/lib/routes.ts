@@ -10,13 +10,19 @@ export interface RouteEntry {
 
 /** Single route registry: adding a screen means adding one entry. */
 export const ROUTES: RouteEntry[] = [
-  { pattern: '/cases', group: 'Applications', label: 'All applications' },
-  { pattern: '/cases/new', group: 'Applications', label: 'New application' },
+  { pattern: '/cases', group: 'Loan Application', label: 'All applications' },
+  { pattern: '/cases/new', group: 'Loan Application', label: 'New application' },
+  { pattern: '/intake', group: 'Loan Application', label: 'Email and file intake' },
   { pattern: '/booking', group: 'Closing and booking', label: 'Booking' },
   { pattern: '/booking/exceptions', group: 'Closing and booking', label: 'Booking exceptions' },
   { pattern: '/disbursements', group: 'Closing and booking', label: 'Disbursements' },
-  { pattern: '/committee', group: 'Approvals', label: 'Credit committee' },
+  { pattern: '/committee', group: 'Loan Application', label: 'Credit committee' },
   { pattern: '/compliance/aml-escalations', group: 'Compliance', label: 'AML escalations' },
+  { pattern: '/collections', group: 'Collections', label: 'Collector queue' },
+  { pattern: '/collections/restructures', group: 'Collections', label: 'Restructuring' },
+  { pattern: '/collections/write-offs', group: 'Collections', label: 'Write-offs' },
+  { pattern: '/restructuring', group: 'Collections', label: 'Restructuring' },
+  { pattern: '/write-offs', group: 'Collections', label: 'Write-offs' },
   { pattern: '/admin/integrations', group: 'Configuration', label: 'Integrations' },
   { pattern: '/admin/products', group: 'Configuration', label: 'Products' },
   { pattern: '/admin/products/new', group: 'Configuration', label: 'New product' },
@@ -25,9 +31,16 @@ export const ROUTES: RouteEntry[] = [
   { pattern: '/admin/policies/[version]', group: 'Configuration', label: 'Rule set', parent: { label: 'Policies', href: '/admin/policies' }, detail: true },
   {
     pattern: '/cases/[id]',
-    group: 'Applications',
+    group: 'Loan Application',
     label: 'Application',
     parent: { label: 'All applications', href: '/cases' },
+    detail: true,
+  },
+  {
+    pattern: '/collections/[loanId]',
+    group: 'Collections',
+    label: 'Loan',
+    parent: { label: 'Collector queue', href: '/collections' },
     detail: true,
   },
 ];

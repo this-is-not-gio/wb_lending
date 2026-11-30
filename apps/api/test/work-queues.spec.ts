@@ -159,7 +159,7 @@ describe('work-queues: backdated demo seed', () => {
       'Ramon Cruz': 'WAY_PAST',
       'Liza Fernandez': 'DUE_SOON',
       // An open offer waits on the borrower: no staff owner and no SLA clock.
-      'Maria Santos': null,
+      'Maria Santos': 'ON_TRACK', // APPROVED has a 24h send-offer SLA
       'Carlos Mendoza': null,
       // Waiting on the borrower for over a day, and withdrawn: neither has an SLA clock.
       'Teresa Lim': null,

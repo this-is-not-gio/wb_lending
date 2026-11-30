@@ -40,13 +40,14 @@ describe('bookingChecklist', () => {
     expect(r.readyToPrepare).toBe(false);
   });
 
-  it('names the missing document labels', () => {
+  it('a missing document is shown for information but does not block booking', () => {
     const r = bookingChecklist(base({ documents: [{ type: 'GOVERNMENT_ID' }] }));
-    expect(item(r, 'REQUIRED_DOCUMENTS').passed).toBe(false);
-    expect(item(r, 'REQUIRED_DOCUMENTS').detail).toBe('Missing: Payslip (latest month)');
-    expect(r.readyToPrepare).toBe(false);
+    expect(item(r, 'REQUIRED_DOCUMENTS').passed).toBe(true);
+    expect(item(r, 'REQUIRED_DOCUMENTS').detail).toBe('Reviewed at approval. Not on file: Payslip (latest month)');
+    expect(r.readyToPrepare).toBe(true);
     const none = bookingChecklist(base({ documents: [] }));
-    expect(item(none, 'REQUIRED_DOCUMENTS').detail).toBe('Missing: Government ID, Payslip (latest month)');
+    expect(item(none, 'REQUIRED_DOCUMENTS').detail).toBe('Reviewed at approval. Not on file: Government ID, Payslip (latest month)');
+    expect(none.readyToPrepare).toBe(true);
   });
 
   it('passes the documents item when the product requires none', () => {

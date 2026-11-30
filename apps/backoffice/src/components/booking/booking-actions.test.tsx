@@ -91,11 +91,18 @@ describe('BookingActions', () => {
     expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull();
   });
 
-  it('supervisor on a waiting booking can confirm or reject', () => {
+  it('supervisor on a waiting booking can confirm; there is no reject, and the idempotency key is shown', async () => {
     const booking = { status: 'PENDING', lastError: null } as never;
     render(<BookingActions {...props('LOAN_OPS_SUPERVISOR', 'PENDING_CHECKER')} bookingRequest={booking} />);
     expect(screen.getByRole('button', { name: 'Confirm and disburse' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Reject' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull();
+    expect((await screen.findByTestId('idempotency-key')).textContent).toMatch(/Idempotency key: [0-9a-f-]{36}/);
+  });
+
+  it('hideCheck leaves the supervisor check to the Booking screen', () => {
+    const booking = { status: 'PENDING', lastError: null } as never;
+    render(<BookingActions {...props('LOAN_OPS_SUPERVISOR', 'PENDING_CHECKER')} bookingRequest={booking} hideCheck />);
+    expect(screen.queryByRole('button', { name: 'Confirm and disburse' })).toBeNull();
   });
 
   it('shows nothing for a role or status without a booking action', () => {

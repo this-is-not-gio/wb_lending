@@ -129,8 +129,10 @@ describe('Work queues page', () => {
     role = 'APPROVER';
     const html = await render();
     expect(html).toContain('Rina Pending');
+    // An approved case waits for the approver to send the offer.
+    expect(html).toContain('Maria Santos');
     expect(html).not.toContain('Joel Reyes');
-    expect(tabCount(html, 'My queue')).toBe('1');
+    expect(tabCount(html, 'My queue')).toBe('2');
   });
 
   it('keeps the column header order', async () => {

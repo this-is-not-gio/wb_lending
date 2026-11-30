@@ -16,6 +16,7 @@ import { CheckCircle2, Undo2 } from 'lucide-react';
 import { canAct, nextActorText } from '@/lib/next-action';
 import { refusalMessage } from '@/lib/review';
 import { formatCentavos } from '@/lib/money';
+import { BookingPreparedCallout, OfferAcknowledgedCallout, OfferHeldBanner, SendOfferAction } from '@/components/case/offer-step';
 import { ApprovedCallout } from '@/components/case/approved-callout';
 import type { ApprovedTerms, BookingChecklist, BookingRequest, OfficerOption, OpenInformationRequest, ProblemDetails, ReviewAction, Role } from '@/lib/types';
 
@@ -47,6 +48,16 @@ interface Props {
   committee?: { approvals: number; quorum: number } | null;
   /** Why approval is on hold (AML screening); cosmetic, the API refuses the approval anyway. */
   approveBlocked?: string | null;
+  /** When the offer was sent (the OFFER_SENT history row). */
+  offerSentAt?: string | null;
+  /** When the borrower accepted, and when they signed (the OFFER_ACCEPTED and SIGNED history rows). */
+  offerAcceptedAt?: string | null;
+  signedAt?: string | null;
+  /** Borrower's name, for the acknowledgement line. */
+  borrowerName?: string | null;
+  /** Who prepared the booking and when (the PENDING_CHECKER history row). */
+  bookingPreparedBy?: string | null;
+  bookingPreparedAt?: string | null;
 }
 
 /**
@@ -56,7 +67,8 @@ interface Props {
 export function NextActionCard({
   applicationId, role, status, grade, score = null, requested, bookingRequest, bookingChecklist = null, creditMemo = '',
   openInformationRequest = null, assignedOfficer = null, officers = [], documentOptions = [], latestReview = null, approvedTerms = null, committee = null,
-  approveBlocked = null,
+  approveBlocked = null, offerSentAt = null, offerAcceptedAt = null, signedAt = null, borrowerName = null,
+  bookingPreparedBy = null, bookingPreparedAt = null,
 }: Props) {
   // Every role sees the last review step: the recommendation waiting for approval, or the approver's return of the case.
   const showReview =
@@ -79,7 +91,14 @@ export function NextActionCard({
       <div className="space-y-4">
         {showReview && <ReviewCallout review={latestReview} role={role} />}
         {status === 'APPROVED' && <ApprovedCallout approval={latestReview} terms={approvedTerms} role={role} />}
-        {!hasAction && !showReview && status !== 'APPROVED' && (
+        {status === 'APPROVED' && role === 'APPROVER' && <SendOfferAction applicationId={applicationId} />}
+        {status === 'APPROVED' && role !== 'APPROVER' && <p className="text-sm text-muted-foreground">An approver acts next: send the offer to the borrower.</p>}
+        {(status === 'OFFER_SENT' || status === 'OFFER_ACCEPTED') && <OfferHeldBanner applicationId={applicationId} status={status} sentAt={offerSentAt} acceptedAt={offerAcceptedAt} />}
+        {status === 'SIGNED' && <OfferAcknowledgedCallout borrowerName={borrowerName} acceptedAt={offerAcceptedAt} signedAt={signedAt} />}
+        {status === 'PENDING_CHECKER' && (
+          <BookingPreparedCallout applicationId={applicationId} preparedBy={bookingPreparedBy} preparedAt={bookingPreparedAt} showLink={role === 'LOAN_OPS' || role === 'LOAN_OPS_SUPERVISOR'} />
+        )}
+        {!hasAction && !showReview && status !== 'APPROVED' && status !== 'OFFER_SENT' && status !== 'OFFER_ACCEPTED' && (
           <p className="text-sm text-muted-foreground">
             No action for your role at this stage. {nextActorText(status)}
           </p>
@@ -88,7 +107,7 @@ export function NextActionCard({
         {showOfficerForm && <OfficerActions applicationId={applicationId} grade={grade} score={score} requested={requested} creditMemo={creditMemo} documentOptions={documentOptions} />}
         {showCommittee && <CommitteeSummary applicationId={applicationId} committee={committee} canOpen={role === 'APPROVER'} />}
         {showApproverButtons && <ApproverButtons applicationId={applicationId} requested={requested} grade={grade} score={score} review={latestReview} approveBlocked={approveBlocked} />}
-        <BookingActions applicationId={applicationId} role={role} status={status} bookingRequest={bookingRequest} checklist={bookingChecklist} approvedTerms={approvedTerms} />
+        <BookingActions applicationId={applicationId} role={role} status={status} bookingRequest={bookingRequest} checklist={bookingChecklist} approvedTerms={approvedTerms} hideCheck />
       </div>
     </CaseCard>
   );
@@ -180,7 +199,7 @@ function ApproverButtons({ applicationId, requested, grade, score, review, appro
               ))}
             </dl>
             <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-muted-foreground">
-              <li>The application moves to Approved and goes to Loan Operations for booking.</li>
+              <li>The application moves to Approved. An approver then sends the offer to the borrower.</li>
               <li>Your name and this decision are recorded in the activity history.</li>
               <li>If anything looks off, cancel and use Return to officer instead.</li>
             </ul>

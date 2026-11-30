@@ -152,9 +152,9 @@ describe('borrower-portal', () => {
   });
 
   describe('Borrower creates an application', () => {
-    it('Maria applies: Offer ready, first history row by Maria as BORROWER', async () => {
+    it('Maria applies: approved, preparing the offer, first history row by Maria as BORROWER', async () => {
       const res = await apply(maria);
-      expect(res.body.borrowerStatus.label).toBe('Offer ready');
+      expect(res.body.borrowerStatus.label).toBe('Approved, preparing your offer');
       const sv = await staffView(res.body.id);
       expect(sv.application.status).toBe('APPROVED');
       expect(sv.application.createdById).toBe(SEED.applicant.maria);
@@ -214,7 +214,7 @@ describe('borrower-portal', () => {
       const list = (await ctx.http().get('/portal/applications').set(auth(maria)).expect(200)).body;
       expect(list.map((x: { id: string }) => x.id)).toEqual([b.id, a.id]);
       expect(Object.keys(list[0]).sort()).toEqual(['amount', 'borrowerStatus', 'id', 'product', 'reference', 'submittedAt', 'tenorMonths']);
-      expect(list[1]).toMatchObject({ amount: 15000000, tenorMonths: 24, borrowerStatus: { label: 'Offer ready' } });
+      expect(list[1]).toMatchObject({ amount: 15000000, tenorMonths: 24, borrowerStatus: { label: 'Approved, preparing your offer' } });
     });
 
     it("Someone else's application: 404", async () => {
@@ -231,7 +231,7 @@ describe('borrower-portal', () => {
       const { toBorrowerStatus } = await import('@wb-lending/base');
       const expected: Record<string, string> = {
         SUBMITTED: 'Submitted', REFERRED: 'In review', PENDING_APPROVAL: 'In review', PENDING_COMMITTEE: 'In review', INFO_REQUESTED: 'Action needed',
-        APPROVED: 'Offer ready', OFFER_ACCEPTED: 'Sign your agreement', SIGNED: 'Signed, preparing your loan', PENDING_CHECKER: 'Signed, preparing your loan',
+        APPROVED: 'Approved, preparing your offer', OFFER_SENT: 'Offer ready', OFFER_ACCEPTED: 'Sign your agreement', SIGNED: 'Signed, preparing your loan', PENDING_CHECKER: 'Signed, preparing your loan',
         DISBURSED: 'Disbursed', DECLINED: 'Not approved', OFFER_DECLINED: 'Offer declined', WITHDRAWN: 'Withdrawn',
       };
       for (const [status, label] of Object.entries(expected)) expect(toBorrowerStatus(status).label).toBe(label);
@@ -247,11 +247,11 @@ describe('borrower-portal', () => {
       const res = (await getPortal(joel, j.id).expect(200)).body;
       expect(res.borrowerStatus).toEqual({ label: 'In review', nextAction: 'We are reviewing your application. No action is needed from you.' });
 
-      // Committee approves with one condition: Joel sees only "Offer ready"; no vote, voter, condition or minutes.
+      // Committee approves with one condition: Joel sees only "Approved, preparing your offer"; no vote, voter, condition or minutes.
       await ctx.http().post(`/applications/${j.id}/committee/votes`).set(auth(jose)).send({ vote: 'APPROVE_WITH_CONDITIONS', conditions: 'Re-pull bureau report before release' }).expect(200);
       await ctx.http().post(`/applications/${j.id}/committee/votes`).set(auth(mariaVillareal)).send({ vote: 'APPROVE' }).expect(200);
       const approved = (await getPortal(joel, j.id).expect(200)).body;
-      expect(approved.borrowerStatus.label).toBe('Offer ready');
+      expect(approved.borrowerStatus.label).toBe('Approved, preparing your offer');
       const text = JSON.stringify(approved);
       expect(text).not.toContain('Re-pull bureau');
       expect(text).not.toContain('Jose Santos');
@@ -269,7 +269,10 @@ describe('borrower-portal', () => {
     });
 
     it('The detail response has none of the forbidden keys for an auto-approved case', async () => {
-      const m = (await apply(maria)).body;
+      const applied = (await apply(maria)).body;
+      // send-offer: the offer is visible once an approver sends it.
+      await ctx.http().post(`/applications/${applied.id}/offer/send`).set(auth(rina)).send({}).expect(200);
+      const m = (await ctx.http().get(`/portal/applications/${applied.id}`).set(auth(maria)).expect(200)).body;
       const keys = allKeys(m);
       for (const k of FORBIDDEN_KEYS) expect(keys.has(k)).toBe(false);
       expect(m.offer).toMatchObject({ principalCentavos: 15000000, tenorMonths: 24, monthlyRateBps: 120 });

@@ -186,6 +186,11 @@ export async function takeApproverAction(
   return reviewCall(`/applications/${encodeURIComponent(id)}/approval`, body);
 }
 
+/** An approver sends the approved offer to the borrower (APPROVED to OFFER_SENT). */
+export async function sendOffer(id: string): Promise<ReviewResult> {
+  return reviewCall(`/applications/${encodeURIComponent(id)}/offer/send`, {});
+}
+
 /** Booking calls carry an Idempotency-Key; the API replays the original response for a repeated key. */
 async function bookingCall(path: string, key: string, body?: object): Promise<ReviewResult> {
   try {

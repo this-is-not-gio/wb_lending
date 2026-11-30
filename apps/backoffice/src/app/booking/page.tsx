@@ -1,9 +1,11 @@
-import { BookOpenCheck } from 'lucide-react';
+import Link from 'next/link';
+import { BookOpenCheck, Info } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { getApplication, getBookingWorkspace, getMe } from '@/lib/api';
 import { bookingSubtitle, selectCase } from '@/lib/booking-workspace';
 import { BookingActions } from '@/components/booking/booking-actions';
+import { hasBookingAction } from '@/lib/booking';
 import { BookingTable } from '@/components/booking/booking-table';
-import { CaseSummaryCard } from '@/components/booking/case-summary-card';
 import { ChecklistCard } from '@/components/booking/checklist-card';
 import { WorkspaceForbidden } from '@/components/booking/workspace-forbidden';
 import { CaseCard } from '@/components/case/case-card';
@@ -18,7 +20,12 @@ export default async function BookingPage({ searchParams }: { searchParams: Prom
 
   const selected = selectCase(ws, me.role, Array.isArray(caseParam) ? caseParam[0] : caseParam);
   const detail = selected ? await getApplication(selected.row.applicationId) : null;
-  const now = Date.now();
+
+  const openCase = detail ? (
+    <Button asChild variant="outline">
+      <Link href={`/cases/${detail.application.id}`}>Open case</Link>
+    </Button>
+  ) : null;
 
   return (
     <div className="space-y-6">
@@ -38,7 +45,6 @@ export default async function BookingPage({ searchParams }: { searchParams: Prom
             rows={ws.readyToBook}
             emptyText="Nothing ready to book"
             selectedId={selected?.row.applicationId ?? null}
-            now={now}
           />
           <BookingTable
             title="Waiting for checker"
@@ -46,29 +52,41 @@ export default async function BookingPage({ searchParams }: { searchParams: Prom
             emptyText="Nothing waiting for a check"
             selectedId={selected?.row.applicationId ?? null}
             showMaker
-            now={now}
           />
         </div>
 
         <div className="min-w-0 space-y-5">
           {detail ? (
             <>
-              <CaseSummaryCard detail={detail} />
-              <ChecklistCard checklist={detail.bookingChecklist} />
-              <CaseCard title="Booking actions">
-                {!canAct(me.role, detail.application.status) && (
-                  <p className="mb-4 text-sm text-muted-foreground">
-                    No action for your role at this stage. {nextActorText(detail.application.status)}
-                  </p>
-                )}
-                <BookingActions
-                  applicationId={detail.application.id}
-                  role={me.role}
-                  status={detail.application.status}
-                  bookingRequest={detail.bookingRequest}
-                  checklist={detail.bookingChecklist}
-                />
-              </CaseCard>
+              <ChecklistCard
+                checklist={detail.bookingChecklist}
+                applicantName={detail.application.applicant.fullName}
+                footer={
+                  <div className="space-y-3">
+                    {!canAct(me.role, detail.application.status) && (
+                      <p className="text-sm text-muted-foreground">
+                        No action for your role at this stage. {nextActorText(detail.application.status)}
+                      </p>
+                    )}
+                    {detail.application.status === 'SIGNED' && (
+                      <div role="note" data-testid="booking-callout" className="flex items-start gap-2 rounded-md border border-info/30 bg-info-bg px-3 py-2.5 text-sm text-info">
+                        <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                        <p>Booking creates the loan account in core with the approved terms. A second user must approve before it runs.</p>
+                      </div>
+                    )}
+                    <BookingActions
+                      applicationId={detail.application.id}
+                      role={me.role}
+                      status={detail.application.status}
+                      bookingRequest={detail.bookingRequest}
+                      checklist={detail.bookingChecklist}
+                      approvedTerms={detail.approvedTerms}
+                      leading={openCase}
+                    />
+                    {!hasBookingAction(me.role, detail.application.status, detail.bookingRequest) && <div className="flex justify-end">{openCase}</div>}
+                  </div>
+                }
+              />
             </>
           ) : (
             <CaseCard title="Case summary">

@@ -16,7 +16,11 @@ const MAP: Record<string, BorrowerStatus> = {
   [ApplicationStatus.PENDING_APPROVAL]: { label: 'In review', nextAction: IN_REVIEW },
   [ApplicationStatus.PENDING_COMMITTEE]: { label: 'In review', nextAction: IN_REVIEW },
   [ApplicationStatus.INFO_REQUESTED]: { label: 'Action needed', nextAction: 'Please send the information we asked for.' },
-  [ApplicationStatus.APPROVED]: { label: 'Offer ready', nextAction: 'Review your offer, then accept or decline it.' },
+  [ApplicationStatus.APPROVED]: {
+    label: 'Approved, preparing your offer',
+    nextAction: 'Your application is approved. We are preparing your offer. No action is needed from you.',
+  },
+  [ApplicationStatus.OFFER_SENT]: { label: 'Offer ready', nextAction: 'Review your offer, then accept or decline it.' },
   [ApplicationStatus.OFFER_ACCEPTED]: { label: 'Sign your agreement', nextAction: 'Review your loan agreement and sign it.' },
   [ApplicationStatus.SIGNED]: { label: 'Signed, preparing your loan', nextAction: PREPARING },
   [ApplicationStatus.PENDING_CHECKER]: { label: 'Signed, preparing your loan', nextAction: PREPARING },

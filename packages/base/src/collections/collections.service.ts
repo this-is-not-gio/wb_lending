@@ -65,6 +65,10 @@ export interface CollectionAccountView {
   bucket: Bucket | null;
   overdueCentavos: number;
   outstandingPrincipalCentavos: number;
+  /** Original loan principal. */
+  principalCentavos: number;
+  /** Masked mobile number. Synthetic: derived from the applicant id because no phone is stored. */
+  maskedPhone: string;
   nextAction: string | null;
   installments: { number: number; dueDate: string; totalCentavos: number; paidCentavos: number }[];
   history: CollectionContactView[];
@@ -74,6 +78,12 @@ export interface CollectionAccountView {
   restructure: LoanRestructure | null;
   /** The loan's latest write-off request, or null. */
   writeOff: WriteOffView | null;
+}
+
+/** Synthetic masked mobile number (PH format) from an id; the first four and last three digits show. */
+function maskedPhone(seed: string): string {
+  const d = seed.replace(/[^0-9a-f]/gi, '').split('').map((c) => parseInt(c, 16) % 10).join('').padEnd(9, '0');
+  return `09${d.slice(0, 2)} •••• ${d.slice(2, 5)}`;
 }
 
 /** Delinquency queue and summary (LND-CLX-001/004). DPD is computed on read from the schedule (design D1). */
@@ -176,8 +186,8 @@ export class CollectionsService {
     const days = dpd(schedule, businessDate);
     const b = bucket(days);
 
-    const borrower: { full_name: string }[] = await this.ds.createQueryBuilder()
-      .select('ap.full_name', 'full_name')
+    const borrower: { full_name: string; applicant_id: string }[] = await this.ds.createQueryBuilder()
+      .select('ap.full_name', 'full_name').addSelect('ap.id', 'applicant_id')
       .from(LoanAccount, 'l')
       .innerJoin(Application, 'a', 'a.id = l.application_id')
       .innerJoin(Applicant, 'ap', 'ap.id = a.applicant_id')
@@ -222,6 +232,8 @@ export class CollectionsService {
       bucket: b,
       overdueCentavos: overdueCentavos(schedule, businessDate),
       outstandingPrincipalCentavos: outstandingPrincipalCentavos(schedule),
+      principalCentavos: loan.principalCentavos,
+      maskedPhone: maskedPhone(borrower[0]?.applicant_id ?? id),
       nextAction: b ? nextAction(b) : null,
       installments: schedule.map((i) => ({ number: i.number, dueDate: i.dueDate, totalCentavos: i.totalCentavos, paidCentavos: i.paidCentavos })),
       history: history.map((h) => ({

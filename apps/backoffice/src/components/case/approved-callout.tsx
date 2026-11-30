@@ -4,7 +4,7 @@ import type { ApprovedTerms, ReviewAction, Role } from '@/lib/types';
 
 const FORMAT: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' };
 
-const NEXT_STEP = 'The borrower acts next: accept the offer, then sign the agreement. Booking can be prepared once it is signed.';
+const NEXT_STEP = 'Next, an approver sends the offer to the borrower. The borrower then accepts and signs; booking can be prepared once it is signed.';
 
 /**
  * Shown in the Next action card once the application is APPROVED, to every role. Read only.

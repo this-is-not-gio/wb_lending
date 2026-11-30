@@ -11,7 +11,12 @@ describe('product-and-policy-configuration migration', () => {
 
   it('backfills rule set v4, PL v6 and pins existing applications to it', async () => {
     // Go back to the schema before this change (it is the last migration), with a case created the old way.
-    const [last] = await ctx.ds.query('SELECT name FROM migrations ORDER BY id DESC LIMIT 1');
+    // Later migrations (send-offer) are rolled back first so this change is the last one applied.
+    let [last] = await ctx.ds.query('SELECT name FROM migrations ORDER BY id DESC LIMIT 1');
+    for (let i = 0; i < 5 && last.name !== 'ProductPolicyConfig1766200000000'; i++) {
+      await ctx.ds.undoLastMigration();
+      [last] = await ctx.ds.query('SELECT name FROM migrations ORDER BY id DESC LIMIT 1');
+    }
     expect(last.name).toBe('ProductPolicyConfig1766200000000');
     await ctx.ds.undoLastMigration();
     expect(await ctx.ds.query(`SELECT 1 FROM information_schema.columns WHERE table_name = 'application' AND column_name = 'product_version_id'`)).toHaveLength(0);

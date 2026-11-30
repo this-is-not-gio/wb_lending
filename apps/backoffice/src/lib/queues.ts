@@ -12,8 +12,10 @@ export const QUEUE_ROLE: Record<string, Role | 'BORROWER'> = {
   INFO_REQUESTED: 'LOAN_OFFICER',
   PENDING_APPROVAL: 'APPROVER',
   PENDING_COMMITTEE: 'APPROVER',
-  // The borrower acts next (accept, then sign): no staff queue owns the case until it is SIGNED.
-  APPROVED: 'BORROWER',
+  // Approved but not yet sent: an approver sends the offer.
+  APPROVED: 'APPROVER',
+  // Offer held with the borrower (accept, then sign): no staff queue owns the case until it is SIGNED.
+  OFFER_SENT: 'BORROWER',
   OFFER_ACCEPTED: 'BORROWER',
   SIGNED: 'LOAN_OPS',
   PENDING_CHECKER: 'LOAN_OPS_SUPERVISOR',

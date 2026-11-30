@@ -53,7 +53,7 @@ A borrower SHALL be able to apply for themself with product, amount in centavos,
 #### Scenario: Maria applies
 - **GIVEN** the bureau is `NORMAL` and Maria uploaded a Government ID and a payslip
 - **WHEN** she applies for PL, 15000000 centavos, 24 months, "Home renovation", with all three consents
-- **THEN** the response is 201 with status `APPROVED` shown to her as "Offer ready", and the case history's first row has actor Maria Santos, role `BORROWER`, to `SUBMITTED`
+- **THEN** the response is 201 with status `APPROVED` shown to her as "Approved, preparing your offer", and the case history's first row has actor Maria Santos, role `BORROWER`, to `SUBMITTED`
 
 #### Scenario: Consent missing
 - **WHEN** Maria applies without the credit-check consent
@@ -83,7 +83,12 @@ The portal SHALL show a borrower status with a one-line next action, never the i
 
 #### Scenario: Status mapping
 - **WHEN** the borrower opens an application in each internal status
-- **THEN** they see: `SUBMITTED` "Submitted"; `REFERRED`, `PENDING_APPROVAL`, `PENDING_COMMITTEE` "In review"; `INFO_REQUESTED` "Action needed"; `APPROVED` "Offer ready"; `OFFER_ACCEPTED` "Sign your agreement"; `SIGNED`, `PENDING_CHECKER` "Signed, preparing your loan"; `DISBURSED` "Disbursed"; `DECLINED` "Not approved"; `OFFER_DECLINED` "Offer declined"; `WITHDRAWN` "Withdrawn"
+- **THEN** they see: `SUBMITTED` "Submitted"; `REFERRED`, `PENDING_APPROVAL`, `PENDING_COMMITTEE` "In review"; `INFO_REQUESTED` "Action needed"; `APPROVED` "Approved, preparing your offer"; `OFFER_SENT` "Offer ready"; `OFFER_ACCEPTED` "Sign your agreement"; `SIGNED`, `PENDING_CHECKER` "Signed, preparing your loan"; `DISBURSED` "Disbursed"; `DECLINED` "Not approved"; `OFFER_DECLINED` "Offer declined"; `WITHDRAWN` "Withdrawn"
+
+#### Scenario: Approved, offer not sent
+- **GIVEN** Maria's case is `APPROVED` and the offer has not been sent
+- **WHEN** she opens it in the portal
+- **THEN** she sees "Approved, preparing your offer" with the next action "Your application is approved. We are preparing your offer. No action is needed from you." and no accept or decline button
 
 #### Scenario: Case at committee
 - **GIVEN** Joel's case is `PENDING_COMMITTEE`
@@ -101,7 +106,7 @@ Portal responses SHALL NOT contain scores, grades, rule or reason codes, decisio
 #### Scenario: Committee approved
 - **GIVEN** the committee approved Joel's case with one condition
 - **WHEN** Joel opens it
-- **THEN** he sees "Offer ready" and the response contains no vote, voter, condition or minutes
+- **THEN** he sees "Approved, preparing your offer" (or "Offer ready" once the offer is sent) and the response contains no vote, voter, condition or minutes
 
 #### Scenario: Declined
 - **GIVEN** Joel's case was declined with reason codes
@@ -130,7 +135,7 @@ The portal (`apps/web`) SHALL provide a sign-in page listing seeded applicants, 
 #### Scenario: Apply from the portal
 - **GIVEN** Maria is signed in to the portal
 - **WHEN** she fills the form with ₱150,000.00, 24 months, uploads her ID and payslip, ticks all consents and submits
-- **THEN** she lands on the application page showing "Offer ready"
+- **THEN** she lands on the application page showing "Approved, preparing your offer"
 
 #### Scenario: Respond from the portal
 - **GIVEN** Joel's case has an open request

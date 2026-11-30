@@ -65,3 +65,13 @@ describe('refusalMessage', () => {
     );
   });
 });
+
+describe('refusalMessage friendly wording', () => {
+  it('rewrites the missing-note validation error for a person', () => {
+    const msg = refusalMessage({ detail: 'The recommendation is incomplete. note is required when the reason is RR_OTHER' });
+    expect(msg).toBe('Please add a rationale. It is required when the reason is "Other".');
+  });
+  it('passes unknown details through unchanged', () => {
+    expect(refusalMessage({ detail: 'Something else went wrong.' })).toBe('Something else went wrong.');
+  });
+});

@@ -16,6 +16,7 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@/components/ui/sidebar';
@@ -56,7 +57,8 @@ function sections(items: NavItem[]): { label?: string; items: NavItem[] }[] {
   return out;
 }
 
-export function AppSidebar({ name, role, enabledModules }: { name: string; role: Role; enabledModules?: string[] }) {
+/** `badges` maps a nav href to a count of things waiting there; a zero or missing count shows nothing. */
+export function AppSidebar({ name, role, enabledModules, badges = {} }: { name: string; role: Role; enabledModules?: string[]; badges?: Record<string, number> }) {
   const pathname = usePathname();
   return (
     <Sidebar>
@@ -86,6 +88,11 @@ export function AppSidebar({ name, role, enabledModules }: { name: string; role:
                         <span>{item.label}</span>
                       </Link>
                     </SidebarMenuButton>
+                    {(badges[item.href] ?? 0) > 0 && (
+                      <SidebarMenuBadge aria-label={`${badges[item.href]} to resolve`} className="rounded-full bg-warning px-1.5 text-white">
+                        {badges[item.href]}
+                      </SidebarMenuBadge>
+                    )}
                   </SidebarMenuItem>
                 );
               })}

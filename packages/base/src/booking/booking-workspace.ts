@@ -1,4 +1,5 @@
 import type { DataSource } from 'typeorm';
+import { slaFor, type SlaState } from '../application/sla';
 
 /** Rows per list; counts always cover every row (booking-workspace design D4). */
 export const WORKSPACE_LIST_CAP = 50;
@@ -13,6 +14,9 @@ export interface WorkspaceRow {
   tenorMonths: number;
   grade: string | null;
   enteredStageAt: string;
+  /** SLA of the stage the case is in (Signed 24h, Pending checker 4h). Null when there is no stage entry to count from. */
+  slaMinutesLeft: number | null;
+  slaState: SlaState | null;
   booking: {
     preparedBy: { id: string; name: string };
     createdAt: string;
@@ -48,7 +52,12 @@ const STAGE = `LEFT JOIN (SELECT application_id, to_status, MAX(created_at) AS e
 
 const iso = (v: unknown) => (v ? new Date(v as string | Date).toISOString() : '');
 
-const readyRow = (r: Raw): WorkspaceRow => ({
+const sla = (status: string, enteredAt: unknown) => {
+  const r = enteredAt ? slaFor(status, new Date(enteredAt as string | Date), new Date()) : null;
+  return { slaMinutesLeft: r ? r.minutesLeft : null, slaState: r ? r.state : null };
+};
+
+const readyRow = (r: Raw, status = 'SIGNED'): WorkspaceRow => ({
   applicationId: r.id,
   reference: r.reference,
   applicantName: r.full_name,
@@ -57,11 +66,12 @@ const readyRow = (r: Raw): WorkspaceRow => ({
   tenorMonths: r.tenor,
   grade: r.grade ?? null,
   enteredStageAt: iso(r.entered_at),
+  ...sla(status, r.entered_at),
   booking: null,
 });
 
 const requestRow = (r: Raw): WorkspaceRow => ({
-  ...readyRow(r),
+  ...readyRow(r, 'PENDING_CHECKER'),
   booking: {
     preparedBy: { id: r.prepared_by, name: r.prepared_by_name ?? '' },
     createdAt: iso(r.request_created_at),
@@ -126,7 +136,7 @@ export async function loadBookingWorkspace(ds: DataSource, today: string): Promi
 
   return {
     counts: { readyToBook: c.ready, waitingForChecker: c.waiting, exceptions: c.exceptions, disbursedToday: c.disbursed_today },
-    readyToBook: (ready as Raw[]).map(readyRow),
+    readyToBook: (ready as Raw[]).map((r) => readyRow(r)),
     waitingForChecker: (waiting as Raw[]).map(requestRow),
     exceptions: (failed as Raw[]).map(requestRow),
     disbursed: (disbursed as Raw[]).map((r) => ({

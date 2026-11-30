@@ -21,6 +21,7 @@ const KNOWN: Record<string, StatusMeta> = {
   DISBURSED: { label: 'Disbursed', tone: 'dark' },
   INFO_REQUESTED: { label: 'Info requested', tone: 'info' },
   WITHDRAWN: { label: 'Withdrawn', tone: 'neutral' },
+  OFFER_SENT: { label: 'Offer sent', tone: 'info' },
   OFFER_ACCEPTED: { label: 'Offer accepted', tone: 'info' },
   OFFER_DECLINED: { label: 'Offer declined', tone: 'neutral' },
   SIGNED: { label: 'Signed', tone: 'success' },

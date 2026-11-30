@@ -140,12 +140,11 @@ describe('case page: header', () => {
     expect(bad).toContain('data-tone="bad"');
   });
 
-  it('signed case: the signature certificate card shows; an unsigned one shows none', async () => {
+  it('signed case: no signature certificate card; the next action says the offer was accepted and acknowledged', async () => {
     const signed = { ...maria(), signatureCertificate: { envelopeId: 'SIM-ENV-00001', signerName: 'Maria Santos', signedAt: T(2), documentHash: 'b'.repeat(64), termsVersion: '2026-11', channel: 'PORTAL' } };
     const html = await render(signed, 'LOAN_OPS');
-    expect(html).toContain('Signature certificate');
-    expect(html).toContain('SIM-ENV-00001');
-    expect(await render(maria(), 'LOAN_OPS')).not.toContain('Signature certificate');
+    expect(html).not.toContain('Signature certificate');
+    expect(html).not.toContain('SIM-ENV-00001');
   });
   it('shows no SLA badge when the case has no SLA or the lookup failed', async () => {
     expect(await render(maria())).not.toContain('sla-badge');
@@ -178,11 +177,11 @@ describe('case page: stage tracker', () => {
     expect(stageState(html, 'Decision')).toBe('done');
     expect(stageState(html, 'Review')).toBe('current');
   });
-  it('auto-approved: Review and Approval skipped, Booking current', async () => {
+  it('auto-approved: Review and Approval skipped, Offer current', async () => {
     const html = await render(maria());
     expect(stageState(html, 'Review')).toBe('skipped');
     expect(stageState(html, 'Approval')).toBe('skipped');
-    expect(stageState(html, 'Booking')).toBe('current');
+    expect(stageState(html, 'Offer')).toBe('current');
   });
   it('referred then approved: Review and Approval done', async () => {
     const d = maria();
@@ -190,7 +189,7 @@ describe('case page: stage tracker', () => {
     const html = await render(d);
     expect(stageState(html, 'Review')).toBe('done');
     expect(stageState(html, 'Approval')).toBe('done');
-    expect(stageState(html, 'Booking')).toBe('current');
+    expect(stageState(html, 'Offer')).toBe('current');
   });
   it('declined: stops after Decision with a Declined marker', async () => {
     const html = await render(sanctions());

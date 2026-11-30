@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import type { BookingWorkspace } from '@/lib/types';
 
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
+
 let ws: BookingWorkspace | null = null;
 vi.mock('@/lib/api', () => ({ getBookingWorkspace: async () => ws }));
 

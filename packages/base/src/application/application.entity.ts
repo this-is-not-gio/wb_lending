@@ -18,6 +18,8 @@ export enum ApplicationStatus {
   INFO_REQUESTED = 'INFO_REQUESTED',
   /** Terminal: the officer ended the application before approval. */
   WITHDRAWN = 'WITHDRAWN',
+  /** An approver sent the approved offer; the case is held here until the borrower accepts or declines (send-offer). */
+  OFFER_SENT = 'OFFER_SENT',
   /** The borrower accepted the approved offer and has yet to sign the agreement (borrower-portal). */
   OFFER_ACCEPTED = 'OFFER_ACCEPTED',
   /** Terminal: the borrower declined the approved offer. */

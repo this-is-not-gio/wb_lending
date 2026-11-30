@@ -7,7 +7,7 @@ Stage SLA targets and owner queues for open applications, and the backoffice Wor
 ## Requirements
 
 ### Requirement: Stage SLA policy
-Each open application status SHALL have an SLA target in hours and an owner queue: `SUBMITTED` 1h Loan officers, `REFERRED` 8h Loan officers, `PENDING_APPROVAL` 4h Approvers, `PENDING_COMMITTEE` 48h Credit committee, `APPROVED` 24h Loan operations, `PENDING_CHECKER` 4h Ops supervisor. `INFO_REQUESTED` is waiting on the borrower: it SHALL have no SLA target, but its owner queue is Loan officers. Closed statuses (`DECLINED`, `DISBURSED`, `WITHDRAWN`) SHALL have no SLA and no owner. The SLA clock SHALL start when the application entered its current status, as recorded in activity history, so a case returned from `INFO_REQUESTED` to `REFERRED` restarts the `REFERRED` clock.
+Each open application status SHALL have an SLA target in hours and an owner queue: `SUBMITTED` 1h Loan officers, `REFERRED` 8h Loan officers, `PENDING_APPROVAL` 4h Approvers, `PENDING_COMMITTEE` 48h Credit committee, `APPROVED` 24h Approvers (the offer is waiting to be sent), `SIGNED` 24h Loan operations, `PENDING_CHECKER` 4h Ops supervisor. `INFO_REQUESTED` is waiting on the borrower: it SHALL have no SLA target, but its owner queue is Loan officers. `OFFER_SENT` and `OFFER_ACCEPTED` are waiting on the borrower: they SHALL have no SLA target and no staff owner queue. Closed statuses (`DECLINED`, `DISBURSED`, `WITHDRAWN`, `OFFER_DECLINED`) SHALL have no SLA and no owner. The SLA clock SHALL start when the application entered its current status, as recorded in activity history, so a case returned from `INFO_REQUESTED` to `REFERRED` restarts the `REFERRED` clock.
 
 #### Scenario: On track
 - **GIVEN** a `REFERRED` case that entered that status 3 hours ago
@@ -54,6 +54,15 @@ Each open application status SHALL have an SLA target in hours and an owner queu
 - **GIVEN** a case that entered `PENDING_COMMITTEE` 10 hours ago
 - **WHEN** its SLA is computed
 - **THEN** the owner is Credit committee and it is due 38 hours from now with state `ON_TRACK`
+
+#### Scenario: Approved case waits for the approver
+- **GIVEN** a case that entered `APPROVED` 2 hours ago
+- **WHEN** its SLA is computed
+- **THEN** the owner is Approvers, it is due 22 hours from now with state `ON_TRACK`, and it appears in an approver's My queue
+
+#### Scenario: Offer held with the borrower
+- **GIVEN** a case that has been `OFFER_SENT` for 30 days
+- **THEN** it shows no SLA state and no overdue marker, and appears in no staff My queue
 
 ### Requirement: Work queue screen
 The backoffice case list SHALL be a "Work queues" screen with four KPI cards (Breached SLA, Due within 2 hours, Way past SLA, Total applications), tabs with counts (My queue, All open, Closed, All), and a table with the columns Applicant, Product, Amount, Status, Reason, Grade, SLA, Owner. My queue SHALL be the default tab and SHALL contain the open cases whose current status the signed-in role acts on. Selecting a row SHALL open that application's case page.

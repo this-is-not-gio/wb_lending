@@ -42,7 +42,7 @@ export const DEMO_STAFF: DemoStaff[] = [
   { id: '00000000-0000-4000-8000-000000000011', name: 'Celia Ortiz', employeeId: 'WB-1011', email: 'celia.ortiz@whitebank.example', role: 'CREDIT_RISK', blurb: 'Configures loan products and credit policy with the tenant administrator (maker-checker).' },
 ];
 
-export const STATUSES = ['SUBMITTED', 'APPROVED', 'REFERRED', 'PENDING_APPROVAL', 'PENDING_COMMITTEE', 'DECLINED', 'PENDING_CHECKER', 'DISBURSED', 'INFO_REQUESTED', 'WITHDRAWN', 'OFFER_ACCEPTED', 'OFFER_DECLINED', 'SIGNED']; // later changes add statuses here, matching the API enum
+export const STATUSES = ['SUBMITTED', 'APPROVED', 'OFFER_SENT', 'REFERRED', 'PENDING_APPROVAL', 'PENDING_COMMITTEE', 'DECLINED', 'PENDING_CHECKER', 'DISBURSED', 'INFO_REQUESTED', 'WITHDRAWN', 'OFFER_ACCEPTED', 'OFFER_DECLINED', 'SIGNED']; // later changes add statuses here, matching the API enum
 
 /** Synthetic bank name; single-tenant for now (staff-header design decision 7). */
 export const BANK_NAME = process.env.BANK_NAME ?? 'Kalinaw Bank';

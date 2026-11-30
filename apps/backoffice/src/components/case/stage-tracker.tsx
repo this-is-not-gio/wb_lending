@@ -15,6 +15,7 @@ const DESCRIPTION: Record<StageMark['label'], string> = {
   Decision: 'Rules and scorecard run',
   Review: 'Officer reviews referral',
   Approval: 'Authority signs off',
+  Offer: 'Borrower accepts and signs',
   Booking: 'Loan booked in core',
   'Pending checker': 'Second person confirms',
   Disbursed: 'Funds released',

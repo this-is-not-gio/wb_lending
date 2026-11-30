@@ -1,6 +1,6 @@
 import type { HistoryEntry } from './types';
 
-export const STAGES = ['Submitted', 'Decision', 'Review', 'Approval', 'Booking', 'Pending checker', 'Disbursed'] as const;
+export const STAGES = ['Submitted', 'Decision', 'Review', 'Approval', 'Offer', 'Booking', 'Pending checker', 'Disbursed'] as const;
 export type StageState = 'done' | 'current' | 'todo' | 'skipped';
 export interface StageMark { label: (typeof STAGES)[number]; state: StageState }
 export interface StageTrack { stages: StageMark[]; stop: 'Declined' | 'Withdrawn' | 'Offer declined' | null }
@@ -13,12 +13,14 @@ const CURRENT_INDEX: Record<string, number> = {
   PENDING_APPROVAL: 3,
   PENDING_COMMITTEE: 3,
   APPROVED: 4,
+  OFFER_SENT: 4,
   OFFER_ACCEPTED: 4,
-  SIGNED: 4,
-  PENDING_CHECKER: 5,
+  SIGNED: 5,
+  PENDING_CHECKER: 6,
 };
 const REVIEW = 2;
 const APPROVAL = 3;
+const OFFER = 4;
 
 /**
  * Lifecycle stages for the case page, from the status and the activity history.
@@ -30,8 +32,8 @@ export function stageTrack(status: string, history: Pick<HistoryEntry, 'toStatus
   const referred = reached.has('REFERRED') || reached.has('PENDING_APPROVAL');
 
   if (status === 'OFFER_DECLINED') {
-    // The borrower walked away after approval: every stage up to Approval was reached.
-    return { stages: STAGES.slice(0, APPROVAL + 1).map((label) => ({ label, state: 'done' as const })), stop: 'Offer declined' };
+    // The borrower walked away after approval: every stage through Offer was reached.
+    return { stages: STAGES.slice(0, OFFER + 1).map((label) => ({ label, state: 'done' as const })), stop: 'Offer declined' };
   }
 
   if (status === 'DECLINED' || status === 'WITHDRAWN') {
