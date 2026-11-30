@@ -35,6 +35,17 @@ export class ApplicationDraft {
   @Column({ type: 'varchar', length: 200, nullable: true })
   purpose: string | null;
 
+  /** "Form", "Partner spreadsheet, row N" or "Email from <sender>". Set at creation, never changed. */
+  @Column({ type: 'varchar', length: 200, default: 'Form' })
+  source: string;
+
+  /** Extraction flags, recomputed on every save (draftFlags). */
+  @Column({ type: 'jsonb', default: () => `'[]'` })
+  flags: string[];
+
+  @Column({ name: 'intake_batch_id', type: 'uuid', nullable: true })
+  intakeBatchId: string | null;
+
   @Column({ name: 'created_by_id', type: 'uuid' })
   createdById: string;
 

@@ -86,10 +86,23 @@ export * from './collections/restructuring.service';
 export * from './collections/write-off-rules';
 export * from './collections/write-off.service';
 
+import { EmailFileIntake1765700000000 } from './migrations/1765700000000-EmailFileIntake';
+import { IntakeBatch } from './intake/intake-batch.entity';
+import { DraftHistory } from './application/draft-history.entity';
+
+export { IntakeBatch, DraftHistory };
+export * from './application/draft-flags';
+export * from './intake/csv';
+export * from './intake/row';
+export * from './intake/intake.service';
+export * from './seed/intake-seed';
+
 /** Later changes append their entities and migrations here. */
 export const ENTITIES = [Staff, Product, Applicant, Application, ActivityHistory, DecisionRecord, ReviewAction,
   BookingRequest, LoanAccount, InstallmentRow, DisbursementRecord, IdempotencyRecord, DocumentFile, ApplicationDraft, InformationRequest,
-  CollectionActivity, CommitteeCase, CommitteeVote, CommitteeResolution, PromiseToPay, RestructureRequest, AdminAudit, IntegrationCall, WriteOffRequest, WriteOffRecovery];
+  CollectionActivity, CommitteeCase, CommitteeVote, CommitteeResolution, PromiseToPay, RestructureRequest, AdminAudit, IntegrationCall, WriteOffRequest, WriteOffRecovery,
+  IntakeBatch, DraftHistory];
 export const MIGRATIONS = [Foundation1764300000000, Decisioning1764400000000, ReviewApproval1764500000000, Booking1764600000000,
   ApplicationDocuments1764700000000, ApplicantEmployer1764800000000, ApplicationDrafts1764900000000, InformationRequest1765000000000,
-  CollectionsQueue1765100000000, CreditCommittee1765200000000, PromiseToPay1765300000000, Restructuring1765400000000, IntegrationsConsole1765500000000, WriteOff1765600000000];
+  CollectionsQueue1765100000000, CreditCommittee1765200000000, PromiseToPay1765300000000, Restructuring1765400000000, IntegrationsConsole1765500000000, WriteOff1765600000000,
+  EmailFileIntake1765700000000];
