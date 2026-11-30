@@ -293,6 +293,53 @@ export interface InformationRequestSummary {
 
 /** A loan officer a case can be reassigned to (GET /staff?role=LOAN_OFFICER). */
 export interface OfficerOption { id: string; name: string }
+export type CommitteeVoteType = 'APPROVE' | 'APPROVE_WITH_CONDITIONS' | 'DECLINE';
+
+export interface CommitteeMember {
+  id: string;
+  name: string;
+  /** Null until the member has voted. */
+  vote: CommitteeVoteType | null;
+  conditions: string | null;
+  note: string | null;
+  votedAt: string | null;
+}
+
+/** `committee` on `GET /applications/:id`: null when the case was never routed to committee. */
+export interface CommitteeDetail {
+  routedBy: { id: string; name: string };
+  routedAt: string;
+  reason: string;
+  note: string;
+  quorum: number;
+  memberCount: number;
+  members: CommitteeMember[];
+  approvals: number;
+  resolution: { outcome: 'APPROVED' | 'DECLINED'; conditions: string | null; minutes: string; decidedAt: string } | null;
+}
+
+/** A row of `GET /committee`. */
+export interface AgendaRow {
+  applicationId: string;
+  reference: string;
+  applicantName: string;
+  amount: number;
+  tenorMonths: number;
+  score: number | null;
+  grade: string | null;
+  approvals: number;
+  voted: number;
+  quorum: number;
+  memberCount: number;
+  status: string;
+  routedAt: string;
+  myVote: CommitteeVoteType | null;
+}
+
+export interface CommitteeAgenda {
+  waiting: AgendaRow[];
+  resolved: AgendaRow[];
+}
 
 export interface ApplicationDetail {
   application: ApplicationView;
@@ -306,6 +353,7 @@ export interface ApplicationDetail {
   product: Product;
   decision: DecisionRecord | null;
   approvedTerms: ApprovedTerms | null;
+  committee: CommitteeDetail | null;
   reviewActions: ReviewAction[];
   bookingRequest: BookingRequest | null;
   loanAccount: LoanAccount | null;

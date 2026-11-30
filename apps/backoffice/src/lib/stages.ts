@@ -11,6 +11,7 @@ const CURRENT_INDEX: Record<string, number> = {
   // Waiting on the borrower is still the Review stage.
   INFO_REQUESTED: 2,
   PENDING_APPROVAL: 3,
+  PENDING_COMMITTEE: 3,
   APPROVED: 4,
   PENDING_CHECKER: 5,
 };
@@ -28,7 +29,7 @@ export function stageTrack(status: string, history: Pick<HistoryEntry, 'toStatus
 
   if (status === 'DECLINED' || status === 'WITHDRAWN') {
     // Withdrawal only happens from REFERRED or INFO_REQUESTED, so it always stops at Review.
-    const last = reached.has('PENDING_APPROVAL') ? APPROVAL : referred ? REVIEW : 1;
+    const last = reached.has('PENDING_APPROVAL') || reached.has('PENDING_COMMITTEE') ? APPROVAL : referred ? REVIEW : 1;
     return {
       stages: STAGES.slice(0, last + 1).map((label) => ({ label, state: 'done' as const })),
       stop: status === 'WITHDRAWN' ? 'Withdrawn' : 'Declined',

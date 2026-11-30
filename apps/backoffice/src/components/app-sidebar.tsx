@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { AlarmClock, BookOpenCheck, FilePlus2, FolderOpen, LogOut, Send, TriangleAlert } from 'lucide-react';
+import { AlarmClock, BookOpenCheck, FilePlus2, FolderOpen, LogOut, Send, TriangleAlert, Users } from 'lucide-react';
 import { signOut } from '@/app/actions';
 import { Logo } from '@/components/brand/logo';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -31,6 +31,7 @@ const ICONS: Record<NavItem['icon'], typeof FolderOpen> = {
   alert: TriangleAlert,
   send: Send,
   collections: AlarmClock,
+  committee: Users,
 };
 
 /** Items in nav order, split into sections: the unlabelled one first, then each named group. */

@@ -29,9 +29,11 @@ export const DEMO_STAFF: DemoStaff[] = [
   { id: '00000000-0000-4000-8000-000000000003', name: 'Marco Bautista', employeeId: 'WB-1003', email: 'marco.bautista@whitebank.example', role: 'LOAN_OPS', blurb: 'Prepares bookings (maker).' },
   { id: '00000000-0000-4000-8000-000000000004', name: 'Ella Reyes', employeeId: 'WB-1004', email: 'ella.reyes@whitebank.example', role: 'LOAN_OPS_SUPERVISOR', blurb: 'Verifies bookings (checker).' },
   { id: '00000000-0000-4000-8000-000000000005', name: 'Jun Ramos', employeeId: 'WB-1005', email: 'jun.ramos@whitebank.example', role: 'COLLECTIONS', blurb: 'Works delinquent loans (collections team lead).' },
+  { id: '00000000-0000-4000-8000-000000000006', name: 'Jose Santos', employeeId: 'WB-1006', email: 'jose.santos@whitebank.example', role: 'APPROVER', blurb: 'Approver and credit committee member.', limitLabel: 'Limit ₱1,000,000 · grades A–C' },
+  { id: '00000000-0000-4000-8000-000000000007', name: 'Maria Villareal', employeeId: 'WB-1007', email: 'maria.villareal@whitebank.example', role: 'APPROVER', blurb: 'Approver and credit committee member.', limitLabel: 'Limit ₱1,000,000 · grades A–C' },
 ];
 
-export const STATUSES = ['SUBMITTED', 'APPROVED', 'REFERRED', 'PENDING_APPROVAL', 'DECLINED', 'PENDING_CHECKER', 'DISBURSED', 'INFO_REQUESTED', 'WITHDRAWN']; // later changes add statuses here, matching the API enum
+export const STATUSES = ['SUBMITTED', 'APPROVED', 'REFERRED', 'PENDING_APPROVAL', 'PENDING_COMMITTEE', 'DECLINED', 'PENDING_CHECKER', 'DISBURSED', 'INFO_REQUESTED', 'WITHDRAWN']; // later changes add statuses here, matching the API enum
 
 /** Synthetic bank name; single-tenant for now (staff-header design decision 7). */
 export const BANK_NAME = process.env.BANK_NAME ?? 'Kalinaw Bank';

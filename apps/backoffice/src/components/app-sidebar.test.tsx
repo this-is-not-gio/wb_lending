@@ -67,6 +67,14 @@ describe('AppSidebar', () => {
     expect(screen.queryByRole('link', { name: 'New application' })).toBeNull();
   });
 
+  it('shows an approver Credit committee but not an officer', () => {
+    renderSidebar('APPROVER');
+    expect(screen.getByRole('link', { name: 'Credit committee' }).getAttribute('href')).toBe('/committee');
+    cleanup();
+    renderSidebar('LOAN_OFFICER');
+    expect(screen.queryByRole('link', { name: 'Credit committee' })).toBeNull();
+  });
+
   it('marks New application (not Work queues) active on /cases/new', () => {
     pathname = '/cases/new';
     renderSidebar('LOAN_OFFICER');

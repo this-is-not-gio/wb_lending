@@ -13,6 +13,7 @@ const completeInformationRequest = vi.fn();
 const withdrawApplication = vi.fn();
 const reassignApplication = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
+vi.mock('@/app/committee/actions', () => ({ routeToCommittee: vi.fn(), castVote: vi.fn() }));
 vi.mock('@/app/actions', () => ({
   recommend: vi.fn(), takeApproverAction: (...a: unknown[]) => takeApproverAction(...a), prepareBooking: (...a: unknown[]) => prepareBooking(...a), checkBooking: vi.fn(), setSimulatorMode: vi.fn(),
   sendInformationRequest: (...a: unknown[]) => sendInformationRequest(...a),
@@ -21,6 +22,7 @@ vi.mock('@/app/actions', () => ({
   reassignApplication: (...a: unknown[]) => reassignApplication(...a),
 }));
 
+import { routeToCommittee } from '@/app/committee/actions';
 import { NextActionCard } from './next-action-card';
 import type { Role } from '@/lib/types';
 
@@ -228,6 +230,65 @@ describe('NextActionCard', () => {
   it('a closed case names no next actor', () => {
     render(<NextActionCard {...props('LOAN_OFFICER', 'DISBURSED')} />);
     expect(screen.getByText(/This case is closed/)).toBeTruthy();
+  });
+
+  describe('credit committee', () => {
+    const breach = {
+      ok: false as const,
+      problem: { status: 403, type: '/problems/authority-breach', reason: 'NO_GRADE', hint: 'Route to credit committee.' },
+    };
+    beforeEach(() => {
+      vi.mocked(takeApproverAction).mockReset();
+      vi.mocked(routeToCommittee).mockReset().mockResolvedValue({ ok: true });
+    });
+
+    it('Blocked approval offers routing', async () => {
+      vi.mocked(takeApproverAction).mockResolvedValue(breach);
+      render(<NextActionCard {...props('APPROVER', 'PENDING_APPROVAL')} />);
+      expect(screen.queryByRole('button', { name: /Route to committee/ })).toBeNull();
+      await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Confirm approval' }));
+      const alert = await screen.findByRole('alert');
+      expect(alert.textContent).toContain('no grade');
+      expect(screen.getByRole('button', { name: /Route to committee/ })).toBeTruthy();
+    });
+
+    it('does not offer routing for a refusal a committee cannot fix', async () => {
+      vi.mocked(takeApproverAction).mockResolvedValue({ ok: false, problem: { status: 403, type: '/problems/maker-checker' } });
+      render(<NextActionCard {...props('APPROVER', 'PENDING_APPROVAL')} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Confirm approval' }));
+      await screen.findByRole('alert');
+      expect(screen.queryByRole('button', { name: /Route to committee/ })).toBeNull();
+    });
+
+    it('routes with a note', async () => {
+      vi.mocked(takeApproverAction).mockResolvedValue(breach);
+      render(<NextActionCard {...props('APPROVER', 'PENDING_APPROVAL')} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Confirm approval' }));
+      await userEvent.click(await screen.findByRole('button', { name: /Route to committee/ }));
+      const dialog = await screen.findByRole('dialog');
+      const submit = Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent === 'Route to committee') as HTMLButtonElement;
+      expect(submit.disabled).toBe(true); // the note is required
+      await userEvent.type(screen.getByLabelText('Note for the committee'), 'No bureau score; needs committee');
+      await userEvent.click(submit);
+      expect(routeToCommittee).toHaveBeenCalledWith('app1', 'No bureau score; needs committee');
+    });
+
+    it('Waiting case on the case page', () => {
+      render(<NextActionCard {...props('APPROVER', 'PENDING_COMMITTEE')} committee={{ approvals: 1, quorum: 2 }} />);
+      expect(screen.getByText('Credit committee: 1 of 2 approvals')).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Open committee' }).getAttribute('href')).toBe('/committee?case=app1');
+      expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    });
+
+    it('a loan officer sees the votes but no link to the screen', () => {
+      render(<NextActionCard {...props('LOAN_OFFICER', 'PENDING_COMMITTEE')} committee={{ approvals: 0, quorum: 2 }} />);
+      expect(screen.getByText('Credit committee: 0 of 2 approvals')).toBeTruthy();
+      expect(screen.queryByRole('link', { name: 'Open committee' })).toBeNull();
+      expect(screen.getByText(/No action for your role/)).toBeTruthy();
+    });
   });
 });
 

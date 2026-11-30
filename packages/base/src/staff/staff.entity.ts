@@ -19,4 +19,8 @@ export class Staff {
   /** Risk grades this approver may approve (enforced in review-approval). */
   @Column({ name: 'allowed_grades', type: 'text', array: true, default: '{}' })
   allowedGrades: string[];
+
+  /** Votes at credit committee (enforced in the backend; seeded, not editable in the UI). */
+  @Column({ name: 'committee_member', type: 'boolean', default: false })
+  committeeMember: boolean;
 }

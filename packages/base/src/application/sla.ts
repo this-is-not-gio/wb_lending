@@ -17,6 +17,7 @@ export const SLA_POLICY: Record<ApplicationStatus, SlaPolicyEntry | null> = {
   [ApplicationStatus.SUBMITTED]: { hours: 1, owner: 'Loan officers', role: Role.LOAN_OFFICER },
   [ApplicationStatus.REFERRED]: { hours: 8, owner: 'Loan officers', role: Role.LOAN_OFFICER },
   [ApplicationStatus.PENDING_APPROVAL]: { hours: 4, owner: 'Approvers', role: Role.APPROVER },
+  [ApplicationStatus.PENDING_COMMITTEE]: { hours: 48, owner: 'Credit committee', role: Role.APPROVER },
   [ApplicationStatus.APPROVED]: { hours: 24, owner: 'Loan operations', role: Role.LOAN_OPS },
   [ApplicationStatus.PENDING_CHECKER]: { hours: 4, owner: 'Ops supervisor', role: Role.LOAN_OPS_SUPERVISOR },
   // Waiting on the borrower: the case keeps an owner queue (Loan officers) but has no SLA target.
