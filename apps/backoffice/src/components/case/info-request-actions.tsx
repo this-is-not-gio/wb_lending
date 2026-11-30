@@ -46,6 +46,13 @@ export function InformationRequestSent({ applicationId, request }: { application
               <p className="mt-2">No specific items were listed.</p>
             )}
             {request.message && <p className="mt-2">“{request.message}”</p>}
+            {request.borrowerRespondedAt && (
+              <div className="mt-3 border-t border-info/30 pt-2" data-testid="borrower-response">
+                <p className="font-semibold">Borrower responded</p>
+                <p className="text-xs">{new Date(request.borrowerRespondedAt).toLocaleString('en-PH', SENT_FORMAT)}</p>
+                {request.borrowerNote && <p className="mt-1">“{request.borrowerNote}”</p>}
+              </div>
+            )}
           </>
         ) : (
           <p className="mt-1">Waiting on the borrower.</p>

@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto';
-import { createApplicationWithDocs, createTestApp, resetCases, SEED, TestCtx, tokenFor } from './helpers';
+import { createApplicationWithDocs, createTestApp, resetCases, SEED, signOffer, TestCtx, tokenFor } from './helpers';
 
 describe('aml-screening-simulator', () => {
   let ctx: TestCtx;
@@ -247,6 +247,7 @@ describe('aml-screening-simulator', () => {
       ctx.http().post(`/applications/${id}/booking/check`).set(auth(ella)).set('Idempotency-Key', randomUUID()).send({ action: 'CONFIRM' });
     const prepared = async () => {
       const app = await submit();
+      await signOffer(ctx, app.id); // booking starts only from a signed offer
       await prepare(app.id).expect(200);
       return app.id as string;
     };

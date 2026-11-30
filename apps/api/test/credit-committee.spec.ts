@@ -1,4 +1,4 @@
-import { createApplicationWithDocs, createTestApp, resetCases, SEED, TestCtx, tokenFor } from './helpers';
+import { createApplicationWithDocs, createTestApp, resetCases, SEED, signOffer, TestCtx, tokenFor } from './helpers';
 
 describe('credit-committee', () => {
   let ctx: TestCtx;
@@ -297,6 +297,7 @@ describe('credit-committee', () => {
       const id = await routedCase();
       await vote(id, { vote: 'APPROVE_WITH_CONDITIONS', conditions: 'Re-pull bureau report before release' }, jose).expect(200);
       await vote(id, { vote: 'APPROVE' }, maria).expect(200);
+      await signOffer(ctx, id); // the borrower accepts and signs before booking
       const prepared = await ctx
         .http()
         .post(`/applications/${id}/booking`)

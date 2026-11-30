@@ -37,6 +37,44 @@ export async function resetCases(ds: DataSource) {
   await ds.query('UPDATE tenant_module SET enabled = true, updated_at = now()');
 }
 
+/** Borrower demo sign-in (portal): returns the access token for a seeded applicant. */
+export async function borrowerToken(ctx: TestCtx, applicantId: string): Promise<string> {
+  const res = await ctx.http().post('/portal/auth/demo-login').send({ applicantId }).expect(200);
+  return res.body.accessToken;
+}
+
+/** Uploads a document as a borrower (portal upload). */
+export async function uploadPortalDocument(ctx: TestCtx, token: string, type: DocumentType | string = DocumentType.GOVERNMENT_ID) {
+  const res = await ctx
+    .http()
+    .post('/portal/documents')
+    .set('Authorization', `Bearer ${token}`)
+    .field('type', type)
+    .attach('file', SAMPLE_PDF, `${String(type).toLowerCase()}.pdf`);
+  if (res.status !== 201) throw new Error(`portal upload failed: ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body as { id: string; type: string; fileName: string; sizeBytes: number; contentType: string };
+}
+
+let signSeq = 0;
+
+/**
+ * Accepts the borrower's APPROVED offer and signs the agreement (e-sign NORMAL). Existing booking tests call this
+ * before preparing booking, since booking now needs SIGNED (borrower-portal task 9.2).
+ */
+export async function signOffer(ctx: TestCtx, applicationId: string, applicantId: string = SEED.applicant.maria) {
+  const token = await borrowerToken(ctx, applicantId);
+  const auth = { Authorization: `Bearer ${token}` };
+  await ctx.http().post(`/portal/applications/${applicationId}/offer/accept`).set(auth).send({}).expect(200);
+  const res = await ctx
+    .http()
+    .post(`/portal/applications/${applicationId}/sign`)
+    .set(auth)
+    .set('Idempotency-Key', `test-sign-${Date.now()}-${++signSeq}`)
+    .send({ acknowledgeDisclosure: true });
+  if (res.status !== 200) throw new Error(`sign failed: ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body;
+}
+
 export async function tokenFor(ctx: TestCtx, userId: string): Promise<string> {
   const res = await ctx.http().post('/auth/demo-login').send({ userId }).expect(200);
   return res.body.accessToken;

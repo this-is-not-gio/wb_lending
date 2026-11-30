@@ -82,3 +82,18 @@ export interface Disbursement {
 /** Failure-injection modes of the simulated core banking and disbursement services. */
 export const SERVICE_MODES = BUREAU_MODES;
 export type ServiceMode = BureauMode;
+
+/** Simulated e-signature service (borrower portal). Sits behind its own failure switch like the other simulators. */
+export interface ESignRequest {
+  envelopeRef: string;
+  signerName: string;
+  /** SHA-256 hex of the agreement content being signed. */
+  documentHash: string;
+}
+export interface ESignResult {
+  envelopeId: string;
+  signedAt: string;
+}
+export interface ESign {
+  sign(req: ESignRequest): Promise<ESignResult>;
+}

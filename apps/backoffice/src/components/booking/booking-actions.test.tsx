@@ -48,8 +48,8 @@ describe('BookingActions', () => {
     checkBooking.mockResolvedValue({ ok: true });
   });
 
-  it('loan ops on APPROVED sees prepare booking and no simulator switches', () => {
-    render(<BookingActions {...props('LOAN_OPS', 'APPROVED')} checklist={READY} />);
+  it('loan ops on SIGNED sees prepare booking and no simulator switches', () => {
+    render(<BookingActions {...props('LOAN_OPS', 'SIGNED')} checklist={READY} />);
     expect((screen.getByRole('button', { name: 'Prepare booking' }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.queryByLabelText('Core banking')).toBeNull();
     expect(screen.queryByLabelText('Disbursement')).toBeNull();
@@ -69,13 +69,13 @@ describe('BookingActions', () => {
   });
 
   it('prepare is disabled and names the failed item while the checklist is incomplete', () => {
-    render(<BookingActions {...props('LOAN_OPS', 'APPROVED')} checklist={BLOCKED} />);
+    render(<BookingActions {...props('LOAN_OPS', 'SIGNED')} checklist={BLOCKED} />);
     expect((screen.getByRole('button', { name: 'Prepare booking' }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/Complete the checklist first: Required documents attached/)).toBeTruthy();
   });
 
   it('prepare asks for confirmation, then sends an idempotency key and refreshes', async () => {
-    render(<BookingActions {...props('LOAN_OPS', 'APPROVED')} checklist={READY} />);
+    render(<BookingActions {...props('LOAN_OPS', 'SIGNED')} checklist={READY} />);
     await userEvent.click(screen.getByRole('button', { name: 'Prepare booking' }));
     expect(prepareBooking).not.toHaveBeenCalled();
     await userEvent.click(await screen.findByRole('button', { name: 'Confirm and send for checking' }));
@@ -115,12 +115,12 @@ describe('BookingActions', () => {
   });
 
   it('Same actions on case page and booking screen', () => {
-    const { unmount } = render(<BookingActions {...props('LOAN_OPS', 'APPROVED')} checklist={BLOCKED} />);
+    const { unmount } = render(<BookingActions {...props('LOAN_OPS', 'SIGNED')} checklist={BLOCKED} />);
     const onBookingScreen = (screen.getByRole('button', { name: 'Prepare booking' }) as HTMLButtonElement).disabled;
     unmount();
     render(
       <NextActionCard
-        {...props('LOAN_OPS', 'APPROVED')}
+        {...props('LOAN_OPS', 'SIGNED')}
         grade="A"
         requested={{ amount: 15000000, tenorMonths: 24 }}
         bookingChecklist={BLOCKED}

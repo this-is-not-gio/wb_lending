@@ -111,7 +111,7 @@ function applicantFrom(id: string, fullName: string, employer: string, input: De
 /**
  * Demo cases in display order: applicant id, input fixture (amount, tenor, facts), bureau file, and how long ago
  * the case entered its stage, so every SLA state shows (REFERRED target is 8h: Joel on track, Liza due soon,
- * Ana breached, Ramon way past; Maria is on track in APPROVED; Carlos is declined, so no SLA).
+ * Ana breached, Ramon way past; Maria's open offer waits on the borrower, so it has no SLA; Carlos is declined, so no SLA).
  */
 interface DemoCase {
   id: string;

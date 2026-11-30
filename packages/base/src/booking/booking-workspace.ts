@@ -94,7 +94,7 @@ export async function loadBookingWorkspace(ds: DataSource, today: string): Promi
         JOIN product p ON p.id = a.product_id
         LEFT JOIN decision_record d ON d.application_id = a.id
         ${STAGE}
-        WHERE a.status = 'APPROVED'
+        WHERE a.status = 'SIGNED'
         ORDER BY h.entered_at ASC NULLS LAST, a.reference ASC LIMIT ${cap}`,
     ),
     ds.query(`${REQUEST_SELECT} AND br.last_error IS NULL ORDER BY h.entered_at ASC NULLS LAST, a.reference ASC LIMIT ${cap}`),
@@ -111,7 +111,7 @@ export async function loadBookingWorkspace(ds: DataSource, today: string): Promi
     ),
     ds.query(
       `SELECT
-          (SELECT count(*)::int FROM application WHERE status = 'APPROVED') AS ready,
+          (SELECT count(*)::int FROM application WHERE status = 'SIGNED') AS ready,
           (SELECT count(*)::int FROM booking_request br JOIN application a ON a.id = br.application_id AND a.status = 'PENDING_CHECKER'
             WHERE br.status IN ('PENDING', 'CONFIRMING') AND br.last_error IS NULL) AS waiting,
           (SELECT count(*)::int FROM booking_request br JOIN application a ON a.id = br.application_id AND a.status = 'PENDING_CHECKER'

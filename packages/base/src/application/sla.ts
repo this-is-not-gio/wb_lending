@@ -18,13 +18,17 @@ export const SLA_POLICY: Record<ApplicationStatus, SlaPolicyEntry | null> = {
   [ApplicationStatus.REFERRED]: { hours: 8, owner: 'Loan officers', role: Role.LOAN_OFFICER },
   [ApplicationStatus.PENDING_APPROVAL]: { hours: 4, owner: 'Approvers', role: Role.APPROVER },
   [ApplicationStatus.PENDING_COMMITTEE]: { hours: 48, owner: 'Credit committee', role: Role.APPROVER },
-  [ApplicationStatus.APPROVED]: { hours: 24, owner: 'Loan operations', role: Role.LOAN_OPS },
+  // Offer open or accepted: the borrower acts next, so no staff role owns it and there is no SLA clock.
+  [ApplicationStatus.APPROVED]: { hours: null, owner: 'Borrower', role: Role.BORROWER },
+  [ApplicationStatus.OFFER_ACCEPTED]: { hours: null, owner: 'Borrower', role: Role.BORROWER },
+  [ApplicationStatus.SIGNED]: { hours: 24, owner: 'Loan operations', role: Role.LOAN_OPS },
   [ApplicationStatus.PENDING_CHECKER]: { hours: 4, owner: 'Ops supervisor', role: Role.LOAN_OPS_SUPERVISOR },
   // Waiting on the borrower: the case keeps an owner queue (Loan officers) but has no SLA target.
   [ApplicationStatus.INFO_REQUESTED]: { hours: null, owner: 'Loan officers', role: Role.LOAN_OFFICER },
   [ApplicationStatus.DECLINED]: null,
   [ApplicationStatus.DISBURSED]: null,
   [ApplicationStatus.WITHDRAWN]: null,
+  [ApplicationStatus.OFFER_DECLINED]: null,
 };
 
 export interface SlaResult {

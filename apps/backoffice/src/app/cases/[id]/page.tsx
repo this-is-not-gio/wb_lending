@@ -16,13 +16,14 @@ import { OutcomeBanner } from '@/components/case/outcome-banner';
 import { RelationshipCard } from '@/components/case/relationship-card';
 import { ReviewHistoryCard } from '@/components/case/review-history-card';
 import { RuleResultsCard } from '@/components/case/rule-results-card';
+import { SignatureCertificateCard } from '@/components/case/signature-certificate-card';
 import { StageTracker } from '@/components/case/stage-tracker';
 import { replacedTerms } from '@/lib/review';
 import { BreadcrumbTail } from '@/components/site-header/breadcrumbs';
 
 export default async function CaseDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [{ application: a, bookingChecklist, documents, applicant, product, history, decision, amlEscalation, reviewActions, approvedTerms, committee, bookingRequest, loanAccount, schedule, disbursement, openInformationRequest, informationRequests, assignedOfficer }, me] = await Promise.all([
+  const [{ application: a, bookingChecklist, documents, applicant, product, history, decision, amlEscalation, reviewActions, approvedTerms, committee, bookingRequest, loanAccount, schedule, disbursement, openInformationRequest, informationRequests, assignedOfficer, signatureCertificate }, me] = await Promise.all([
     getApplication(id),
     getMe(),
   ]);
@@ -74,6 +75,7 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
             committee={committee && { approvals: committee.approvals, quorum: committee.quorum }}
             approveBlocked={hold?.approveBlocked ?? null}
           />
+          {signatureCertificate && <SignatureCertificateCard certificate={signatureCertificate} />}
           <DocumentsCard documents={documents} suggested={product.requiredDocuments} requests={informationRequests} />
           <ActivityCard history={history} />
         </div>

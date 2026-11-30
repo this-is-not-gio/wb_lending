@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Preview hub: run every worktree's stack side by side and switch between them in one browser tab.
 //
-//   node scripts/preview.mjs up [--no-open] [--quiet]   start API + console for THIS worktree, register it, open the hub
+//   node scripts/preview.mjs up [--no-open] [--quiet]   start API + staff console + borrower portal for THIS worktree, register it, open the hub
 //   node scripts/preview.mjs down [name]                 stop this worktree's (or the named) preview
 //   node scripts/preview.mjs list                        show all registered previews
 //   node scripts/preview.mjs hub [--no-open]             run the switcher in the foreground (normally auto-started)
@@ -129,10 +129,12 @@ async function up() {
     if (!flag('--quiet')) console.log(`[preview] ${name} already running on :${reg[name].webPort}`);
   } else {
     if (!existsSync(join(root, 'node_modules'))) throw new Error(`No node_modules in ${root}. Run pnpm install first.`);
-    const taken = new Set(Object.values(reg).flatMap((e) => [e.webPort, e.apiPort]));
+    const taken = new Set(Object.values(reg).flatMap((e) => [e.webPort, e.apiPort, e.portalPort].filter(Boolean)));
     const apiPort = await freePort(3100, taken);
     taken.add(apiPort);
     const webPort = await freePort(3200, taken);
+    taken.add(webPort);
+    const portalPort = await freePort(3300, taken);
     const apiUrl = `http://localhost:${apiPort}`;
 
     await ensurePostgres(root);
@@ -147,14 +149,16 @@ async function up() {
       PORT: String(apiPort),
       BACKOFFICE_ORIGIN: `http://localhost:${webPort}`,
     });
-    const webPid = launch(name, 'web', `pnpm exec next dev -p ${webPort}`, join(root, 'apps/backoffice'), { API_URL: apiUrl, PORT: String(webPort) });
-    reg[name] = { name, branch, root, apiPort, webPort, apiPid, webPid, startedAt: new Date().toISOString() };
+    const webPid = launch(name, 'web', `pnpm exec next dev -p ${webPort}`, join(root, 'apps/backoffice'), { API_URL: apiUrl, PORT: String(webPort), PORTAL_URL: `http://localhost:${portalPort}` });
+    // The borrower portal (apps/web) runs beside the staff console, against the same API.
+    const portalPid = launch(name, 'portal', `pnpm exec next dev -p ${portalPort}`, join(root, 'apps/web'), { API_URL: apiUrl, PORT: String(portalPort), LOGIN_URL: `http://localhost:${webPort}/login` });
+    reg[name] = { name, branch, root, apiPort, webPort, portalPort, apiPid, webPid, portalPid, startedAt: new Date().toISOString() };
     writeRegistry(reg);
-    console.log(`[preview] ${name} (${branch}): console :${webPort}, API :${apiPort}  — logs in ${LOGS}`);
+    console.log(`[preview] ${name} (${branch}): console :${webPort}, portal :${portalPort}, API :${apiPort}  — logs in ${LOGS}`);
   }
   // Don't hand the user a page until the API answers (ts-node boots slower than Next).
   const entry = readRegistry()[name];
-  for (let i = 0; entry && i < 120 && !((await portOpen(entry.apiPort)) && (await portOpen(entry.webPort))); i++) await sleep(500);
+  for (let i = 0; entry && i < 120 && !((await portOpen(entry.apiPort)) && (await portOpen(entry.webPort)) && (!entry.portalPort || (await portOpen(entry.portalPort)))); i++) await sleep(500);
   await ensureHub();
   const open = flag('--auto') ? !wasRunning : !flag('--no-open') && !flag('--quiet');
   if (open) openBrowser(`http://localhost:${HUB_PORT}/#${name}`);
@@ -166,6 +170,7 @@ function down() {
   const e = reg[name];
   if (!e) return console.log(`[preview] nothing registered for ${name}`);
   killTree(e.webPid);
+  killTree(e.portalPid);
   killTree(e.apiPid);
   delete reg[name];
   writeRegistry(reg);
@@ -176,7 +181,7 @@ async function list() {
   const reg = readRegistry();
   for (const e of Object.values(reg)) {
     const live = await portOpen(e.webPort);
-    console.log(`${live ? '●' : '○'} ${e.name.padEnd(36)} ${e.branch.padEnd(32)} http://localhost:${e.webPort}`);
+    console.log(`${live ? '●' : '○'} ${e.name.padEnd(36)} ${e.branch.padEnd(32)} http://localhost:${e.webPort}${e.portalPort ? `  portal http://localhost:${e.portalPort}` : ''}`);
   }
   if (!Object.keys(reg).length) console.log('no previews registered');
 }
@@ -200,7 +205,9 @@ async function hub() {
           name: e.name,
           branch: e.branch,
           webPort: e.webPort,
+          portalPort: e.portalPort ?? null,
           apiPort: e.apiPort,
+          portal: e.portalPort ? await portOpen(e.portalPort) : null,
           web: await portOpen(e.webPort),
           api: await portOpen(e.apiPort),
           startedAt: e.startedAt,
@@ -214,6 +221,7 @@ async function hub() {
       const e = reg[url.searchParams.get('name')];
       if (e) {
         killTree(e.webPid);
+        killTree(e.portalPid);
         killTree(e.apiPid);
         delete reg[e.name];
         writeRegistry(reg);
@@ -243,24 +251,28 @@ header{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(-
 .tab b{font-weight:600;display:flex;align-items:center;gap:6px}.tab small{color:var(--mut);font-size:11px}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--bad)}.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}
 .btn{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--fg);cursor:pointer;font:inherit}
-.btn:hover{border-color:var(--acc)}
+.btn:hover{border-color:var(--acc)}.btn.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
 main{flex:1;position:relative;min-height:0}iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;display:none}iframe.on{display:block}
 .empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);text-align:center;padding:24px;line-height:1.7}
 code{background:var(--bar);border:1px solid var(--line);padding:2px 6px;border-radius:5px}
 </style></head><body>
 <header><div class="tabs" id="tabs"></div>
+<button class="btn on" id="vconsole" title="Staff console">Console</button>
+<button class="btn" id="vportal" title="Borrower portal">Portal</button>
 <button class="btn" id="reload" title="Reload current">↻</button>
 <button class="btn" id="pop" title="Open in its own tab">↗</button>
 <button class="btn" id="stop" title="Stop this preview">■ Stop</button></header>
 <main id="main"><div class="empty" id="empty">No previews running.<br>In a worktree, run <code>pnpm preview</code></div></main>
 <script>
-let items=[],cur=decodeURIComponent(location.hash.slice(1));const frames={};
+let items=[],cur=decodeURIComponent(location.hash.slice(1)),view='console';const frames={};
 const $=id=>document.getElementById(id);
 async function tick(){
   try{items=await (await fetch('/api/previews')).json()}catch{return}
   if(!items.find(i=>i.name===cur)&&items.length)cur=items[0].name;
-  for(const i of items){if(!frames[i.name]&&i.web&&i.api){const f=document.createElement('iframe');f.src='http://localhost:'+i.webPort;f.dataset.n=i.name;$('main').appendChild(f);frames[i.name]=f}}
-  for(const n in frames){if(!items.find(i=>i.name===n)){frames[n].remove();delete frames[n]}}
+  for(const i of items){
+    if(!frames[i.name]&&i.web&&i.api){const f=document.createElement('iframe');f.src='http://localhost:'+i.webPort;$('main').appendChild(f);frames[i.name]=f}
+    if(i.portalPort&&!frames[i.name+':portal']&&i.portal&&i.api){const f=document.createElement('iframe');f.src='http://localhost:'+i.portalPort;$('main').appendChild(f);frames[i.name+':portal']=f}}
+  for(const n in frames){if(!items.find(i=>i.name===n.replace(/:portal$/,''))){frames[n].remove();delete frames[n]}}
   render()}
 function render(){
   $('empty').style.display=items.length?'none':'grid';
@@ -269,9 +281,13 @@ function render(){
     const st=i.web&&i.api?'ok':i.web||i.api?'warn':'';
     b.innerHTML='<b><span class="dot '+st+'"></span>'+i.branch+'</b><small>:'+i.webPort+' · api :'+i.apiPort+(i.web&&i.api?'':' · starting…')+'</small>';
     b.onclick=()=>{cur=i.name;location.hash=encodeURIComponent(cur);render()};$('tabs').appendChild(b)}
-  for(const n in frames)frames[n].classList.toggle('on',n===cur)}
-$('reload').onclick=()=>{const f=frames[cur];if(f)f.src=f.src};
-$('pop').onclick=()=>{const i=items.find(i=>i.name===cur);if(i)open('http://localhost:'+i.webPort)};
+  const want=view==='portal'?cur+':portal':cur;
+  $('vconsole').classList.toggle('on',view==='console');$('vportal').classList.toggle('on',view==='portal');
+  for(const n in frames)frames[n].classList.toggle('on',n===want)}
+$('vconsole').onclick=()=>{view='console';render()};
+$('vportal').onclick=()=>{view='portal';render()};
+$('reload').onclick=()=>{const f=frames[view==='portal'?cur+':portal':cur];if(f)f.src=f.src};
+$('pop').onclick=()=>{const i=items.find(i=>i.name===cur);if(i)open('http://localhost:'+(view==='portal'&&i.portalPort?i.portalPort:i.webPort))};
 $('stop').onclick=async()=>{if(cur&&confirm('Stop '+cur+'?')){await fetch('/api/stop?name='+encodeURIComponent(cur),{method:'POST'});tick()}};
 addEventListener('hashchange',()=>{cur=decodeURIComponent(location.hash.slice(1));render()});
 addEventListener('keydown',e=>{if(e.altKey&&/^[1-9]$/.test(e.key)){const i=items[+e.key-1];if(i){cur=i.name;render()}}});

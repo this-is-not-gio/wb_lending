@@ -59,3 +59,23 @@ describe('RolesGuard and COMPLIANCE', () => {
     }
   });
 });
+
+describe('RolesGuard and BORROWER', () => {
+  it('refuses a borrower on a route with no @Roles()', () => {
+    expect(() => run(Role.BORROWER, {})).toThrow(ForbiddenException);
+  });
+
+  it('refuses a borrower on a staff @Roles() route', () => {
+    expect(() => run(Role.BORROWER, { roles: [Role.LOAN_OFFICER] })).toThrow(ForbiddenException);
+    expect(() => run(Role.BORROWER, { roles: [Role.TENANT_ADMIN] })).toThrow(ForbiddenException);
+  });
+
+  it('allows a borrower on @Roles(BORROWER) and @AnySignedIn()', () => {
+    expect(run(Role.BORROWER, { roles: [Role.BORROWER] })).toBe(true);
+    expect(run(Role.BORROWER, { anySignedIn: true })).toBe(true);
+  });
+
+  it('refuses staff on a portal @Roles(BORROWER) route', () => {
+    expect(() => run(Role.LOAN_OFFICER, { roles: [Role.BORROWER] })).toThrow(ForbiddenException);
+  });
+});

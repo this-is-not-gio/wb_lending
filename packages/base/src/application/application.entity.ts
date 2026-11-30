@@ -17,6 +17,12 @@ export enum ApplicationStatus {
   INFO_REQUESTED = 'INFO_REQUESTED',
   /** Terminal: the officer ended the application before approval. */
   WITHDRAWN = 'WITHDRAWN',
+  /** The borrower accepted the approved offer and has yet to sign the agreement (borrower-portal). */
+  OFFER_ACCEPTED = 'OFFER_ACCEPTED',
+  /** Terminal: the borrower declined the approved offer. */
+  OFFER_DECLINED = 'OFFER_DECLINED',
+  /** The borrower e-signed the agreement; loan ops may now prepare booking. */
+  SIGNED = 'SIGNED',
 }
 
 @Entity('application')
@@ -64,6 +70,10 @@ export class Application {
   @Column({ type: 'varchar' })
   status: string;
 
+  @Column({ name: 'offer_decline_reason', type: 'text', nullable: true })
+  offerDeclineReason: string | null;
+
+  /** Staff id, or the applicant id when the borrower applied through the portal (no FK). */
   @Column({ name: 'created_by_id', type: 'uuid' })
   createdById: string;
 

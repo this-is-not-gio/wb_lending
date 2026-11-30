@@ -125,13 +125,23 @@ describe('NextActionCard', () => {
     await waitFor(() => expect(takeApproverAction).toHaveBeenCalledWith('app1', { action: 'APPROVE', note: undefined }));
   });
 
-  it('renders the shared booking actions for loan ops on APPROVED', () => {
-    render(<NextActionCard {...props('LOAN_OPS', 'APPROVED')} />);
+  it('renders the shared booking actions for loan ops on SIGNED', () => {
+    render(<NextActionCard {...props('LOAN_OPS', 'SIGNED')} />);
     expect(screen.getByRole('button', { name: 'Prepare booking' })).toBeTruthy();
   });
 
-  it('Switches gone: no core banking or disbursement select on APPROVED or PENDING_CHECKER', () => {
-    for (const [role, status] of [['LOAN_OPS', 'APPROVED'], ['LOAN_OPS_SUPERVISOR', 'PENDING_CHECKER']] as const) {
+  it('Loan ops on APPROVED or OFFER_ACCEPTED: no booking action, the borrower acts next', () => {
+    for (const [status, text] of [['APPROVED', 'accept the offer'], ['OFFER_ACCEPTED', 'sign the agreement']] as const) {
+      const { container, unmount } = render(<NextActionCard {...props('LOAN_OPS', status)} approvedTerms={{ amount: 12_000_000, tenorMonths: 24, grade: 'C', monthlyPaymentCentavos: 600_000 }} />);
+      expect(screen.queryByRole('button', { name: 'Prepare booking' })).toBeNull();
+      expect(container.textContent).toContain('borrower acts next');
+      expect(container.textContent).toContain(text);
+      unmount();
+    }
+  });
+
+  it('Switches gone: no core banking or disbursement select on SIGNED or PENDING_CHECKER', () => {
+    for (const [role, status] of [['LOAN_OPS', 'SIGNED'], ['LOAN_OPS_SUPERVISOR', 'PENDING_CHECKER']] as const) {
       const { unmount } = render(<NextActionCard {...props(role, status)} bookingRequest={{ status: 'PENDING', lastError: null } as never} />);
       expect(screen.queryByLabelText('Core banking')).toBeNull();
       expect(screen.queryByLabelText('Disbursement')).toBeNull();
@@ -159,15 +169,15 @@ describe('NextActionCard', () => {
       expect(callout.textContent).toContain('Ana Reyes');
       expect(callout.textContent).toContain('24 months');
       expect(callout.textContent).toContain('Income verified');
-      expect(callout.textContent).toContain('Prepare the booking');
+      expect(callout.textContent).toContain('borrower acts next');
       expect(screen.queryByText(/No action for your role/)).toBeNull();
     });
 
-    it('loan ops prepares the booking from the approved state, after confirming the terms', async () => {
+    it('loan ops prepares the booking from the signed state, after confirming the terms', async () => {
       prepareBooking.mockReset();
       prepareBooking.mockResolvedValue({ ok: true });
       const user = userEvent.setup();
-      render(<NextActionCard {...props('LOAN_OPS', 'APPROVED')} latestReview={approval} approvedTerms={terms} />);
+      render(<NextActionCard {...props('LOAN_OPS', 'SIGNED')} latestReview={approval} approvedTerms={terms} />);
       await user.click(screen.getByRole('button', { name: 'Prepare booking' }));
       await screen.findByRole('dialog');
       expect(prepareBooking).not.toHaveBeenCalled();
@@ -184,7 +194,7 @@ describe('NextActionCard', () => {
 
     it('is shown to every role, with a waiting message for those who do not act', () => {
       render(<NextActionCard {...props('LOAN_OFFICER', 'APPROVED')} latestReview={approval} approvedTerms={terms} />);
-      expect(screen.getByTestId('approved-callout').textContent).toContain('Loan Operations prepares the booking');
+      expect(screen.getByTestId('approved-callout').textContent).toContain('borrower acts next');
     });
 
     it('says so when the rules approved it with no approver', () => {
@@ -377,6 +387,21 @@ describe('NextActionCard: information request loop', () => {
     expect(screen.getByRole('button', { name: 'Withdraw' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Reassign' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Recommend decision/ })).toBeNull();
+  });
+
+  it("Borrower's portal response: time and note show on the request card", () => {
+    card('LOAN_OFFICER', 'INFO_REQUESTED', {
+      openInformationRequest: { ...REQUEST, borrowerRespondedAt: '2026-11-24T05:30:00.000Z', borrowerNote: 'Statements attached' },
+    });
+    const resp = screen.getByTestId('borrower-response');
+    expect(resp.textContent).toContain('Borrower responded');
+    expect(resp.textContent).toContain('Nov 24, 2026');
+    expect(resp.textContent).toContain('Statements attached');
+  });
+
+  it('No borrower response block until the borrower responds', () => {
+    card('LOAN_OFFICER', 'INFO_REQUESTED', { openInformationRequest: REQUEST });
+    expect(screen.queryByTestId('borrower-response')).toBeNull();
   });
 
   it('Borrower has complied: one press, no note, calls the API and refreshes', async () => {
