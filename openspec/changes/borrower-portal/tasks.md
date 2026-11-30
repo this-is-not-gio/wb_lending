@@ -57,4 +57,4 @@
 - [x] 11.1 `docs/CONTEXT.md`: replace "Offer acceptance is assumed" with the portal flow; add assumption "borrower demo sign-in has no secret (synthetic demo)".
 - [x] 11.2 `docs/AI_LOG.md` entry for the booking gate decision and the status-mapping whitelist.
 - [x] 11.3 README: portal URL and demo walkthrough (Maria applies → accepts → signs → Marco prepares → Ella confirms).
-- [ ] 11.4 `pnpm test` green; walk every scenario in the running app via `pnpm preview`.
+- [x] 11.4 `pnpm test` green; walk every scenario in the running app via `pnpm preview`.
