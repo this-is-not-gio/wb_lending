@@ -4,8 +4,8 @@ import { ANY_SIGNED_IN_KEY, AuthUser, IS_PUBLIC_KEY, Role, ROLES_KEY } from './r
 
 /**
  * Allows the request only if the signed-in user's role is listed in @Roles().
- * Routes without @Roles() are open to any signed-in user, except for TENANT_ADMIN, which is
- * deny-by-default: it reaches only routes whose @Roles() names it, or that carry @AnySignedIn().
+ * Routes without @Roles() are open to any signed-in staff user, except for TENANT_ADMIN and BORROWER, which are
+ * deny-by-default: they reach only routes whose @Roles() names them, or that carry @AnySignedIn().
  */
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -16,9 +16,9 @@ export class RolesGuard implements CanActivate {
     if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, targets)) return true;
     const roles = this.reflector.getAllAndOverride<Role[]>(ROLES_KEY, targets);
     const user: AuthUser | undefined = ctx.switchToHttp().getRequest().user;
-    if (user?.role === Role.TENANT_ADMIN) {
+    if (user?.role === Role.TENANT_ADMIN || user?.role === Role.BORROWER) {
       if (this.reflector.getAllAndOverride<boolean>(ANY_SIGNED_IN_KEY, targets)) return true;
-      if (!roles || !roles.includes(Role.TENANT_ADMIN)) {
+      if (!roles || !roles.includes(user.role)) {
         throw new ForbiddenException('Your role is not permitted to perform this action.');
       }
       return true;

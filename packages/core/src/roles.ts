@@ -9,6 +9,8 @@ export enum Role {
   COLLECTIONS = 'COLLECTIONS',
   /** Configures simulated integrations. Deny-by-default: reaches only routes that name it (see RolesGuard). */
   TENANT_ADMIN = 'TENANT_ADMIN',
+  /** Self-service borrower (portal). Deny-by-default like TENANT_ADMIN: reaches only routes that name it (see RolesGuard). */
+  BORROWER = 'BORROWER',
   /** Non-human actor (e.g. "Decision engine"). Cannot sign in and is in no @Roles() list. */
   SYSTEM = 'SYSTEM',
 }
