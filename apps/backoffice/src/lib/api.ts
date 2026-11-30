@@ -2,7 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { API_URL, SESSION_COOKIE } from './config';
-import type { Applicant, ApplicantOption, ApplicationDetail, BookingWorkspace, CommitteeAgenda, ApplicationSummary, ApplicationView, CollectionAccountView, CollectionContact, CollectionsQueueRow, CollectionsSummary, ContactChannel, DraftDetail, DraftSummary, AdminAuditRow, IntegrationCallRow, IntegrationsOverview, OfficerOption, ProblemDetails, Product, PromiseView, RecordPromiseBody, User, CreateRestructureBody, ProposeRestructureBody, RestructureStatus, RestructureView } from './types';
+import type { Applicant, ApplicantOption, ApplicationDetail, BookingWorkspace, CommitteeAgenda, ApplicationSummary, ApplicationView, CollectionAccountView, CollectionContact, CollectionsQueueRow, CollectionsSummary, ContactChannel, DraftDetail, DraftSummary, AdminAuditRow, IntegrationCallRow, IntegrationsOverview, OfficerOption, ProblemDetails, Product, PromiseView, RecordPromiseBody, User, CreateRestructureBody, ProposeRestructureBody, RestructureStatus, RestructureView, RecoveryBody, WriteOffStatus, WriteOffView } from './types';
 
 export class ApiError extends Error {
   constructor(public problem: ProblemDetails) {
@@ -188,4 +188,27 @@ export function decideRestructure(id: string, action: 'approve' | 'book', key: s
 
 export function rejectCollectionRestructure(id: string, reason: string): Promise<RestructureView> {
   return apiFetch<RestructureView>(`/collections/restructures/${encodeURIComponent(id)}/reject`, { method: 'POST', body: JSON.stringify({ reason }) });
+}
+
+export function getWriteOffs(status?: WriteOffStatus): Promise<WriteOffView[]> {
+  return apiFetch<WriteOffView[]>(`/collections/write-offs${status ? `?status=${encodeURIComponent(status)}` : ''}`);
+}
+
+export function recommendCollectionWriteOff(loanId: string, reason: string): Promise<WriteOffView> {
+  return apiFetch<WriteOffView>(`/collections/accounts/${encodeURIComponent(loanId)}/write-offs`, { method: 'POST', body: JSON.stringify({ reason }) });
+}
+
+export function approveCollectionWriteOff(id: string): Promise<WriteOffView> {
+  return apiFetch<WriteOffView>(`/collections/write-offs/${encodeURIComponent(id)}/approve`, { method: 'POST' });
+}
+
+export function rejectCollectionWriteOff(id: string, reason: string): Promise<WriteOffView> {
+  return apiFetch<WriteOffView>(`/collections/write-offs/${encodeURIComponent(id)}/reject`, { method: 'POST', body: JSON.stringify({ reason }) });
+}
+
+/** A recovery is money received: it carries an Idempotency-Key, and a repeat returns the original result. */
+export function recordWriteOffRecovery(id: string, body: RecoveryBody, key: string): Promise<WriteOffView> {
+  return apiFetch<WriteOffView>(`/collections/write-offs/${encodeURIComponent(id)}/recoveries`, {
+    method: 'POST', headers: { 'Idempotency-Key': key }, body: JSON.stringify(body),
+  });
 }

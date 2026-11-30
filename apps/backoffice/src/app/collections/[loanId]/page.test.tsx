@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CollectionAccountView, RestructureView } from '@/lib/types';
 
-vi.mock('@/app/actions', () => ({ logContact: vi.fn(), recordPromise: vi.fn(), proposeRestructure: vi.fn(), createRestructure: vi.fn() }));
+vi.mock('@/app/actions', () => ({ logContact: vi.fn(), recordPromise: vi.fn(), proposeRestructure: vi.fn(), createRestructure: vi.fn(), recommendWriteOff: vi.fn() }));
 
 const request: RestructureView = {
   id: 'r1', loanAccountId: 'l1', accountNumber: 'LN-90002', borrowerName: 'Edwin Salazar', source: 'BORROWER',
@@ -28,6 +28,7 @@ const base: CollectionAccountView = {
   },
   promises: [],
   restructure: null,
+  writeOff: null,
 };
 let view = base;
 vi.mock('@/lib/api', () => ({ getCollectionAccount: async () => view }));
@@ -166,5 +167,25 @@ describe('CollectionAccountPage', () => {
     expect(await render()).toContain('Outside contact hours (8:00 AM–8:00 PM Manila)');
     view = { ...base, dpd: 0, bucket: null, nextAction: null, contactRules: { ...base.contactRules, blockedReason: 'NOT_DELINQUENT' } };
     expect(await render()).toContain('Loan is current');
+  });
+
+  it('shows Recommend write-off at 120 DPD but not at 119 or while a request is live', async () => {
+    view = { ...base, dpd: 119, bucket: '90+' };
+    expect(await render()).not.toContain('Recommend write-off');
+    view = { ...base, dpd: 120, bucket: '90+' };
+    expect(await render()).toContain('Recommend write-off');
+    view = {
+      ...base, dpd: 128, bucket: '90+',
+      writeOff: {
+        id: 'w1', loanAccountId: 'l1', accountNumber: 'LN-90002', borrowerName: 'Edwin Salazar', reason: 'No contact', status: 'WRITTEN_OFF',
+        amountCentavos: 5000000, recommendedByName: 'Jun Ramos', recommendedAt: '2026-11-29T01:00:00.000Z', approvedByName: 'Rina Aquino',
+        approvedAt: '2026-11-29T02:00:00.000Z', rejectedByName: null, rejectedReason: null, rejectedAt: null, recoveries: [],
+        recoveredCentavos: 1500000, remainingCentavos: 3500000,
+      },
+    };
+    const html = await render();
+    expect(html).not.toContain('Recommend write-off');
+    expect(html).toContain('Written off');
+    expect(html).toContain('₱35,000.00');
   });
 });

@@ -63,7 +63,7 @@ describe('collections navigation', () => {
 
 describe('Credit committee nav', () => {
   it('Approver sees Credit committee', () => {
-    expect(labels('APPROVER')).toEqual(['Work queues', 'Credit committee', 'Restructuring']);
+    expect(labels('APPROVER')).toEqual(['Work queues', 'Credit committee', 'Restructuring', 'Write-offs']);
     expect(navItems('APPROVER')[1]).toMatchObject({ href: '/committee', icon: 'committee' });
   });
 
@@ -89,6 +89,16 @@ describe('restructuring navigation', () => {
   it('marks Restructuring active on its own page', () => {
     expect(isActive('/restructuring', '/restructuring')).toBe(true);
     expect(isActive('/restructuring', '/cases')).toBe(false);
+  });
+});
+
+describe('write-off navigation', () => {
+  it('shows an approver a Write-offs entry linking to /write-offs, after Restructuring', () => {
+    expect(navItems('APPROVER')[3]).toEqual({ label: 'Write-offs', href: '/write-offs', icon: 'writeoff' });
+  });
+
+  it.each(['LOAN_OFFICER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR', 'COLLECTIONS', 'TENANT_ADMIN'] as const)('does not show Write-offs to %s', (role) => {
+    expect(labels(role)).not.toContain('Write-offs');
   });
 });
 

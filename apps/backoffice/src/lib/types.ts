@@ -496,6 +496,7 @@ export interface CollectionAccountView {
   contactRules: ContactRules;
   promises: PromiseView[];
   restructure: RestructureView | null;
+  writeOff: WriteOffView | null;
 }
 
 /** Restructuring (LND-CLX-005). Money in integer centavos; the status is a stored workflow state. */
@@ -539,4 +540,42 @@ export interface ProposeRestructureBody {
 
 export interface CreateRestructureBody extends ProposeRestructureBody {
   reason: string;
+}
+
+/** Write-off (LND-CLX-008). Money in integer centavos; the status is a stored workflow state. */
+export type WriteOffStatus = 'RECOMMENDED' | 'WRITTEN_OFF' | 'REJECTED';
+
+export interface RecoveryView {
+  id: string;
+  amountCentavos: number;
+  receivedOn: string;
+  note: string | null;
+  recordedByName: string | null;
+  createdAt: string;
+}
+
+export interface WriteOffView {
+  id: string;
+  loanAccountId: string;
+  accountNumber: string;
+  borrowerName: string;
+  reason: string;
+  status: WriteOffStatus;
+  amountCentavos: number;
+  recommendedByName: string | null;
+  recommendedAt: string;
+  approvedByName: string | null;
+  approvedAt: string | null;
+  rejectedByName: string | null;
+  rejectedReason: string | null;
+  rejectedAt: string | null;
+  recoveries: RecoveryView[];
+  recoveredCentavos: number;
+  remainingCentavos: number;
+}
+
+export interface RecoveryBody {
+  amountCentavos: number;
+  receivedOn: string;
+  note?: string;
 }
