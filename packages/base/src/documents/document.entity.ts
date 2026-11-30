@@ -22,12 +22,17 @@ export class DocumentFile {
   @Column({ type: 'bytea', select: false })
   content: Buffer;
 
+  /** Staff id, or the applicant id for a portal upload (no FK to staff). */
   @Column({ name: 'uploaded_by_id', type: 'uuid' })
   uploadedById: string;
 
-  @ManyToOne(() => Staff)
+  @ManyToOne(() => Staff, { createForeignKeyConstraints: false })
   @JoinColumn({ name: 'uploaded_by_id' })
   uploadedBy?: Staff;
+
+  /** Set when a borrower uploaded the document through the portal (design D4). */
+  @Column({ name: 'uploaded_by_applicant_id', type: 'uuid', nullable: true })
+  uploadedByApplicantId: string | null;
 
   @CreateDateColumn({ name: 'uploaded_at', type: 'timestamptz' })
   uploadedAt: Date;

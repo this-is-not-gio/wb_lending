@@ -36,4 +36,11 @@ export class InformationRequest {
 
   @Column({ name: 'closed_at', type: 'timestamptz', nullable: true })
   closedAt: Date | null;
+
+  /** Set when the borrower responds through the portal (latest response wins). */
+  @Column({ name: 'borrower_responded_at', type: 'timestamptz', nullable: true })
+  borrowerRespondedAt: Date | null;
+
+  @Column({ name: 'borrower_note', type: 'text', nullable: true })
+  borrowerNote: string | null;
 }

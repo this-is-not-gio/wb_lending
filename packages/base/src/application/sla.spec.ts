@@ -100,12 +100,15 @@ describe('SLA_POLICY', () => {
       REFERRED: [8, 'Loan officers', Role.LOAN_OFFICER],
       PENDING_APPROVAL: [4, 'Approvers', Role.APPROVER],
       PENDING_COMMITTEE: [48, 'Credit committee', Role.APPROVER],
-      APPROVED: [24, 'Loan operations', Role.LOAN_OPS],
+      APPROVED: [null, 'Borrower', Role.BORROWER],
+      OFFER_ACCEPTED: [null, 'Borrower', Role.BORROWER],
+      SIGNED: [24, 'Loan operations', Role.LOAN_OPS],
       PENDING_CHECKER: [4, 'Ops supervisor', Role.LOAN_OPS_SUPERVISOR],
       INFO_REQUESTED: [null, 'Loan officers', Role.LOAN_OFFICER],
       DECLINED: null,
       DISBURSED: null,
       WITHDRAWN: null,
+      OFFER_DECLINED: null,
     });
   });
 
