@@ -35,11 +35,11 @@ export async function createTestApp(override?: (b: TestingModuleBuilder) => Test
 export async function resetCases(ds: DataSource) {
   await ds.query('TRUNCATE draft_history, intake_batch, admin_audit, integration_call, activity_history, idempotency_record, document, application_draft, application RESTART IDENTITY CASCADE');
   await ds.query('UPDATE tenant_module SET enabled = true, updated_at = now()');
-  // Configuration back to the seeded state: PL v6 PUBLISHED on rule set v4, no other product or version.
+  // Configuration back to the seeded state: PL v6 PUBLISHED on rule set v4, the seeded Home loan v1, no other product or version.
   const pl6 = SEED.productVersion.pl6;
-  await ds.query(`DELETE FROM product WHERE code <> 'PL'`);
+  await ds.query(`DELETE FROM product WHERE code NOT IN ('PL', 'HL')`);
   await ds.query(`UPDATE product SET current_version_id = $1 WHERE code = 'PL'`, [pl6]);
-  await ds.query('DELETE FROM product_version WHERE id <> $1', [pl6]);
+  await ds.query('DELETE FROM product_version WHERE id <> ALL($1)', [[pl6, SEED.productVersion.hl1]]);
   await ds.query(`UPDATE product_version SET status = 'PUBLISHED', reviewer_id = NULL, reviewer_name = NULL WHERE id = $1`, [pl6]);
   await ds.query(
     `UPDATE product p SET name = v.name, core_product_ref = v.core_product_ref, min_amount_centavos = v.min_amount_centavos,

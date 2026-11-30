@@ -37,11 +37,23 @@ function friendlyDetail(detail: string | undefined): string | undefined {
   return detail;
 }
 
+/** Committee threshold (₱1,000,000.00): mirrors the API constant. Display only; the API routes the case. */
+export const COMMITTEE_THRESHOLD_CENTAVOS = 100_000_000;
+export const COMMITTEE_NOTE = 'Goes to credit committee (above ₱1,000,000)';
+
+/** True when this recommendation will go straight to credit committee: approve or counter-offer strictly above the threshold. */
+export function goesToCommittee(action: string, amountCentavos: number | null): boolean {
+  if (action === 'DECLINE' || amountCentavos == null) return false;
+  return amountCentavos > COMMITTEE_THRESHOLD_CENTAVOS;
+}
+
 /** Staff-facing text for an API refusal on the review endpoints. */
 export function refusalMessage(problem: Pick<ProblemDetails, 'type' | 'reason' | 'hint' | 'detail' | 'title' | 'errors'>): string {
   const hint = problem.hint ?? 'Route to credit committee.';
   if (problem.type === '/problems/authority-breach') {
     switch (problem.reason) {
+      case 'ABOVE_COMMITTEE_THRESHOLD':
+        return `Above the ₱1,000,000 committee threshold: no single approver can approve this amount. ${hint}`;
       case 'ABOVE_AUTHORITY':
         return `Above your approval authority. ${hint}`;
       case 'GRADE_NOT_ALLOWED':

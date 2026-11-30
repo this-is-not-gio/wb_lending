@@ -7,7 +7,7 @@ const rec = (id: number, kind: ReviewAction['kind'], amount: number | null, teno
 });
 const row = (id: string): AgendaRow => ({
   applicationId: id, reference: id, applicantName: id, amount: 1, tenorMonths: 1, score: null, grade: null, approvals: 0, voted: 0,
-  quorum: 2, memberCount: 3, status: 'PENDING_COMMITTEE', routedAt: 'x', myVote: null,
+  quorum: 2, memberCount: 3, status: 'PENDING_COMMITTEE', routedAt: 'x', myVote: null, reason: 'NO_GRADE', reasonText: 'no score or grade',
 });
 
 describe('committee helpers', () => {

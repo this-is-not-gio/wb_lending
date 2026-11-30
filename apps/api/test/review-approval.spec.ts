@@ -291,4 +291,25 @@ describe('referral-review', () => {
       expect(res.body.map((a: { id: string }) => a.id)).toEqual([pending]);
     });
   });
+
+  describe('Committee threshold caps approver authority', () => {
+    it('Large limit still blocked', async () => {
+      await ctx.ds.query(`UPDATE staff SET approval_limit_centavos = $2 WHERE id = $1`, [SEED.staff.rina, pesos(5_000_000)]);
+      const id = (await createApplicationWithDocs(ctx, paolo, {
+        applicantId: SEED.applicant.carmen, productId: SEED.product.hl, amount: pesos(4_500_000), tenorMonths: 240,
+      })).body.id as string;
+      // A decline recommendation is the only normal way an above-threshold case reaches PENDING_APPROVAL; an approve
+      // recommendation is then recorded directly, standing in for any other path that could bring one here.
+      await recommend(id, { action: 'DECLINE', reasonCode: 'RR_INCOME_VERIFIED' }).expect(200);
+      await ctx.ds.query(
+        `INSERT INTO review_action (application_id, kind, action, actor_id, reason_code, note, amount_centavos, tenor_months)
+         VALUES ($1, 'RECOMMENDATION', 'APPROVE', $2, 'RR_INCOME_VERIFIED', null, $3, 240)`,
+        [id, SEED.staff.paolo, pesos(4_500_000)],
+      );
+      const res = await act(id, { action: 'APPROVE' }).expect(403);
+      expect(res.body).toMatchObject({ type: '/problems/authority-breach', reason: 'ABOVE_COMMITTEE_THRESHOLD', hint: 'Route to credit committee.' });
+      expect((await view(id)).application.status).toBe('PENDING_APPROVAL');
+    });
+  });
 });
+

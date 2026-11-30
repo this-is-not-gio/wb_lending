@@ -1,3 +1,4 @@
+import { ApplicationService, ReviewService, seedHomeLoanCases } from '@wb-lending/base';
 import { createApplicationWithDocs, createTestApp, resetCases, SEED, signOffer, TestCtx, tokenFor } from './helpers';
 
 describe('credit-committee', () => {
@@ -387,6 +388,116 @@ describe('credit-committee', () => {
     it('A case never routed has no committee details', async () => {
       const id = await outageCase();
       expect((await view(id)).committee).toBeNull();
+    });
+  });
+
+  describe('Automatic routing above the committee threshold', () => {
+    /** Carmen Lagman's Home loan case, REFERRED (auto-approve limit 0). */
+    const homeLoan = async (amountPesos: number, tenorMonths = 240) => {
+      const body = (await createApplicationWithDocs(ctx, paolo, {
+        applicantId: SEED.applicant.carmen, productId: SEED.product.hl, amount: pesos(amountPesos), tenorMonths,
+      })).body;
+      expect(body.status).toBe('REFERRED');
+      return body.id as string;
+    };
+
+    it('Home loan goes to committee', async () => {
+      const id = await homeLoan(4_500_000);
+      const res = await recommend(id, { action: 'APPROVE', reasonCode: 'RR_INCOME_VERIFIED' }).expect(200);
+      expect(res.body.application.status).toBe('PENDING_COMMITTEE');
+      expect(res.body.committee).toMatchObject({
+        routedBy: { id: SEED.staff.paolo, name: 'Paolo Tan' },
+        reason: 'ABOVE_COMMITTEE_THRESHOLD',
+        note: 'Automatic: amount above ₱1,000,000 committee threshold',
+        quorum: 2,
+        memberCount: 3,
+      });
+      const moves = res.body.history.filter((h: { fromStatus: string; toStatus: string }) => h.fromStatus === 'REFERRED');
+      expect(moves).toHaveLength(1);
+      expect(moves[0]).toMatchObject({ actorName: 'Paolo Tan', fromStatus: 'REFERRED', toStatus: 'PENDING_COMMITTEE' });
+      expect(await count('activity_history', `application_id = '${id}' AND to_status = 'PENDING_APPROVAL'`)).toBe(0);
+      const agenda = (await ctx.http().get('/committee').set(auth(rina)).expect(200)).body;
+      expect(agenda.waiting).toEqual(
+        expect.arrayContaining([expect.objectContaining({ applicationId: id, reason: 'ABOVE_COMMITTEE_THRESHOLD', reasonText: 'above committee threshold' })]),
+      );
+    });
+
+    it('Counter-offer below the threshold goes to an approver', async () => {
+      const id = await homeLoan(1_200_000);
+      const res = await recommend(id, { action: 'COUNTER_OFFER', amount: pesos(900_000), tenorMonths: 240, reasonCode: 'RR_REDUCED_EXPOSURE' }).expect(200);
+      expect(res.body.application.status).toBe('PENDING_APPROVAL');
+      expect(await count('committee_case')).toBe(0);
+    });
+
+    it('Counter-offer still above the threshold goes to committee', async () => {
+      const id = await homeLoan(4_500_000);
+      const res = await recommend(id, { action: 'COUNTER_OFFER', amount: pesos(1_000_000) + 1, tenorMonths: 240, reasonCode: 'RR_REDUCED_EXPOSURE' }).expect(200);
+      expect(res.body.application.status).toBe('PENDING_COMMITTEE');
+    });
+
+    it('Exactly the threshold goes to an approver', async () => {
+      const id = await homeLoan(1_000_000);
+      const res = await recommend(id, { action: 'APPROVE', reasonCode: 'RR_INCOME_VERIFIED' }).expect(200);
+      expect(res.body.application.status).toBe('PENDING_APPROVAL');
+      expect(await count('committee_case')).toBe(0);
+    });
+
+    it('Decline above the threshold goes to an approver', async () => {
+      const id = await homeLoan(4_500_000);
+      const res = await recommend(id, { action: 'DECLINE', reasonCode: 'RR_INCOME_VERIFIED' }).expect(200);
+      expect(res.body.application.status).toBe('PENDING_APPROVAL');
+      expect(await count('committee_case')).toBe(0);
+    });
+
+    it('An approver cannot route an above-threshold case before the officer recommends', async () => {
+      const id = await homeLoan(4_500_000);
+      await route(id, { note: 'Large home loan' }).expect(409);
+      expect((await view(id)).application.status).toBe('REFERRED');
+      expect(await count('committee_case')).toBe(0);
+    });
+
+    it('The officer cannot vote', async () => {
+      const id = await homeLoan(4_500_000);
+      await recommend(id, { action: 'APPROVE', reasonCode: 'RR_INCOME_VERIFIED' }).expect(200);
+      await vote(id, { vote: 'APPROVE' }, paolo).expect(403);
+      expect(await count('committee_vote')).toBe(0);
+    });
+
+    it('Without a quorum of eligible members the recommendation fails with 409 and nothing is saved', async () => {
+      const id = await homeLoan(4_500_000);
+      await ctx.ds.query(`UPDATE staff SET committee_member = false WHERE id = ANY($1)`, [[SEED.staff.jose, SEED.staff.maria]]);
+      await recommend(id, { action: 'APPROVE', reasonCode: 'RR_INCOME_VERIFIED' }).expect(409);
+      expect((await view(id)).application.status).toBe('REFERRED');
+      expect(await count('review_action', `application_id = '${id}'`)).toBe(0);
+      expect(await count('committee_case')).toBe(0);
+    });
+
+    it('Seed: Carmen is REFERRED and Eduardo is already routed to committee, and a second run changes nothing', async () => {
+      const applications = ctx.app.get(ApplicationService);
+      const review = ctx.app.get(ReviewService);
+      await seedHomeLoanCases(ctx.ds, applications, review);
+      await seedHomeLoanCases(ctx.ds, applications, review);
+      const rows: Array<{ applicant_id: string; status: string; reason: string | null; routed_by: string | null }> = await ctx.ds.query(
+        `SELECT a.applicant_id, a.status, cc.reason, cc.routed_by FROM application a
+           LEFT JOIN committee_case cc ON cc.application_id = a.id ORDER BY a.applicant_id`,
+      );
+      expect(rows).toEqual([
+        { applicant_id: SEED.applicant.carmen, status: 'REFERRED', reason: null, routed_by: null },
+        { applicant_id: SEED.applicant.eduardo, status: 'PENDING_COMMITTEE', reason: 'ABOVE_COMMITTEE_THRESHOLD', routed_by: SEED.staff.paolo },
+      ]);
+      const eduardo = await ctx.ds.query(
+        `SELECT h.from_status, h.to_status, h.actor_id FROM activity_history h JOIN application a ON a.id = h.application_id
+          WHERE a.applicant_id = $1 AND h.from_status = 'REFERRED'`,
+        [SEED.applicant.eduardo],
+      );
+      expect(eduardo).toEqual([{ from_status: 'REFERRED', to_status: 'PENDING_COMMITTEE', actor_id: SEED.staff.paolo }]);
+      // Members see Paolo's recommendation before voting.
+      const [rec] = await ctx.ds.query(
+        `SELECT r.action, r.actor_id, r.amount_centavos::bigint AS amount, r.reason_code FROM review_action r
+           JOIN application a ON a.id = r.application_id WHERE a.applicant_id = $1 AND r.kind = 'RECOMMENDATION'`,
+        [SEED.applicant.eduardo],
+      );
+      expect(rec).toMatchObject({ action: 'APPROVE', actor_id: SEED.staff.paolo, amount: String(pesos(3_200_000)), reason_code: 'RR_INCOME_VERIFIED' });
     });
   });
 });

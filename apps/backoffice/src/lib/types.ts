@@ -521,6 +521,9 @@ export interface AgendaRow {
   status: string;
   routedAt: string;
   myVote: CommitteeVoteType | null;
+  /** Routing reason code and its text, e.g. "above committee threshold". */
+  reason: string;
+  reasonText: string;
 }
 
 export interface CommitteeAgenda {

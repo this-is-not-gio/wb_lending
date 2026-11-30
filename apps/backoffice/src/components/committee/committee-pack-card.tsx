@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
 import { CaseCard, KeyValues } from '@/components/case/case-card';
 import { GradeTile } from '@/components/case/grade-tile';
 import { NO_SCORE_TEXT, liveRecommendation, recommendedTerms } from '@/lib/committee';
@@ -18,7 +20,17 @@ export function CommitteePackCard({ detail }: { detail: ApplicationDetail }) {
   const triggers = decision?.triggers ?? [];
 
   return (
-    <CaseCard title="Committee pack" tag={`${a.reference} · ${applicant.fullName}`}>
+    <CaseCard
+      title="Committee pack"
+      tag={`${a.reference} · ${applicant.fullName}`}
+      footer={
+        <div className="flex justify-end">
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/cases/${a.id}`}>Open case</Link>
+          </Button>
+        </div>
+      }
+    >
       <div className="space-y-5">
         <KeyValues
           single
@@ -59,6 +71,9 @@ export function CommitteePackCard({ detail }: { detail: ApplicationDetail }) {
             <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Officer recommendation</h3>
             <p className="mt-1 text-sm">
               <span className="font-medium">{ACTION_LABEL[rec.action] ?? rec.action}</span>
+              {rec.amountCentavos != null && (
+                <span data-testid="pack-recommended-terms"> · {formatCentavos(rec.amountCentavos)}{rec.tenorMonths != null && <> over {rec.tenorMonths} months</>}</span>
+              )}
               {rec.reasonCode && <> · {REASON_LABELS[rec.reasonCode] ?? rec.reasonCode}</>}
             </p>
             <p className="text-xs text-muted-foreground">{rec.actorName ?? 'Unknown'}{rec.note && <> · “{rec.note}”</>}</p>

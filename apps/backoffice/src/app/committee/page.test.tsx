@@ -39,7 +39,7 @@ const MEMBERS = () => [member('rina', 'Rina Aquino'), member('jose', 'Jose Santo
 const row = (over: Partial<AgendaRow> = {}): AgendaRow => ({
   applicationId: 'app1', reference: 'APP-00007', applicantName: 'Nina Castillo', amount: 10000000, tenorMonths: 24,
   score: null, grade: null, approvals: 0, voted: 0, quorum: 2, memberCount: 3, status: 'PENDING_COMMITTEE',
-  routedAt: '2026-11-29T01:00:00.000Z', myVote: null, ...over,
+  routedAt: '2026-11-29T01:00:00.000Z', myVote: null, reason: 'NO_GRADE', reasonText: 'no score or grade', ...over,
 });
 
 const recommendation: ReviewAction = {
@@ -98,6 +98,8 @@ describe('Credit committee screen', () => {
     expect(html).toContain('No score: credit bureau unavailable');
     expect(html).toContain('Credit bureau unavailable.');
     expect(html).toContain('Known customer; bureau unavailable');
+    expect(html).toMatch(/<a[^>]*href="\/cases\/app1"[^>]*>Open case<\/a>/);
+    expect(html).toMatch(/data-testid="pack-recommended-terms"[^>]*>.*₱100,000.00.*over.*24.*months/);
     expect(html).toContain('No bureau score; needs committee');
     // Votes card
     expect(html).toContain('0 of 3 voted · 0 approvals · quorum 2');
@@ -105,6 +107,17 @@ describe('Credit committee screen', () => {
     expect(html).toMatch(/>Approve with conditions<\/button>/);
     expect(html).toMatch(/>Decline<\/button>/);
     expect(html).not.toContain('data-testid="minutes"');
+  });
+
+  it('Agenda shows a case routed above the committee threshold with its reason', async () => {
+    state.agenda = {
+      waiting: [row({ applicantName: 'Carmen Lagman', amount: 450000000, reason: 'ABOVE_COMMITTEE_THRESHOLD', reasonText: 'above committee threshold' })],
+      resolved: [],
+    };
+    const html = await render();
+    expect(html).toContain('Carmen Lagman');
+    expect(html).toContain('>Reason<');
+    expect(html).toContain('above committee threshold');
   });
 
   it('Voted member sees no actions', async () => {
