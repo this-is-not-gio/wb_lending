@@ -1,6 +1,6 @@
 ## 0. Dependency
 
-- [ ] 0.1 When aml (`feat/screening-simulator`) has committed, rebase onto it (or onto `main` after it merges). Verify: `pnpm -r typecheck` passes.
+- [x] 0.1 When aml (`feat/screening-simulator`) has committed, rebase onto it (or onto `main` after it merges). Verify: `pnpm -r typecheck` passes.
 
 ## 1. Contracts and data
 
