@@ -34,7 +34,7 @@ describe('loan-application', () => {
     const res = await get('/applicants').expect(200);
     const names = res.body.map((a: { fullName: string }) => a.fullName);
     expect(names).toEqual(expect.arrayContaining(['Maria Santos', 'Joel Reyes', 'Teresa Lim', 'Noel Garcia']));
-    expect(res.body).toHaveLength(8);
+    expect(res.body).toHaveLength(9);
     // Prefill fields only; never sanctions, default, bureau or verified income.
     expect(Object.keys(res.body[0]).sort()).toEqual(
       ['dateOfBirth', 'declaredMonthlyIncomeCentavos', 'employer', 'fullName', 'id', 'monthlyObligationsCentavos', 'yearsAsCustomer'],

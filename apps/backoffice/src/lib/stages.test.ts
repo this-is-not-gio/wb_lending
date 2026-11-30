@@ -26,6 +26,10 @@ describe('stageTrack', () => {
     const s = states('APPROVED', h('SUBMITTED', 'REFERRED', 'PENDING_APPROVAL', 'APPROVED'));
     expect(s.slice(2, 5)).toEqual(['Review:done', 'Approval:done', 'Booking:current']);
   });
+  it('PENDING_COMMITTEE: Approval is current', () => {
+    const s = states('PENDING_COMMITTEE', h('SUBMITTED', 'REFERRED', 'PENDING_APPROVAL', 'PENDING_COMMITTEE'));
+    expect(s.slice(2, 5)).toEqual(['Review:done', 'Approval:current', 'Booking:todo']);
+  });
   it('PENDING_CHECKER: Booking done, Pending checker current', () => {
     const s = states('PENDING_CHECKER', h('SUBMITTED', 'APPROVED', 'PENDING_CHECKER'));
     expect(s.slice(4)).toEqual(['Booking:done', 'Pending checker:current', 'Disbursed:todo']);

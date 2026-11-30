@@ -16,6 +16,10 @@ describe('statusMeta', () => {
     expect(statusMeta('PENDING_CHECKER')).toEqual({ label: 'Pending checker', tone: 'info' });
   });
 
+  it('maps PENDING_COMMITTEE to a warning badge reading "Credit committee"', () => {
+    expect(statusMeta('PENDING_COMMITTEE')).toEqual({ label: 'Credit committee', tone: 'warning' });
+  });
+
   it('maps DECLINED to a danger badge reading "Declined"', () => {
     expect(statusMeta('DECLINED')).toEqual({ label: 'Declined', tone: 'danger' });
   });

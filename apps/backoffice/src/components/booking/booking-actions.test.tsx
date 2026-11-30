@@ -11,6 +11,7 @@ const refresh = vi.fn();
 const prepareBooking = vi.fn();
 const checkBooking = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
+vi.mock('@/app/committee/actions', () => ({ routeToCommittee: vi.fn(), castVote: vi.fn() }));
 vi.mock('@/app/actions', () => ({
   prepareBooking: (...a: unknown[]) => prepareBooking(...a),
   checkBooking: (...a: unknown[]) => checkBooking(...a),

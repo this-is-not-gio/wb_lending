@@ -11,9 +11,11 @@ import { transition } from '../application/transition';
 import { InformationRequest } from '../information-request/information-request.entity';
 import { SYSTEM_ACTOR } from '../decisioning/system-actor';
 import {
-  ABOVE_LIMIT, F1_MARIA, F2_JOEL, F6_SANCTIONS, GREY_ZONE, HIGH_DTI,
+  ABOVE_LIMIT, caseInput, F1_MARIA, F2_JOEL, F6_SANCTIONS, GREY_ZONE, HIGH_DTI,
 } from '../decisioning/engine/fixtures';
 import type { DecisionInput } from '../decisioning/engine/types';
+import type { BureauSimulator } from '../decisioning/bureau.simulator';
+import type { ReviewService } from '../review/review.service';
 
 /** Fixed ids so tests, demos and the backoffice can reference seeded rows. */
 export const SEED = {
@@ -23,6 +25,8 @@ export const SEED = {
     marco: '00000000-0000-4000-8000-000000000003',
     ella: '00000000-0000-4000-8000-000000000004',
     jun: '00000000-0000-4000-8000-000000000005',
+    jose: '00000000-0000-4000-8000-000000000006',
+    maria: '00000000-0000-4000-8000-000000000007',
   },
   /** Non-login actor that owns automated status changes. A system actor, not a person: it is a `staff` row (needed for history foreign keys) with role SYSTEM, which can never sign in. */
   engine: SYSTEM_ACTOR.id,
@@ -38,20 +42,24 @@ export const SEED = {
     infoRequested: '20000000-0000-4000-8000-000000000007',
     /** Referred, then the officer withdrew the application (WITHDRAWN). */
     withdrawn: '20000000-0000-4000-8000-000000000008',
+    /** Referred during a bureau outage: the committee demo case. */
+    nina: '20000000-0000-4000-8000-000000000009',
   },
 } as const;
 
 const peso = (p: number) => p * 100;
 
 export const STAFF: Staff[] = [
-  { id: SEED.staff.paolo, name: 'Paolo Tan', role: Role.LOAN_OFFICER, approvalLimitCentavos: null, allowedGrades: [] },
-  { id: SEED.staff.rina, name: 'Rina Aquino', role: Role.APPROVER, approvalLimitCentavos: peso(1_000_000), allowedGrades: ['A', 'B', 'C'] },
-  { id: SEED.staff.marco, name: 'Marco Bautista', role: Role.LOAN_OPS, approvalLimitCentavos: null, allowedGrades: [] },
-  { id: SEED.staff.ella, name: 'Ella Reyes', role: Role.LOAN_OPS_SUPERVISOR, approvalLimitCentavos: null, allowedGrades: [] },
-  { id: SEED.staff.jun, name: 'Jun Ramos', role: Role.COLLECTIONS, approvalLimitCentavos: null, allowedGrades: [] },
+  { id: SEED.staff.paolo, name: 'Paolo Tan', role: Role.LOAN_OFFICER, approvalLimitCentavos: null, allowedGrades: [], committeeMember: false },
+  { id: SEED.staff.rina, name: 'Rina Aquino', role: Role.APPROVER, approvalLimitCentavos: peso(1_000_000), allowedGrades: ['A', 'B', 'C'], committeeMember: true },
+  { id: SEED.staff.marco, name: 'Marco Bautista', role: Role.LOAN_OPS, approvalLimitCentavos: null, allowedGrades: [], committeeMember: false },
+  { id: SEED.staff.ella, name: 'Ella Reyes', role: Role.LOAN_OPS_SUPERVISOR, approvalLimitCentavos: null, allowedGrades: [], committeeMember: false },
+  { id: SEED.staff.jose, name: 'Jose Santos', role: Role.APPROVER, approvalLimitCentavos: peso(1_000_000), allowedGrades: ['A', 'B', 'C'], committeeMember: true },
+  { id: SEED.staff.maria, name: 'Maria Villareal', role: Role.APPROVER, approvalLimitCentavos: peso(1_000_000), allowedGrades: ['A', 'B', 'C'], committeeMember: true },
+  { id: SEED.staff.jun, name: 'Jun Ramos', role: Role.COLLECTIONS, approvalLimitCentavos: null, allowedGrades: [], committeeMember: false },
 ];
 
-const ENGINE: Staff = { id: SYSTEM_ACTOR.id, name: SYSTEM_ACTOR.name, role: Role.SYSTEM, approvalLimitCentavos: null, allowedGrades: [] };
+const ENGINE: Staff = { id: SYSTEM_ACTOR.id, name: SYSTEM_ACTOR.name, role: Role.SYSTEM, approvalLimitCentavos: null, allowedGrades: [], committeeMember: false };
 
 export const PRODUCTS: Product[] = [
   {
@@ -123,7 +131,13 @@ const DEMO: DemoCase[] = [
   { id: SEED.applicant.withdrawn, name: 'Noel Garcia', employer: 'Garcia Family Bakery (owner)', fixture: GREY_ZONE, bureau: 'FULL', purpose: 'Medical expenses', hoursAgo: 6, then: { to: ApplicationStatus.WITHDRAWN, hoursAgo: 5 } },
 ];
 
-export const APPLICANTS: Applicant[] = DEMO.map((d) => applicantFrom(d.id, d.name, d.employer, d.fixture, d.bureau));
+/** Clean applicant for the committee demo case: she scores normally, so only the bureau outage makes her a referral. */
+const NINA_INPUT = caseInput(100_000, 24, { dateOfBirth: '1994-05-20', yearsAsCustomer: 4 });
+
+export const APPLICANTS: Applicant[] = [
+  ...DEMO.map((d) => applicantFrom(d.id, d.name, d.employer, d.fixture, d.bureau)),
+  applicantFrom(SEED.applicant.nina, 'Nina Castillo', 'Harborview Logistics', NINA_INPUT, 'FULL'),
+];
 
 /** Idempotent: upserts by fixed id, so running it twice leaves the same rows. */
 export async function seed(ds: DataSource): Promise<void> {
@@ -202,4 +216,54 @@ async function moveDemoCase(ds: DataSource, applicationId: string, step: NonNull
       await transition(m, app, ApplicationStatus.WITHDRAWN, actor, 'Application withdrawn: Borrower chose another lender', { at });
     }
   });
+}
+
+/**
+ * Committee demo case (design 13): Nina Castillo is submitted while the bureau is down, so she is referred with
+ * no score, and Paolo recommends approval. The case is left in PENDING_APPROVAL, where Rina's approval is blocked
+ * with NO_GRADE and she routes it to committee. Created through the services; only when it does not exist yet.
+ */
+export async function seedCommitteeDemoCase(
+  ds: DataSource,
+  applications: ApplicationService,
+  review: ReviewService,
+  bureau: BureauSimulator,
+): Promise<void> {
+  if (await ds.getRepository(Application).countBy({ applicantId: SEED.applicant.nina })) return;
+  const paolo: AuthUser = { id: SEED.staff.paolo, name: 'Paolo Tan', role: Role.LOAN_OFFICER };
+  const content = Buffer.from('%PDF-1.4\n% synthetic document for Nina Castillo\n%%EOF\n');
+  const documentIds: string[] = [];
+  for (const req of PRODUCTS[0].requiredDocuments) {
+    const doc = await ds.getRepository(DocumentFile).save(
+      ds.getRepository(DocumentFile).create({
+        type: req.type,
+        fileName: `${req.type.toLowerCase()}-nina-castillo.pdf`,
+        contentType: 'application/pdf',
+        sizeBytes: content.length,
+        content,
+        uploadedById: paolo.id,
+        applicationId: null,
+      }),
+    );
+    documentIds.push(doc.id);
+  }
+  const previous = bureau.getMode();
+  bureau.setMode('OUTAGE');
+  let created;
+  try {
+    created = await applications.create(
+      {
+        applicantId: SEED.applicant.nina,
+        productId: SEED.product.pl,
+        amount: NINA_INPUT.application.amountCentavos,
+        tenorMonths: NINA_INPUT.application.tenorMonths,
+        purpose: 'Equipment purchase',
+        documentIds,
+      },
+      paolo,
+    );
+  } finally {
+    bureau.setMode(previous);
+  }
+  await review.recommend(created.id, { action: 'APPROVE', reasonCode: 'RR_OTHER', note: 'Known customer; bureau unavailable' }, paolo);
 }

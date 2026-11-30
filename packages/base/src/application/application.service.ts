@@ -9,6 +9,7 @@ import { Product } from '../catalog/product.entity';
 import { price } from '../booking/schedule/pricing';
 import { DecisionRecord } from '../decisioning/decision-record.entity';
 import { InformationRequest } from '../information-request/information-request.entity';
+import { loadCommittee } from '../review/committee/committee.read';
 import { ReviewAction } from '../review/review-action.entity';
 import { Staff } from '../staff/staff.entity';
 import { BookingRequest, DisbursementRecord, InstallmentRow, LoanAccount } from '../booking/booking.entities';
@@ -362,6 +363,7 @@ export class ApplicationService {
         uploadedAt: d.uploadedAt,
       })),
       approvedTerms: terms,
+      committee: await loadCommittee(this.ds, id),
       reviewActions: actions.map((a) => ({ ...a, actorName: names.get(a.actorId) ?? null })),
       applicant: app.applicant!,
       product: app.product!,

@@ -5,6 +5,7 @@ const ACTOR: Record<string, { role: Role; label: string } | null> = {
   REFERRED: { role: 'LOAN_OFFICER', label: 'a loan officer' },
   INFO_REQUESTED: { role: 'LOAN_OFFICER', label: 'a loan officer' },
   PENDING_APPROVAL: { role: 'APPROVER', label: 'an approver' },
+  PENDING_COMMITTEE: { role: 'APPROVER', label: 'the credit committee' },
   APPROVED: { role: 'LOAN_OPS', label: 'loan operations' },
   PENDING_CHECKER: { role: 'LOAN_OPS_SUPERVISOR', label: 'a loan operations supervisor' },
 };

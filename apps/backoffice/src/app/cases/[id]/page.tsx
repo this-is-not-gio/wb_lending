@@ -19,7 +19,7 @@ import { BreadcrumbTail } from '@/components/site-header/breadcrumbs';
 
 export default async function CaseDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [{ application: a, bookingChecklist, documents, applicant, product, history, decision, reviewActions, approvedTerms, bookingRequest, loanAccount, schedule, disbursement, openInformationRequest, informationRequests, assignedOfficer }, me, simulators] = await Promise.all([
+  const [{ application: a, bookingChecklist, documents, applicant, product, history, decision, reviewActions, approvedTerms, committee, bookingRequest, loanAccount, schedule, disbursement, openInformationRequest, informationRequests, assignedOfficer }, me, simulators] = await Promise.all([
     getApplication(id),
     getMe(),
     getSimulatorModes(),
@@ -67,6 +67,7 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
             latestReview={reviewActions[reviewActions.length - 1] ?? null}
             approvedTerms={approvedTerms}
             documentOptions={product.requiredDocuments.filter((r) => !documents.some((d) => d.type === r.type)).map((r) => r.label)}
+            committee={committee && { approvals: committee.approvals, quorum: committee.quorum }}
           />
           <DocumentsCard documents={documents} suggested={product.requiredDocuments} requests={informationRequests} />
           <ActivityCard history={history} />

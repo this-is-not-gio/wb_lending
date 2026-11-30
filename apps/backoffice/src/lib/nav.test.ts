@@ -45,6 +45,22 @@ describe('collections navigation', () => {
   });
 });
 
+describe('Credit committee nav', () => {
+  it('Approver sees Credit committee', () => {
+    expect(labels('APPROVER')).toEqual(['Work queues', 'Credit committee']);
+    expect(navItems('APPROVER')[1]).toMatchObject({ href: '/committee', icon: 'committee' });
+  });
+
+  it.each(['LOAN_OFFICER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'] as const)('%s does not see Credit committee', (role) => {
+    expect(labels(role)).not.toContain('Credit committee');
+  });
+
+  it('marks Credit committee active on its own page', () => {
+    expect(isActive('/committee', '/committee')).toBe(true);
+    expect(isActive('/cases', '/committee')).toBe(false);
+  });
+});
+
 describe('isActive', () => {
   it('marks New application active and Work queues not on /cases/new', () => {
     expect(isActive('/cases/new', '/cases/new')).toBe(true);

@@ -3,19 +3,20 @@ import type { Role } from './types';
 export interface NavItem {
   label: string;
   href: string;
-  icon: 'cases' | 'new' | 'book' | 'alert' | 'send' | 'collections';
+  icon: 'cases' | 'new' | 'book' | 'alert' | 'send' | 'collections' | 'committee';
   /** Section heading; items without one sit in the unlabelled first section. */
   group?: string;
 }
 
 /**
  * Sidebar entries for a role. Pure data so it can be unit tested.
- * Hiding "New application" and the "Closing and booking" group is cosmetic: the API enforces who may do what.
+ * Hiding "New application", "Credit committee" and the "Closing and booking" group is cosmetic: the API enforces who may do what.
  */
 export function navItems(role: Role): NavItem[] {
   if (role === 'COLLECTIONS') return [{ label: 'Collections', href: '/collections', icon: 'collections' }];
   const items: NavItem[] = [{ label: 'Work queues', href: '/cases', icon: 'cases' }];
   if (role === 'LOAN_OFFICER') items.push({ label: 'New application', href: '/cases/new', icon: 'new' });
+  if (role === 'APPROVER') items.push({ label: 'Credit committee', href: '/committee', icon: 'committee' });
   if (role === 'LOAN_OPS' || role === 'LOAN_OPS_SUPERVISOR') {
     const group = 'Closing and booking';
     items.push(
