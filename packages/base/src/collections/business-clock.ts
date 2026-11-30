@@ -7,6 +7,8 @@ export function manilaDate(at: Date): string {
   return MANILA_DATE.format(at);
 }
 
+export const CLOCK_REAL = 'REAL';
+
 export interface ClockState {
   now: string;
   businessDate: string;
@@ -35,11 +37,17 @@ export class BusinessClock {
       this.override = null;
       return;
     }
-    const t = Date.parse(value);
-    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T/.test(value) || Number.isNaN(t)) {
-      throw new InvalidClockValueError(value);
-    }
-    this.override = new Date(t);
+    if (!BusinessClock.isValid(value)) throw new InvalidClockValueError(value);
+    this.override = new Date(Date.parse(value));
+  }
+
+  static isValid(value: unknown): value is string {
+    return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value) && !Number.isNaN(Date.parse(value));
+  }
+
+  /** Console mode: the override as ISO 8601, or `REAL` (design 7.1). */
+  mode(): string {
+    return this.override ? this.override.toISOString() : CLOCK_REAL;
   }
 
   state(): ClockState {

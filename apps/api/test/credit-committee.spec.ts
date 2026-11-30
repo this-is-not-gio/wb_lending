@@ -8,6 +8,7 @@ describe('credit-committee', () => {
   let ella: string;
   let jose: string;
   let maria: string;
+  let leo: string;
   const auth = (t: string) => ({ Authorization: `Bearer ${t}` });
   const pesos = (n: number) => n * 100;
   let keySeq = 0;
@@ -24,7 +25,7 @@ describe('credit-committee', () => {
   const vote = (id: string, body: object, token: string) =>
     ctx.http().post(`/applications/${id}/committee/votes`).set(auth(token)).send(body);
   const view = async (id: string, token = paolo) => (await ctx.http().get(`/applications/${id}`).set(auth(token)).expect(200)).body;
-  const setBureau = (mode: string) => ctx.http().put('/simulators/credit-bureau').set(auth(paolo)).send({ mode }).expect(200);
+  const setBureau = (mode: string) => ctx.http().put('/simulators/credit-bureau').set(auth(leo)).send({ mode }).expect(200); // tenant admin only (integrations-console)
   const count = async (table: string, where = 'true') =>
     (await ctx.ds.query(`SELECT count(*)::int AS n FROM ${table} WHERE ${where}`))[0].n as number;
 
@@ -55,6 +56,7 @@ describe('credit-committee', () => {
         tokenFor(ctx, id),
       ),
     );
+    leo = await tokenFor(ctx, SEED.staff.leo);
   });
   beforeEach(async () => {
     await resetCases(ctx.ds);

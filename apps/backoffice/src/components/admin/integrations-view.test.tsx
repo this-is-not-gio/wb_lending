@@ -20,7 +20,7 @@ Element.prototype.scrollIntoView ??= () => {};
 
 const MODES = ['NORMAL', 'OUTAGE', 'TIMEOUT'] as const;
 const adapter = (over: Partial<IntegrationAdapter> & Pick<IntegrationAdapter, 'key' | 'category'>): IntegrationAdapter => ({
-  provider: 'Simulated', providerMode: 'SIMULATED', mode: 'NORMAL', status: 'HEALTHY', modesAllowed: [...MODES],
+  provider: 'Simulated', providerMode: 'SIMULATED', mode: 'NORMAL', status: 'HEALTHY', modesAllowed: [...MODES], normalMode: 'NORMAL',
   fallback: 'Queue and retry (idempotent)', banner: 'Unavailable.', lastCall: null, ...over,
 });
 const BUREAU = adapter({

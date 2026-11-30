@@ -34,8 +34,8 @@ describe('integrations-console', () => {
   describe('Integration registry', () => {
     it('Leo sees every adapter', async () => {
       const body = await integrations();
-      expect(body.adapters.map((a: { key: string }) => a.key)).toEqual(['credit-bureau', 'core-banking', 'disbursement']);
-      for (const a of body.adapters) {
+      expect(body.adapters.map((a: { key: string }) => a.key)).toEqual(['credit-bureau', 'core-banking', 'disbursement', 'clock']);
+      for (const a of body.adapters.filter((x: { key: string }) => x.key !== 'clock')) {
         expect(a).toMatchObject({ providerMode: 'SIMULATED', status: 'HEALTHY', mode: 'NORMAL', lastCall: null });
         expect(a.fallback).toBeTruthy();
       }
@@ -169,6 +169,7 @@ describe('integrations-console', () => {
 
       await put('core-banking', 'TIMEOUT').expect(200);
       await confirm(randomUUID()).expect(503);
+      expect((await ctx.http().get(`/applications/${id}`).set(auth(ella)).expect(200)).body.application.status).toBe('PENDING_CHECKER');
       expect(await adapter('core-banking')).toMatchObject({ lastCall: { outcome: 'TIMEOUT', operation: 'open-account' } });
       await put('core-banking', 'NORMAL').expect(200);
       // A fresh key: the same key would replay the stored 503 (booking's existing "Same key after a failure replays it").
@@ -178,6 +179,45 @@ describe('integrations-console', () => {
       const core = (await calls('?service=core-banking')).reverse();
       expect(core.map((c: { outcome: string }) => c.outcome)).toEqual(['TIMEOUT', 'OK']);
       expect(await adapter('core-banking')).toMatchObject({ lastCall: { outcome: 'OK' } });
+    });
+  });
+
+  describe('Business clock (task 7.1)', () => {
+    const putClock = (now: unknown, t = leo) => ctx.http().put('/simulators/clock').set(auth(t)).send({ now });
+    afterEach(async () => { await putClock(null).expect(200); });
+
+    it('Clock is the fifth descriptor', async () => {
+      expect(await adapter('clock')).toMatchObject({
+        category: 'Time', fallback: 'Use real time', mode: 'REAL', normalMode: 'REAL', status: 'HEALTHY', providerMode: 'SIMULATED',
+      });
+    });
+
+    it('Clock change is audited and shown as overridden', async () => {
+      const now = '2026-12-15T02:00:00.000Z';
+      await putClock(now).expect(200);
+      expect(await adapter('clock')).toMatchObject({ mode: now, status: 'OVERRIDDEN' });
+      await putClock(now).expect(200); // same value writes nothing
+      await putClock(null).expect(200);
+      const rows = await ctx.ds.getRepository(AdminAudit).find({ order: { id: 'ASC' } });
+      expect(rows.map((r) => [r.target, r.fromValue, r.toValue, r.actorId])).toEqual([
+        ['clock', 'REAL', now, SEED.staff.leo],
+        ['clock', now, 'REAL', SEED.staff.leo],
+      ]);
+    });
+
+    it('Invalid clock value is 400 and writes nothing', async () => {
+      const res = await putClock('not-a-date').expect(400);
+      expect(res.headers['content-type']).toMatch(/application\/problem\+json/);
+      expect(await n('admin_audit')).toBe(0);
+      expect(await adapter('clock')).toMatchObject({ mode: 'REAL' });
+    });
+
+    it('Other roles refused the clock', async () => {
+      for (const id of [SEED.staff.paolo, SEED.staff.rina, SEED.staff.marco, SEED.staff.ella, SEED.staff.jun]) {
+        const t = await tokenFor(ctx, id);
+        await ctx.http().get('/simulators/clock').set(auth(t)).expect(403);
+        await putClock(null, t).expect(403);
+      }
     });
   });
 

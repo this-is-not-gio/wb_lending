@@ -270,7 +270,7 @@ export interface BookingWorkspace {
 export type SimulatorMode = 'NORMAL' | 'OUTAGE' | 'TIMEOUT';
 
 /** Admin console (tenant administrator only). */
-export type AdapterStatus = 'HEALTHY' | 'OUTAGE' | 'TIMEOUT';
+export type AdapterStatus = 'HEALTHY' | 'OUTAGE' | 'TIMEOUT' | 'OVERRIDDEN';
 export type CallOutcome = 'OK' | 'OUTAGE' | 'TIMEOUT' | 'ERROR';
 
 export interface IntegrationAdapter {
@@ -278,9 +278,12 @@ export interface IntegrationAdapter {
   category: string;
   provider: string;
   providerMode: 'SIMULATED';
-  mode: SimulatorMode;
+  /** A `SimulatorMode`; the business clock reports `REAL` or its override ISO date-time. */
+  mode: string;
   status: AdapterStatus;
-  modesAllowed: SimulatorMode[];
+  modesAllowed: string[];
+  /** Restore target (`NORMAL`; `REAL` for the clock). */
+  normalMode: string;
   fallback: string;
   banner: string;
   lastCall: { outcome: CallOutcome; operation: string; at: string } | null;

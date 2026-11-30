@@ -201,10 +201,12 @@ export async function checkBooking(
 /** Tenant administrator only (the API refuses every other role). Writes an audit row, then switches the adapter. */
 export async function setAdapterMode(
   key: string,
-  mode: 'NORMAL' | 'OUTAGE' | 'TIMEOUT',
+  mode: string,
 ): Promise<ReviewResult> {
   try {
-    await apiFetch(`/simulators/${encodeURIComponent(key)}`, { method: 'PUT', body: JSON.stringify({ mode }) });
+    // The business clock takes `{ now }` (null = real time); the service switches take `{ mode }`.
+    const body = key === 'clock' ? { now: mode === 'REAL' ? null : mode } : { mode };
+    await apiFetch(`/simulators/${encodeURIComponent(key)}`, { method: 'PUT', body: JSON.stringify(body) });
     revalidatePath('/admin/integrations');
     return { ok: true };
   } catch (e) {

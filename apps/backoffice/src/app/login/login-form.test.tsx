@@ -77,11 +77,11 @@ describe('LoginForm', () => {
     expect(credentialSignIn).not.toHaveBeenCalled();
   });
 
-  it('lists the five employees and Leo can be chosen', async () => {
+  it('lists every employee (eight) and Leo can be chosen', async () => {
     render(<LoginForm />);
     await userEvent.click(employeeButton());
     await userEvent.click(screen.getByRole('combobox', { name: 'Demo account' }));
-    expect(await screen.findAllByRole('option')).toHaveLength(5);
+    expect(await screen.findAllByRole('option')).toHaveLength(8);
     const leo = DEMO_STAFF.find((s) => s.name === 'Leo Santiago')!;
     await userEvent.click(screen.getByRole('option', { name: /Leo Santiago/ }));
     await waitFor(() => expect(signInButton().disabled).toBe(false));

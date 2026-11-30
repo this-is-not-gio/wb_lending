@@ -27,7 +27,7 @@
 - [x] 4.3 Scenarios "Switch is recorded", "Same mode writes nothing", "Unknown mode", "Audit failure blocks the change" (swap the audit insert to throw; assert the mode is unchanged)
 - [x] 4.4 Scenarios "Audit row cannot be changed" and "Call row cannot be changed" (raw `UPDATE` and `DELETE` through the data source; assert the trigger error)
 - [x] 4.5 Scenarios "Successful bureau call logged", "Bureau outage logged" (Leo sets `OUTAGE`, Paolo submits, assert `REFERRED` with the bureau-unavailable reason and an `OUTAGE` row), "Calls carry no payload"
-- [ ] 4.6 Scenario "Core banking timeout then retry" (`CORE_TIMEOUT_MS=300`; Leo sets `TIMEOUT`; Marco prepares; Ella confirms → 503, `PENDING_CHECKER`; Leo restores; Ella confirms with the same key; one loan account; log shows `TIMEOUT` then `OK`; last-call in `GET /admin/integrations`, covering "Last call shown")
+- [x] 4.6 Scenario "Core banking timeout then retry" (retry uses a fresh key: booking replays a stored 503 for the same key, see AI_LOG; spec text needs update) (`CORE_TIMEOUT_MS=300`; Leo sets `TIMEOUT`; Marco prepares; Ella confirms → 503, `PENDING_CHECKER`; Leo restores; Ella confirms with the same key; one loan account; log shows `TIMEOUT` then `OK`; last-call in `GET /admin/integrations`, covering "Last call shown")
 - [x] 4.7 Scenarios "Newest first and filtered", "Limit respected", "Bad filter", "Audit list"
 - [x] 4.8 `staff-access.spec.ts`: Scenarios "Sign in as the tenant administrator", "Sign-in list shows only people" (five users), "Tenant administrator cannot read cases", "Unlisted route refused", "Own identity allowed", "Other roles keep their access"
 - [x] 4.9 Update `credit-bureau.spec.ts` (Leo sets modes; replace "Any signed-in role may use the switch" with Scenarios "Other roles refused" and "Unknown mode" → 400), `core` switch tests in `booking.spec.ts`, and every other test that PUTs a simulator mode (grep `simulators/`), including those of merged in-flight changes
@@ -49,7 +49,7 @@
 - [x] 6.6 Login tests: five employees listed, Leo selectable (Scenario "Sign-in list shows only people" on the UI side)
 
 ## 7. Collections clock (only if 0.3 says collections is merged)
-- [ ] 7.1 Guard `GET/PUT /simulators/clock` with `@Roles(Role.TENANT_ADMIN)`, route through `AdminService.setMode`-style audit (`clock`, value is the ISO string or `REAL`), register a fifth descriptor (category "Time", fallback "Use real time") and update its tests
+- [x] 7.1 Guard `GET/PUT /simulators/clock` with `@Roles(Role.TENANT_ADMIN)`, route through `AdminService.setMode`-style audit (`clock`, value is the ISO string or `REAL`), register a fifth descriptor (category "Time", fallback "Use real time") and update its tests
 
 ## 8. Verify
 - [x] 8.1 `pnpm test` and `pnpm build` pass

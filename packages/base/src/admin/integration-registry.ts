@@ -13,6 +13,12 @@ export interface AdapterDescriptor {
   /** Sort position in the console. */
   order: number;
   modesAllowed: readonly string[];
+  /** The healthy mode (Restore target). Default `NORMAL`. */
+  normalMode?: string;
+  /** Accepts values beyond `modesAllowed` (the clock takes any ISO 8601 date-time). Default: membership of `modesAllowed`. */
+  accepts?(mode: string): boolean;
+  /** Message for a refused value. */
+  invalidMessage?: string;
   getMode(): string;
   setMode(mode: string): void;
 }

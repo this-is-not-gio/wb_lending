@@ -11,17 +11,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { refusalMessage } from '@/lib/review';
-import type { AdapterStatus, AdminAuditRow, CallOutcome, IntegrationAdapter, IntegrationCallRow, IntegrationsOverview, SimulatorMode } from '@/lib/types';
+import type { AdapterStatus, AdminAuditRow, CallOutcome, IntegrationAdapter, IntegrationCallRow, IntegrationsOverview } from '@/lib/types';
 
 const WHEN: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' };
 const when = (iso: string) => new Date(iso).toLocaleString('en-PH', WHEN);
 
-const MODE_LABEL: Record<SimulatorMode, string> = { NORMAL: 'Normal', OUTAGE: 'Outage', TIMEOUT: 'Timeout' };
-const STATUS_LABEL: Record<AdapterStatus, string> = { HEALTHY: 'Healthy', OUTAGE: 'Outage', TIMEOUT: 'Timeout' };
+const MODE_LABEL: Record<string, string> = { NORMAL: 'Normal', OUTAGE: 'Outage', TIMEOUT: 'Timeout', REAL: 'Real time' };
+const modeLabel = (m: string) => MODE_LABEL[m] ?? when(m);
+const STATUS_LABEL: Record<AdapterStatus, string> = { HEALTHY: 'Healthy', OUTAGE: 'Outage', TIMEOUT: 'Timeout', OVERRIDDEN: 'Overridden' };
 const STATUS_TONE: Record<AdapterStatus, string> = {
   HEALTHY: 'bg-success-bg text-success',
   OUTAGE: 'bg-danger-bg text-danger',
   TIMEOUT: 'bg-warning-bg text-warning',
+  OVERRIDDEN: 'bg-warning-bg text-warning',
 };
 const OUTCOME_TONE: Record<CallOutcome, string> = {
   OK: 'text-success',
@@ -34,7 +36,7 @@ const NOT_AVAILABLE = 'Not available in this environment';
 
 export function IntegrationsView({ overview, calls, audit }: { overview: IntegrationsOverview; calls: IntegrationCallRow[]; audit: AdminAuditRow[] }) {
   const { adapters, providerModes } = overview;
-  const down = adapters.filter((a) => a.mode !== 'NORMAL');
+  const down = adapters.filter((a) => a.mode !== a.normalMode);
   const [service, setService] = useState('all');
   const shown = service === 'all' ? calls : calls.filter((c) => c.service === service);
   const label = (key: string) => adapters.find((a) => a.key === key)?.category ?? key;
@@ -149,7 +151,7 @@ function ProviderTable({ adapters }: { adapters: IntegrationAdapter[] }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const change = (key: string, mode: SimulatorMode) =>
+  const change = (key: string, mode: string) =>
     start(async () => {
       setError(null);
       const res = await setAdapterMode(key, mode);
@@ -180,14 +182,18 @@ function ProviderTable({ adapters }: { adapters: IntegrationAdapter[] }) {
               <TableCell>{a.fallback}</TableCell>
               <TableCell>
                 <div className="flex items-center gap-2">
-                  <Select value={a.mode} disabled={pending} onValueChange={(v) => change(a.key, v as SimulatorMode)}>
-                    <SelectTrigger aria-label={`${a.category} mode`} className="w-32"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {a.modesAllowed.map((m) => <SelectItem key={m} value={m}>{MODE_LABEL[m]}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                  {a.mode !== 'NORMAL' && (
-                    <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => change(a.key, 'NORMAL')}>Restore</Button>
+                  {a.modesAllowed.length > 1 ? (
+                    <Select value={a.mode} disabled={pending} onValueChange={(v) => change(a.key, v)}>
+                      <SelectTrigger aria-label={`${a.category} mode`} className="w-32"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {a.modesAllowed.map((m) => <SelectItem key={m} value={m}>{modeLabel(m)}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <span className="text-sm">{modeLabel(a.mode)}</span>
+                  )}
+                  {a.mode !== a.normalMode && (
+                    <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => change(a.key, a.normalMode)}>Restore</Button>
                   )}
                 </div>
               </TableCell>

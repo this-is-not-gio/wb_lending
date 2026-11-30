@@ -5,6 +5,7 @@ import { createTestApp, resetCases, SEED, TestCtx, tokenFor, validApplication } 
 describe('collections queue', () => {
   let ctx: TestCtx;
   let jun: string;
+  let leo: string;
   const TODAY = '2026-11-29';
   const at = (date: string) => `${date}T02:00:00Z`; // 10:00 Manila
   const plusDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
@@ -13,6 +14,7 @@ describe('collections queue', () => {
     ctx = await createTestApp();
     await seedCollections(ctx.ds, TODAY, SEED.staff.marco);
     jun = await tokenFor(ctx, SEED.staff.jun);
+    leo = await tokenFor(ctx, SEED.staff.leo);
   });
   beforeEach(() => ctx.app.get(BusinessClock).set(at(TODAY)));
   afterAll(async () => {
@@ -24,7 +26,7 @@ describe('collections queue', () => {
   });
 
   const get = (path: string, token = jun) => ctx.http().get(path).set('Authorization', `Bearer ${token}`);
-  const putClock = (now: unknown, token = jun) => ctx.http().put('/simulators/clock').set('Authorization', `Bearer ${token}`).send({ now });
+  const putClock = (now: unknown, token = leo) => ctx.http().put('/simulators/clock').set('Authorization', `Bearer ${token}`).send({ now });
 
   describe('staff access', () => {
     it('Jun Ramos signs in with role COLLECTIONS', async () => {
@@ -101,18 +103,20 @@ describe('collections queue', () => {
     it('null returns to real time', async () => {
       const res = await putClock(null).expect(200);
       expect(res.body.overridden).toBe(false);
-      expect((await get('/simulators/clock').expect(200)).body).toMatchObject({ overridden: false, businessDate: manilaDate(new Date()) });
+      expect((await get('/simulators/clock', leo).expect(200)).body).toMatchObject({ overridden: false, businessDate: manilaDate(new Date()) });
     });
 
     it('refuses an invalid value with problem details and leaves the clock unchanged', async () => {
       const res = await putClock('not-a-date').expect(400);
       expect(res.headers['content-type']).toMatch(/application\/problem\+json/);
       expect(res.body).toMatchObject({ status: 400 });
-      expect((await get('/simulators/clock').expect(200)).body).toMatchObject({ overridden: true, businessDate: TODAY });
+      expect((await get('/simulators/clock', leo).expect(200)).body).toMatchObject({ overridden: true, businessDate: TODAY });
     });
 
-    it('any signed-in staff member may read the clock', async () => {
-      await get('/simulators/clock', await tokenFor(ctx, SEED.staff.paolo)).expect(200);
+    it('only the tenant administrator may read or set the clock', async () => {
+      await get('/simulators/clock', await tokenFor(ctx, SEED.staff.paolo)).expect(403);
+      await get('/simulators/clock', jun).expect(403);
+      await putClock(null, jun).expect(403);
     });
 
     it('refuses calls without a token', async () => {

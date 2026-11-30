@@ -27,8 +27,9 @@ export class AdminService {
   async setMode(key: string, mode: unknown, actor: AuthUser): Promise<{ mode: string }> {
     const adapter = this.registry.get(key);
     if (!adapter) throw new NotFoundException(`Unknown adapter ${key}.`);
-    if (typeof mode !== 'string' || !adapter.modesAllowed.includes(mode)) {
-      throw new BadRequestException(`mode must be one of ${adapter.modesAllowed.join(', ')}.`);
+    const ok = typeof mode === 'string' && (adapter.accepts ? adapter.accepts(mode) : adapter.modesAllowed.includes(mode));
+    if (!ok) {
+      throw new BadRequestException(adapter.invalidMessage ?? `mode must be one of ${adapter.modesAllowed.join(', ')}.`);
     }
     const from = adapter.getMode();
     if (from === mode) return { mode: from };

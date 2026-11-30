@@ -1,7 +1,11 @@
 import { BadRequestException, Body, Controller, Get, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthUser, CurrentUser, Role, Roles } from '@wb-lending/core';
-import { BusinessClock, InvalidClockValueError } from './business-clock';
+import { AdminService } from '../admin/admin.service';
+import { BusinessClock, CLOCK_REAL } from './business-clock';
+
+export const CLOCK_KEY = 'clock';
+export const CLOCK_INVALID = 'now must be an ISO 8601 date-time or null';
 import { CollectionChannel } from './collection-activity.entity';
 import { CollectionsService } from './collections.service';
 import { CONTACT_OUTCOMES, NOTE_MAX_LENGTH } from './contact-rules';
@@ -72,12 +76,13 @@ export class CollectionsController {
   }
 }
 
-/** Demo time control: open to every signed-in staff member, like the other simulator switches. */
+/** Demo time control: tenant administrator only, audited like the other simulator switches (integrations-console 7.1). */
 @ApiTags('simulators')
 @ApiBearerAuth()
+@Roles(Role.TENANT_ADMIN)
 @Controller('simulators/clock')
 export class ClockController {
-  constructor(private readonly clock: BusinessClock) {}
+  constructor(private readonly clock: BusinessClock, private readonly admin: AdminService) {}
 
   @Get()
   get() {
@@ -86,16 +91,11 @@ export class ClockController {
 
   /** Body: `{ "now": "<ISO 8601 date-time>" }` to override, `{ "now": null }` to return to real time. */
   @Put()
-  set(@Body() body: { now?: unknown }) {
+  async set(@Body() body: { now?: unknown }, @CurrentUser() user: AuthUser) {
     if (!body || !('now' in body) || (body.now !== null && typeof body.now !== 'string')) {
-      throw new BadRequestException('now must be an ISO 8601 date-time or null');
+      throw new BadRequestException(CLOCK_INVALID);
     }
-    try {
-      this.clock.set(body.now as string | null);
-    } catch (e) {
-      if (e instanceof InvalidClockValueError) throw new BadRequestException(e.message);
-      throw e;
-    }
+    await this.admin.setMode(CLOCK_KEY, body.now === null ? CLOCK_REAL : body.now, user);
     return this.clock.state();
   }
 }
