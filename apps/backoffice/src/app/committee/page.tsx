@@ -1,17 +1,19 @@
 import Link from 'next/link';
 import { Users } from 'lucide-react';
 import { ApiError, getApplication, getCommitteeAgenda, getMe } from '@/lib/api';
+import { CaseCard } from '@/components/case/case-card';
 import { CommitteePackCard } from '@/components/committee/committee-pack-card';
 import { MinutesCard } from '@/components/committee/minutes-card';
 import { VotesCard } from '@/components/committee/votes-card';
 import { StatusBadge } from '@/components/status-badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Mono, PageHeader } from '@/components/typography';
 import { scoreText, selectCase, votesText } from '@/lib/committee';
 import { formatCentavos } from '@/lib/money';
 import type { AgendaRow } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
-const COLUMNS = ['Applicant', 'Request', 'Score', 'Votes', 'Status'];
+const COLUMNS = ['Applicant', 'Request', 'Reason', 'Score', 'Votes', 'Status'];
 const SUBTITLE = 'Cases above individual authority. Members vote; the decision needs 2 approvals.';
 
 export default async function CommitteePage({ searchParams }: { searchParams: Promise<{ case?: string | string[] }> }) {
@@ -53,21 +55,21 @@ export default async function CommitteePage({ searchParams }: { searchParams: Pr
       ) : (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)]">
           <div className="min-w-0 space-y-3">
-            <div className="overflow-x-auto rounded-lg border bg-card shadow-sm">
-              <table className="min-w-full text-sm">
-                <thead className="bg-muted text-left text-xs uppercase tracking-wider text-muted-foreground">
-                  <tr>
+            <CaseCard title="Agenda" flush className="gap-0 pb-0">
+              <Table className="[&_td:first-child]:pl-6 [&_td:last-child]:pr-6 [&_th:first-child]:pl-6 [&_th:last-child]:pr-6">
+                <TableHeader>
+                  <TableRow>
                     {COLUMNS.map((h) => (
-                      <th key={h} className={cn('px-4 py-3 font-semibold', h === 'Request' && 'text-right')}>{h}</th>
+                      <TableHead key={h} className={cn(h === 'Request' && 'text-right')}>{h}</TableHead>
                     ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   <AgendaRows rows={agenda.waiting} selectedId={selected.applicationId} heading="Waiting for committee" />
                   <AgendaRows rows={agenda.resolved} selectedId={selected.applicationId} heading="Recently resolved" />
-                </tbody>
-              </table>
-            </div>
+                </TableBody>
+              </Table>
+            </CaseCard>
           </div>
 
           <div className="min-w-0 space-y-5">
@@ -89,27 +91,28 @@ function AgendaRows({ rows, selectedId, heading }: { rows: AgendaRow[]; selected
   if (rows.length === 0) return null;
   return (
     <>
-      <tr className="bg-muted/50">
-        <td colSpan={COLUMNS.length} className="px-4 py-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">{heading}</td>
-      </tr>
+      <TableRow className="bg-muted/50 hover:bg-muted/50">
+        <TableCell colSpan={COLUMNS.length} className="text-xs font-bold tracking-wide text-muted-foreground uppercase">{heading}</TableCell>
+      </TableRow>
       {rows.map((r) => {
         const active = r.applicationId === selectedId;
         return (
-          <tr key={r.applicationId} data-active={active || undefined} className={cn('hover:bg-muted/40', active && 'bg-muted/60')}>
-            <td className="px-4 py-3">
+          <TableRow key={r.applicationId} data-active={active || undefined} className={cn(active && 'bg-muted/60')}>
+            <TableCell>
               <Link href={`/committee?case=${r.applicationId}`} aria-current={active ? 'true' : undefined} className="font-medium hover:underline">
                 {r.applicantName}
               </Link>
               <div className="text-xs text-muted-foreground"><Mono>{r.reference}</Mono></div>
-            </td>
-            <td className="px-4 py-3 text-right tabular-nums">
+            </TableCell>
+            <TableCell className="text-right tabular-nums">
               {formatCentavos(r.amount)}
               <div className="text-xs text-muted-foreground">{r.tenorMonths} months</div>
-            </td>
-            <td className="px-4 py-3 tabular-nums">{scoreText(r.score, r.grade, true)}</td>
-            <td className="px-4 py-3 tabular-nums">{votesText(r)}</td>
-            <td className="px-4 py-3"><StatusBadge status={r.status} /></td>
-          </tr>
+            </TableCell>
+            <TableCell className="whitespace-normal">{r.reasonText}</TableCell>
+            <TableCell className="tabular-nums">{scoreText(r.score, r.grade, true)}</TableCell>
+            <TableCell className="tabular-nums">{votesText(r)}</TableCell>
+            <TableCell><StatusBadge status={r.status} /></TableCell>
+          </TableRow>
         );
       })}
     </>
