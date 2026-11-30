@@ -1,15 +1,16 @@
 import Link from 'next/link';
 import { Landmark } from 'lucide-react';
-import { ConfigStatusBadge } from '@/components/admin/config-status-badge';
+import { ProductRow } from '@/components/admin/product-row';
 import { ProblemAlert } from '@/components/legacy';
 import { PageHeader } from '@/components/typography';
 import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Table, TableBody, TableHeader, TableHead, TableRow } from '@/components/ui/table';
+import { CaseCard } from '@/components/case/case-card';
 import { ApiError, getConfigProducts, getMe } from '@/lib/api';
 import { CAN_CONFIGURE } from '@/lib/config-form';
-import { formatCentavos } from '@/lib/money';
 
 export const dynamic = 'force-dynamic';
+
 
 /** Every loan product with its published version and any open draft. Configuration users and compliance can open it. */
 export default async function ProductsPage() {
@@ -24,42 +25,25 @@ export default async function ProductsPage() {
           description="Loan products and their published versions. Changes go through a draft and a second person's approval."
           actions={canCreate ? <Button asChild><Link href="/admin/products/new">New product</Link></Button> : undefined}
         />
-        <div className="rounded-lg border bg-card shadow-sm">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Product</TableHead>
-                <TableHead>Core product</TableHead>
-                <TableHead>Amounts</TableHead>
-                <TableHead>Tenor</TableHead>
-                <TableHead>Auto-approval limit</TableHead>
-                <TableHead>Rule set</TableHead>
-                <TableHead>Published</TableHead>
-                <TableHead>Open draft</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {products.map((p) => {
-                const v = p.published;
-                return (
-                  <TableRow key={p.code} data-testid="product-row">
-                    <TableCell>
-                      <Link href={`/admin/products/${encodeURIComponent(p.code)}`} className="font-semibold hover:underline">{p.name}</Link>
-                      <span className="ml-2 font-mono text-xs text-muted-foreground">{p.code}</span>
-                    </TableCell>
-                    <TableCell className="font-mono text-xs">{(v ?? p.draft)?.coreProductRef}</TableCell>
-                    <TableCell>{v ? `${formatCentavos(v.minAmountCentavos)} – ${formatCentavos(v.maxAmountCentavos)}` : '—'}</TableCell>
-                    <TableCell>{v ? `${v.minTenorMonths}–${v.maxTenorMonths} months` : '—'}</TableCell>
-                    <TableCell>{v ? formatCentavos(v.autoApproveLimitCentavos) : '—'}</TableCell>
-                    <TableCell>{v ? `v${v.ruleSetVersion}` : '—'}</TableCell>
-                    <TableCell>{v ? <ConfigStatusBadge status="PUBLISHED" version={v.version} /> : <span className="text-muted-foreground">Not published</span>}</TableCell>
-                    <TableCell>{p.draft ? <ConfigStatusBadge status={p.draft.status} version={p.draft.version} /> : '—'}</TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
+        {products.length === 0 ? (
+          <div className="rounded-lg border bg-card px-4 py-12 text-center shadow-sm">
+            <p className="font-semibold">No products yet</p>
+            <p className="mt-1 text-sm text-muted-foreground">Create a product to start a draft.</p>
+          </div>
+        ) : (
+          <CaseCard title="Loan products" flush>
+            <Table>
+              <TableHeader>
+                <TableRow><TableHead>Product</TableHead><TableHead className="text-right">Amounts</TableHead><TableHead>Tenor</TableHead><TableHead className="text-right">Auto-approval limit</TableHead><TableHead>Published</TableHead><TableHead>Open draft</TableHead></TableRow>
+              </TableHeader>
+              <TableBody>
+                {products.map((p) => (
+                  <ProductRow key={p.code} product={p} />
+                ))}
+              </TableBody>
+            </Table>
+          </CaseCard>
+        )}
       </div>
     );
   } catch (e) {
