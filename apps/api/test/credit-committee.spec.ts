@@ -472,7 +472,7 @@ describe('credit-committee', () => {
       expect(await count('committee_case')).toBe(0);
     });
 
-    it('Seed: Carmen is REFERRED and Eduardo is already routed to committee, and a second run changes nothing', async () => {
+    it('Seed: Carmen is REFERRED, the four recommendations above ₱1M are routed to committee and Victor (₱900k counter) stays with an approver, and a second run changes nothing', async () => {
       const applications = ctx.app.get(ApplicationService);
       const review = ctx.app.get(ReviewService);
       await seedHomeLoanCases(ctx.ds, applications, review);
@@ -484,6 +484,10 @@ describe('credit-committee', () => {
       expect(rows).toEqual([
         { applicant_id: SEED.applicant.carmen, status: 'REFERRED', reason: null, routed_by: null },
         { applicant_id: SEED.applicant.eduardo, status: 'PENDING_COMMITTEE', reason: 'ABOVE_COMMITTEE_THRESHOLD', routed_by: SEED.staff.paolo },
+        { applicant_id: SEED.applicant.lourdes, status: 'PENDING_COMMITTEE', reason: 'ABOVE_COMMITTEE_THRESHOLD', routed_by: SEED.staff.paolo },
+        { applicant_id: SEED.applicant.antonio, status: 'PENDING_COMMITTEE', reason: 'ABOVE_COMMITTEE_THRESHOLD', routed_by: SEED.staff.paolo },
+        { applicant_id: SEED.applicant.gloria, status: 'PENDING_COMMITTEE', reason: 'ABOVE_COMMITTEE_THRESHOLD', routed_by: SEED.staff.paolo },
+        { applicant_id: SEED.applicant.victor, status: 'PENDING_APPROVAL', reason: null, routed_by: null },
       ]);
       const eduardo = await ctx.ds.query(
         `SELECT h.from_status, h.to_status, h.actor_id FROM activity_history h JOIN application a ON a.id = h.application_id

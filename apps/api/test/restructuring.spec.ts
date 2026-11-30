@@ -243,10 +243,10 @@ describe('loan restructuring', () => {
       expect(await liveCount(loan.id)).toBe(12);
     });
 
-    it('Above authority blocked: 403 authority-breach, ABOVE_AUTHORITY with the committee hint, and the request stays PROPOSED', async () => {
+    it('Above the committee threshold blocked: 403 authority-breach, ABOVE_COMMITTEE_THRESHOLD with the committee hint, and the request stays PROPOSED', async () => {
       const { loan, req } = await proposedLoan({ bigPrincipalPesos: 1_500_000 });
       const res = await approve(req.id, randomUUID()).expect(403);
-      expect(res.body).toMatchObject({ type: '/problems/authority-breach', reason: 'ABOVE_AUTHORITY', hint: 'Route to credit committee.' });
+      expect(res.body).toMatchObject({ type: '/problems/authority-breach', reason: 'ABOVE_COMMITTEE_THRESHOLD', hint: 'Route to credit committee.' });
       expect(await status(req.id)).toBe('PROPOSED');
       expect(await supersededCount(loan.id)).toBe(0);
     });

@@ -37,6 +37,10 @@ export async function resetCases(ds: DataSource) {
   await ds.query('UPDATE tenant_module SET enabled = true, updated_at = now()');
   // Configuration back to the seeded state: PL v6 PUBLISHED on rule set v4, the seeded Home loan v1, no other product or version.
   const pl6 = SEED.productVersion.pl6;
+  // A migration down/up recreates HL v1 under another id; drop HL and its versions, then re-seed (idempotent).
+  await ds.query(`DELETE FROM product WHERE code = 'HL'`);
+  await ds.query(`DELETE FROM product_version WHERE product_code = 'HL' AND id <> $1`, [SEED.productVersion.hl1]);
+  await seed(ds);
   await ds.query(`DELETE FROM product WHERE code NOT IN ('PL', 'HL')`);
   await ds.query(`UPDATE product SET current_version_id = $1 WHERE code = 'PL'`, [pl6]);
   // A test may publish a newer Home loan version; point HL back at v1 before deleting the others.
