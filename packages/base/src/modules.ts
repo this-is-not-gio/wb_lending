@@ -5,3 +5,4 @@ export { ReviewModule } from './review/review.module';
 export { BookingModule } from './booking/booking.module';
 export { DocumentsModule } from './documents/documents.module';
 export { InformationRequestModule } from './information-request/information-request.module';
+export { CollectionsModule } from './collections/collections.module';

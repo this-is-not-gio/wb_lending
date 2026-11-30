@@ -2,7 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { API_URL, SESSION_COOKIE } from './config';
-import type { Applicant, ApplicantOption, ApplicationDetail, BookingWorkspace, ApplicationSummary, ApplicationView, DraftDetail, DraftSummary, OfficerOption, ProblemDetails, Product, SimulatorMode, User } from './types';
+import type { Applicant, ApplicantOption, ApplicationDetail, BookingWorkspace, ApplicationSummary, ApplicationView, CollectionsQueueRow, CollectionsSummary, DraftDetail, DraftSummary, OfficerOption, ProblemDetails, Product, SimulatorMode, User } from './types';
 
 export class ApiError extends Error {
   constructor(public problem: ProblemDetails) {
@@ -139,4 +139,12 @@ export async function getCaseSla(id: string, reference: string): Promise<Pick<Ap
   } catch {
     return null;
   }
+}
+
+export function getCollectionsQueue(): Promise<CollectionsQueueRow[]> {
+  return apiFetch<CollectionsQueueRow[]>('/collections/queue');
+}
+
+export function getCollectionsSummary(): Promise<CollectionsSummary> {
+  return apiFetch<CollectionsSummary>('/collections/summary');
 }

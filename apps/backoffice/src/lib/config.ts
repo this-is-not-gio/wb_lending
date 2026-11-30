@@ -8,6 +8,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   APPROVER: 'Approver',
   LOAN_OPS: 'Loan Ops (maker)',
   LOAN_OPS_SUPERVISOR: 'Loan Ops Supervisor (checker)',
+  COLLECTIONS: 'Collections',
 };
 
 /** Seeded synthetic staff for the simulated demo login. */
@@ -27,6 +28,7 @@ export const DEMO_STAFF: DemoStaff[] = [
   { id: '00000000-0000-4000-8000-000000000002', name: 'Rina Aquino', employeeId: 'WB-1002', email: 'rina.aquino@whitebank.example', role: 'APPROVER', blurb: 'Approves referred loans within a credit authority.', limitLabel: 'Limit ₱1,000,000 · grades A–C' },
   { id: '00000000-0000-4000-8000-000000000003', name: 'Marco Bautista', employeeId: 'WB-1003', email: 'marco.bautista@whitebank.example', role: 'LOAN_OPS', blurb: 'Prepares bookings (maker).' },
   { id: '00000000-0000-4000-8000-000000000004', name: 'Ella Reyes', employeeId: 'WB-1004', email: 'ella.reyes@whitebank.example', role: 'LOAN_OPS_SUPERVISOR', blurb: 'Verifies bookings (checker).' },
+  { id: '00000000-0000-4000-8000-000000000005', name: 'Jun Ramos', employeeId: 'WB-1005', email: 'jun.ramos@whitebank.example', role: 'COLLECTIONS', blurb: 'Works delinquent loans (collections team lead).' },
 ];
 
 export const STATUSES = ['SUBMITTED', 'APPROVED', 'REFERRED', 'PENDING_APPROVAL', 'DECLINED', 'PENDING_CHECKER', 'DISBURSED', 'INFO_REQUESTED', 'WITHDRAWN']; // later changes add statuses here, matching the API enum
