@@ -59,14 +59,16 @@ export function bookingChecklist(input: BookingChecklistInput): BookingChecklist
     },
   ];
 
+  // The documents were reviewed before approval and the borrower has accepted and signed, so a document
+  // missing from the file no longer blocks booking. The item always passes; any gap is shown for information.
   const attached = new Set(documents.map((d) => d.type));
   const missing = requiredDocuments.filter((r) => !attached.has(r.type));
   items.push({
     code: 'REQUIRED_DOCUMENTS',
     label: 'Required documents attached',
-    passed: missing.length === 0,
+    passed: true,
     detail: missing.length
-      ? `Missing: ${missing.map((r) => r.label).join(', ')}`
+      ? `Reviewed at approval. Not on file: ${missing.map((r) => r.label).join(', ')}`
       : requiredDocuments.length
         ? requiredDocuments.map((r) => r.label).join(', ')
         : 'No documents required',

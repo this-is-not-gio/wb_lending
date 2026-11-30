@@ -471,8 +471,8 @@ export class ApplicationService {
   }
 }
 
-/** Statuses in which the approved terms are open or agreed but not yet booked: offer open, accepted, signed. */
-const TERMS_STATUSES: ApplicationStatus[] = [ApplicationStatus.APPROVED, ApplicationStatus.OFFER_ACCEPTED, ApplicationStatus.SIGNED];
+/** Statuses in which the approved terms are open or agreed but not yet booked: approved, offer sent, accepted, signed. */
+const TERMS_STATUSES: ApplicationStatus[] = [ApplicationStatus.APPROVED, ApplicationStatus.OFFER_SENT, ApplicationStatus.OFFER_ACCEPTED, ApplicationStatus.SIGNED];
 
 export interface ApprovedTerms {
   amount: number;

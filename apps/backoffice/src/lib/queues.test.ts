@@ -45,7 +45,7 @@ describe('QUEUE_ROLE', () => {
       // `hours: null` is a status with an owner queue but no SLA clock (INFO_REQUESTED).
       [...src.matchAll(/\[ApplicationStatus\.(\w+)\]: \{ hours: (?:\d+|null), owner: '[^']+', role: Role\.(\w+) \}/g)].map((m) => [m[1], m[2]]),
     );
-    expect(Object.keys(api).length).toBe(9);
+    expect(Object.keys(api).length).toBe(10);
     expect(QUEUE_ROLE).toEqual(api);
   });
 });
@@ -55,7 +55,7 @@ describe('queueTabs', () => {
 
   it.each<[Role, string[]]>([
     ['LOAN_OFFICER', ['INFO_REQUESTED', 'REFERRED', 'SUBMITTED']],
-    ['APPROVER', ['PENDING_APPROVAL', 'PENDING_COMMITTEE']],
+    ['APPROVER', ['APPROVED', 'PENDING_APPROVAL', 'PENDING_COMMITTEE']],
     ['LOAN_OPS', ['SIGNED']],
     ['LOAN_OPS_SUPERVISOR', ['PENDING_CHECKER']],
   ])('My queue for %s', (role, expected) => {
@@ -64,7 +64,7 @@ describe('queueTabs', () => {
 
   it('partitions into open, closed and all', () => {
     const t = queueTabs(ALL, 'LOAN_OFFICER');
-    expect(statuses(t.open)).toEqual(['APPROVED', 'INFO_REQUESTED', 'OFFER_ACCEPTED', 'PENDING_APPROVAL', 'PENDING_CHECKER', 'PENDING_COMMITTEE', 'REFERRED', 'SIGNED', 'SUBMITTED']);
+    expect(statuses(t.open)).toEqual(['APPROVED', 'INFO_REQUESTED', 'OFFER_ACCEPTED', 'OFFER_SENT', 'PENDING_APPROVAL', 'PENDING_CHECKER', 'PENDING_COMMITTEE', 'REFERRED', 'SIGNED', 'SUBMITTED']);
     expect(statuses(t.closed)).toEqual(['DECLINED', 'DISBURSED', 'OFFER_DECLINED', 'WITHDRAWN']);
     expect(t.all).toHaveLength(ALL.length);
     expect(t.open.length + t.closed.length).toBe(t.all.length);

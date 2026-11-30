@@ -12,6 +12,7 @@ const sendInformationRequest = vi.fn();
 const completeInformationRequest = vi.fn();
 const withdrawApplication = vi.fn();
 const reassignApplication = vi.fn();
+const sendOffer = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
 vi.mock('@/app/committee/actions', () => ({ routeToCommittee: vi.fn(), castVote: vi.fn() }));
 vi.mock('@/app/actions', () => ({
@@ -20,6 +21,7 @@ vi.mock('@/app/actions', () => ({
   completeInformationRequest: (...a: unknown[]) => completeInformationRequest(...a),
   withdrawApplication: (...a: unknown[]) => withdrawApplication(...a),
   reassignApplication: (...a: unknown[]) => reassignApplication(...a),
+  sendOffer: (...a: unknown[]) => sendOffer(...a),
 }));
 
 import { routeToCommittee } from '@/app/committee/actions';
@@ -130,11 +132,10 @@ describe('NextActionCard', () => {
     expect(screen.getByRole('button', { name: 'Prepare booking' })).toBeTruthy();
   });
 
-  it('Loan ops on APPROVED or OFFER_ACCEPTED: no booking action, the borrower acts next', () => {
-    for (const [status, text] of [['APPROVED', 'accept the offer'], ['OFFER_ACCEPTED', 'sign the agreement']] as const) {
+  it('Loan ops on APPROVED, OFFER_SENT or OFFER_ACCEPTED: no booking action, someone else acts next', () => {
+    for (const [status, text] of [['APPROVED', 'An approver acts next'], ['OFFER_SENT', 'accept or decline'], ['OFFER_ACCEPTED', 'sign the agreement']] as const) {
       const { container, unmount } = render(<NextActionCard {...props('LOAN_OPS', status)} approvedTerms={{ amount: 12_000_000, tenorMonths: 24, grade: 'C', monthlyPaymentCentavos: 600_000 }} />);
       expect(screen.queryByRole('button', { name: 'Prepare booking' })).toBeNull();
-      expect(container.textContent).toContain('borrower acts next');
       expect(container.textContent).toContain(text);
       unmount();
     }
@@ -149,10 +150,11 @@ describe('NextActionCard', () => {
     }
   });
 
-  it('Retryable failure hint: the supervisor sees it and can still retry', () => {
+  it('Next action has no confirm, reject or retry buttons: the check happens on the Booking screen', () => {
     render(<NextActionCard {...props('LOAN_OPS_SUPERVISOR', 'PENDING_CHECKER')} bookingRequest={{ status: 'PENDING', lastError: 'core banking unavailable' } as never} />);
     expect(screen.getByText('Core banking unavailable: retry when restored')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Retry confirm' })).toBeTruthy();
+    for (const name of ['Confirm and disburse', 'Reject', 'Retry confirm']) expect(screen.queryByRole('button', { name })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Go to booking' })).toBeTruthy();
   });
 
   describe('approved callout', () => {
@@ -169,8 +171,80 @@ describe('NextActionCard', () => {
       expect(callout.textContent).toContain('Ana Reyes');
       expect(callout.textContent).toContain('24 months');
       expect(callout.textContent).toContain('Income verified');
-      expect(callout.textContent).toContain('borrower acts next');
+      expect(callout.textContent).toContain('sends the offer');
       expect(screen.queryByText(/No action for your role/)).toBeNull();
+    });
+
+    describe('offer step', () => {
+      beforeEach(() => { sendOffer.mockReset(); refresh.mockReset(); });
+
+      it('approver sees Send offer to borrower on APPROVED and others see who acts next', () => {
+        const a = render(<NextActionCard {...props('APPROVER', 'APPROVED')} approvedTerms={terms} />);
+        expect(screen.getByRole('button', { name: /Send offer to borrower/ })).toBeTruthy();
+        a.unmount();
+        render(<NextActionCard {...props('LOAN_OFFICER', 'APPROVED')} approvedTerms={terms} />);
+        expect(screen.queryByRole('button', { name: /Send offer to borrower/ })).toBeNull();
+        expect(screen.getByText(/An approver acts next/)).toBeTruthy();
+      });
+
+      it('sends the offer and refreshes', async () => {
+        sendOffer.mockResolvedValue({ ok: true });
+        const user = userEvent.setup();
+        render(<NextActionCard {...props('APPROVER', 'APPROVED')} approvedTerms={terms} />);
+        await user.click(screen.getByRole('button', { name: /Send offer to borrower/ }));
+        await waitFor(() => expect(sendOffer).toHaveBeenCalledWith('app1'));
+        await waitFor(() => expect(refresh).toHaveBeenCalled());
+      });
+
+      it('a 409 shows a friendly message and refreshes', async () => {
+        sendOffer.mockResolvedValue({ ok: false, problem: { status: 409 } });
+        const user = userEvent.setup();
+        render(<NextActionCard {...props('APPROVER', 'APPROVED')} approvedTerms={terms} />);
+        await user.click(screen.getByRole('button', { name: /Send offer to borrower/ }));
+        await waitFor(() => expect(screen.getByText(/can no longer be sent/)).toBeTruthy());
+        expect(refresh).toHaveBeenCalled();
+      });
+
+      it('OFFER_SENT shows the held banner, the sent date and the portal link, with no staff accept, decline or sign button', () => {
+        for (const role of ['APPROVER', 'LOAN_OPS', 'LOAN_OFFICER'] as Role[]) {
+          const { unmount } = render(<NextActionCard {...props(role, 'OFFER_SENT')} offerSentAt="2026-11-30T03:00:00.000Z" />);
+          const banner = screen.getByTestId('offer-held-banner');
+          expect(banner.textContent).toContain('Offer sent, waiting for the borrower');
+          expect(banner.textContent).toContain('2026');
+          expect(banner.querySelector('a')?.getAttribute('href')).toContain('/applications/app1');
+          expect(screen.queryByRole('button', { name: /accept|decline|sign|send offer/i })).toBeNull();
+          unmount();
+        }
+      });
+
+      it('SIGNED tells every role the borrower accepted and acknowledged the offer, and booking stays with loan ops', () => {
+        for (const role of ['APPROVER', 'LOAN_OFFICER', 'LOAN_OPS'] as Role[]) {
+          const { unmount } = render(<NextActionCard {...props(role, 'SIGNED')} borrowerName="Noel Garcia" offerAcceptedAt="2026-11-30T04:00:00.000Z" signedAt="2026-11-30T04:05:00.000Z" />);
+          const box = screen.getByTestId('offer-acknowledged');
+          expect(box.textContent).toContain('Offer accepted and acknowledged');
+          expect(box.textContent).toContain('Noel Garcia accepted the offer and signed the agreement');
+          expect(box.textContent).toContain('ready for booking');
+          expect(screen.queryByTestId('offer-held-banner')).toBeNull();
+          expect(screen.queryByRole('button', { name: /accept|decline|send offer/i })).toBeNull();
+          unmount();
+        }
+        render(<NextActionCard {...props('LOAN_OPS', 'SIGNED')} />);
+        expect(screen.getByRole('button', { name: 'Prepare booking' })).toBeTruthy();
+      });
+
+      it('the acknowledgement is not shown before the borrower signs', () => {
+        for (const status of ['APPROVED', 'OFFER_SENT', 'OFFER_ACCEPTED']) {
+          const { unmount } = render(<NextActionCard {...props('APPROVER', status)} />);
+          expect(screen.queryByTestId('offer-acknowledged')).toBeNull();
+          unmount();
+        }
+      });
+
+      it('OFFER_ACCEPTED says the borrower must sign and booking stays unavailable', () => {
+        render(<NextActionCard {...props('LOAN_OPS', 'OFFER_ACCEPTED')} />);
+        expect(screen.getByTestId('offer-held-banner').textContent).toContain('must now sign');
+        expect(screen.queryByRole('button', { name: 'Prepare booking' })).toBeNull();
+      });
     });
 
     it('loan ops prepares the booking from the signed state, after confirming the terms', async () => {
@@ -194,7 +268,7 @@ describe('NextActionCard', () => {
 
     it('is shown to every role, with a waiting message for those who do not act', () => {
       render(<NextActionCard {...props('LOAN_OFFICER', 'APPROVED')} latestReview={approval} approvedTerms={terms} />);
-      expect(screen.getByTestId('approved-callout').textContent).toContain('borrower acts next');
+      expect(screen.getByTestId('approved-callout').textContent).toContain('sends the offer');
     });
 
     it('says so when the rules approved it with no approver', () => {
@@ -478,5 +552,20 @@ describe('NextActionCard: information request loop', () => {
     card('LOAN_OFFICER', 'WITHDRAWN');
     expect(screen.getByText(/This case is closed/)).toBeTruthy();
     for (const name of ['Borrower has complied', 'Withdraw', 'Reassign']) expect(screen.queryByRole('button', { name })).toBeNull();
+  });
+
+  it('PENDING_CHECKER shows who created the booking and links to the booking screen', async () => {
+    render(<NextActionCard {...props('LOAN_OPS_SUPERVISOR', 'PENDING_CHECKER')} bookingPreparedBy="Marco Bautista" bookingPreparedAt="2026-11-30T01:00:00.000Z" bookingRequest={{ status: 'PENDING', lastError: null } as never} />);
+    const box = screen.getByTestId('booking-prepared');
+    expect(box.textContent).toContain('Marco Bautista already created the booking');
+    expect(box.textContent).toContain('checks it and disburses');
+    expect(screen.getByRole('link', { name: 'Go to booking' }).getAttribute('href')).toBe('/booking?case=app1');
+    expect((await screen.findByTestId('booking-key')).textContent).toMatch(/Idempotency key: [0-9a-f-]{36}/);
+  });
+
+  it('PENDING_CHECKER has no booking link for roles outside booking', () => {
+    render(<NextActionCard {...props('APPROVER', 'PENDING_CHECKER')} />);
+    expect(screen.getByTestId('booking-prepared')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Go to booking' })).toBeNull();
   });
 });

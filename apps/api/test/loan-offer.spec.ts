@@ -21,7 +21,7 @@ describe('loan-offer', () => {
   const sim = () => ctx.app.get(ESignSimulator);
 
   /** Maria applies through the portal: auto-approved, offer open. */
-  const mariaOffer = async (): Promise<string> => {
+  const mariaApproved = async (): Promise<string> => {
     const docs = [(await uploadPortalDocument(ctx, maria, 'GOVERNMENT_ID')).id, (await uploadPortalDocument(ctx, maria, 'PAYSLIP')).id];
     const res = await ctx
       .http()
@@ -35,13 +35,25 @@ describe('loan-offer', () => {
     return res.body.id;
   };
   /** Joel: referred, Paolo counter-offers 120,000 / 36, Rina approves: grade C. */
-  const joelOffer = async (): Promise<string> => {
+  const joelApproved = async (): Promise<string> => {
     const id = (await createApplicationWithDocs(ctx, paolo, { applicantId: SEED.applicant.joel, amount: pesos(200_000), tenorMonths: 36 })).body.id as string;
     await ctx.http().post(`/applications/${id}/recommendation`).set(auth(paolo)).send({ action: 'COUNTER_OFFER', amount: pesos(120_000), tenorMonths: 36, reasonCode: 'RR_REDUCED_EXPOSURE' }).expect(200);
     await ctx.http().post(`/applications/${id}/approval`).set(auth(rina)).send({ action: 'APPROVE' }).expect(200);
     return id;
   };
 
+  /** An approver sends the offer (send-offer): the case is held at OFFER_SENT until the borrower acts. */
+  const send = (id: string, token = rina) => ctx.http().post(`/applications/${id}/offer/send`).set(auth(token)).send({});
+  const mariaOffer = async (): Promise<string> => {
+    const id = await mariaApproved();
+    await send(id).expect(200);
+    return id;
+  };
+  const joelOffer = async (): Promise<string> => {
+    const id = await joelApproved();
+    await send(id).expect(200);
+    return id;
+  };
   const accept = (id: string, token = maria) => ctx.http().post(`/portal/applications/${id}/offer/accept`).set(auth(token)).send({});
   const decline = (id: string, body: object, token = maria) => ctx.http().post(`/portal/applications/${id}/offer/decline`).set(auth(token)).send(body);
   const agreement = (id: string, token = maria) => ctx.http().get(`/portal/applications/${id}/agreement`).set(auth(token));
@@ -76,6 +88,63 @@ describe('loan-offer', () => {
     await ctx.app.close();
   });
 
+  describe('Send the offer', () => {
+    it('Rina sends the offer: OFFER_SENT with an "Offer sent" history row by Rina', async () => {
+      const id = await mariaApproved();
+      expect(await statusOf(id)).toBe('APPROVED');
+      await send(id).expect(200);
+      const sv = await staffView(id);
+      expect(sv.application.status).toBe('OFFER_SENT');
+      expect(sv.history.at(-1)).toMatchObject({ action: 'Offer sent', actorName: 'Rina Aquino', fromStatus: 'APPROVED', toStatus: 'OFFER_SENT' });
+    });
+
+    it('Send twice: 409 and no second history row', async () => {
+      const id = await mariaOffer();
+      const before = (await staffView(id)).history.length;
+      const res = await send(id).expect(409);
+      expect(res.type).toBe('application/problem+json');
+      expect((await staffView(id)).history.length).toBe(before);
+    });
+
+    it('Other roles and the borrower cannot send: 403, status unchanged', async () => {
+      const id = await mariaApproved();
+      await send(id, paolo).expect(403);
+      await send(id, marco).expect(403);
+      await send(id, maria).expect(403);
+      await send(id, leo).expect(403);
+      expect(await statusOf(id)).toBe('APPROVED');
+    });
+
+    it('Send on a case that is not approved: 409', async () => {
+      const id = (await createApplicationWithDocs(ctx, paolo, { applicantId: SEED.applicant.joel, amount: pesos(200_000), tenorMonths: 36 })).body.id as string;
+      await send(id).expect(409);
+    });
+
+    it('Offer not sent yet: the borrower sees no offer figures and cannot accept or decline', async () => {
+      const id = await mariaApproved();
+      const res = (await ctx.http().get(`/portal/applications/${id}`).set(auth(maria)).expect(200)).body;
+      expect(res.borrowerStatus.label).toBe('Approved, preparing your offer');
+      expect(res.offer).toBeFalsy();
+      await accept(id).expect(409);
+      await decline(id, {}).expect(409);
+      expect(await statusOf(id)).toBe('APPROVED');
+    });
+
+    it('Held with no staff exit: 90 days at OFFER_SENT has no SLA breach, and nobody on staff can move it', async () => {
+      const id = await mariaOffer();
+      await ctx.ds.query(`UPDATE activity_history SET created_at = now() - interval '90 days' WHERE application_id = $1 AND to_status = 'OFFER_SENT'`, [id]).catch(() => undefined);
+      const row = (await ctx.http().get('/applications').set(auth(paolo)).expect(200)).body.find((r: { id: string }) => r.id === id);
+      expect(row.slaState ?? null).toBeNull();
+      for (const t of [paolo, rina, marco, ella]) {
+        await accept(id, t).expect(403);
+        await decline(id, {}, t).expect(403);
+        await sign(id, { acknowledgeDisclosure: true }, key(), t).expect(403);
+        await ctx.http().post(`/applications/${id}/withdraw`).set(auth(t)).send({ reason: 'x' }).then((r) => expect([400, 403, 404, 409, 422]).toContain(r.status));
+      }
+      expect(await statusOf(id)).toBe('OFFER_SENT');
+    });
+  });
+
   describe('Offer terms', () => {
     it("Maria's offer matches the figures loan ops would book", async () => {
       const id = await mariaOffer();
@@ -107,7 +176,7 @@ describe('loan-offer', () => {
       expect(res.body.borrowerStatus.label).toBe('Sign your agreement');
       const sv = await staffView(id);
       expect(sv.application.status).toBe('OFFER_ACCEPTED');
-      expect(sv.history.at(-1)).toMatchObject({ action: 'Offer accepted', actorName: 'Maria Santos', actorRole: 'BORROWER', fromStatus: 'APPROVED', toStatus: 'OFFER_ACCEPTED' });
+      expect(sv.history.at(-1)).toMatchObject({ action: 'Offer accepted', actorName: 'Maria Santos', actorRole: 'BORROWER', fromStatus: 'OFFER_SENT', toStatus: 'OFFER_ACCEPTED' });
     });
 
     it('Joel declines with a reason; loan ops cannot prepare booking', async () => {
@@ -117,7 +186,7 @@ describe('loan-offer', () => {
       expect(await statusOf(id)).toBe('OFFER_DECLINED');
       const [row] = await ctx.ds.query('SELECT offer_decline_reason FROM application WHERE id = $1', [id]);
       expect(row.offer_decline_reason).toBe('Found a better rate');
-      expect((await staffView(id)).history.at(-1)).toMatchObject({ action: 'Offer declined', fromStatus: 'APPROVED', toStatus: 'OFFER_DECLINED' });
+      expect((await staffView(id)).history.at(-1)).toMatchObject({ action: 'Offer declined', fromStatus: 'OFFER_SENT', toStatus: 'OFFER_DECLINED' });
       await prepare(id).expect(409);
       await accept(id, joel).expect(409); // terminal
     });
@@ -141,7 +210,7 @@ describe('loan-offer', () => {
       const id = await mariaOffer();
       await accept(id, marco).expect(403);
       await decline(id, {}, paolo).expect(403);
-      expect(await statusOf(id)).toBe('APPROVED');
+      expect(await statusOf(id)).toBe('OFFER_SENT');
     });
 
     it('Accept on a case that is not an open offer: 409', async () => {
@@ -348,7 +417,7 @@ describe('loan-offer', () => {
 
     it('A committee-approved case books at grade E after signing', async () => {
       await ctx.http().put('/simulators/credit-bureau').set(auth(leo)).send({ mode: 'OUTAGE' }).expect(200);
-      const id = await mariaOffer();
+      const id = await mariaApproved();
       await ctx.http().put('/simulators/credit-bureau').set(auth(leo)).send({ mode: 'NORMAL' }).expect(200);
       await ctx.http().post(`/applications/${id}/recommendation`).set(auth(paolo)).send({ action: 'APPROVE', reasonCode: 'RR_INCOME_VERIFIED' }).expect(200);
       await ctx.http().post(`/applications/${id}/committee`).set(auth(rina)).send({ note: 'No bureau score; needs committee' }).expect(200);

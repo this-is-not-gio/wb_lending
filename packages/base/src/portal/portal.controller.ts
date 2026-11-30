@@ -135,6 +135,21 @@ export class PortalController {
   }
 }
 
+/** Staff step that releases an approved offer to the borrower (send-offer). Approvers only; the borrower acts next. */
+@ApiTags('applications')
+@ApiBearerAuth()
+@Controller('applications')
+export class StaffOfferController {
+  constructor(private readonly offer: OfferService) {}
+
+  @Post(':id/offer/send')
+  @HttpCode(200)
+  @Roles(Role.APPROVER)
+  send(@Param('id', uuid) id: string, @CurrentUser() user: AuthUser) {
+    return this.offer.send(id, user);
+  }
+}
+
 /** E-sign failure switch, tenant administrator only (audited by AdminService). */
 @ApiTags('simulators')
 @ApiBearerAuth()

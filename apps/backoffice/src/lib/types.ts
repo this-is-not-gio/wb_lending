@@ -306,6 +306,8 @@ export interface WorkspaceRow {
   tenorMonths: number;
   grade: string | null;
   enteredStageAt: string;
+  slaMinutesLeft: number | null;
+  slaState: SlaState | null;
   booking: { preparedBy: { id: string; name: string }; createdAt: string; lastError: string | null; attemptStartedAt: string | null } | null;
 }
 
@@ -656,6 +658,8 @@ export interface CollectionAccountView {
   bucket: Bucket | null;
   overdueCentavos: number;
   outstandingPrincipalCentavos: number;
+  principalCentavos: number;
+  maskedPhone: string;
   nextAction: string | null;
   installments: { number: number; dueDate: string; totalCentavos: number; paidCentavos: number }[];
   history: CollectionContact[];

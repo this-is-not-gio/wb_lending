@@ -4,14 +4,17 @@ import { getCollectionsQueue, getCollectionsSummary } from '@/lib/api';
 import { formatCentavos } from '@/lib/money';
 import type { Bucket } from '@/lib/types';
 import { withModuleOff } from '@/lib/module';
-import { PageHeader } from '@/components/typography';
+import { CaseCard } from '@/components/case/case-card';
+import { Mono, PageHeader } from '@/components/typography';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { initials } from '@/lib/initials';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { PROMISE_STATUS_LABEL } from '@/lib/collections';
 
-const COLUMNS = ['Borrower', 'Account', 'DPD', 'Bucket', 'Overdue', 'Next action', 'Promise', 'Last activity'];
+const COLUMNS = ['Borrower', 'DPD', 'Bucket', 'Overdue', 'Next action', 'Promise', 'Last activity'];
 const RIGHT = new Set(['DPD', 'Overdue']);
 const BUCKET_LABEL: Record<Bucket, string> = { '1-30': '1–30 days', '31-60': '31–60 days', '61-90': '61–90 days', '90+': '90+ days' };
 const BUCKET_TONE: Record<Bucket, string> = {
@@ -29,8 +32,7 @@ export default withModuleOff(async function CollectionsPage() {
       <PageHeader
         icon={<AlarmClock />}
         title="Collections"
-        description={`Delinquent loans as of ${summary.businessDate} (Manila). ${summary.totalCount} loans, ${formatCentavos(summary.totalOverdueCentavos)} overdue.`}
-        actions={<div className="flex gap-2"><Button asChild variant="outline"><Link href="/collections/restructures">Restructuring</Link></Button><Button asChild variant="outline"><Link href="/collections/write-offs">Write-offs</Link></Button></div>}
+        description={`Loans that are past due as of ${summary.businessDate} (Manila time). Start with the longest overdue, log every contact you make and record each promise to pay.`}
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -51,41 +53,50 @@ export default withModuleOff(async function CollectionsPage() {
           <p className="mt-1 text-sm text-muted-foreground">Every booked loan is current.</p>
         </div>
       ) : (
-        <ScrollArea className="rounded-lg border bg-card shadow-sm">
-          <table className="min-w-full text-sm">
-            <thead className="bg-muted text-left text-xs uppercase tracking-wider text-muted-foreground">
-              <tr>
-                {COLUMNS.map((h) => (
-                  <th key={h} className={`px-4 py-3 font-semibold ${RIGHT.has(h) ? 'text-right' : ''}`}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {rows.map((r) => (
-                <tr key={r.loanAccountId} data-testid="collections-row">
-                  <td className="px-4 py-3 font-semibold">
-                    <Link href={`/collections/${r.loanAccountId}`} className="hover:underline">{r.borrowerName}</Link>
-                    {r.escalated && <Badge variant="destructive" className="ml-2">Escalated</Badge>}
-                  </td>
-                  <td className="px-4 py-3 font-mono text-xs">{r.accountNumber}</td>
-                  <td className={`px-4 py-3 text-right font-mono tabular-nums ${BUCKET_TONE[r.bucket]}`}>{r.dpd}</td>
-                  <td className="px-4 py-3">{r.bucket}</td>
-                  <td className="px-4 py-3 text-right font-mono tabular-nums">{formatCentavos(r.overdueCentavos)}</td>
-                  <td className="px-4 py-3">{r.nextAction}</td>
-                  <td className="px-4 py-3" data-testid="promise-cell">
-                    {r.promise ? `${PROMISE_STATUS_LABEL[r.promise.status]} · ${formatCentavos(r.promise.amountCentavos)} by ${r.promise.payBy}` : 'None'}
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {r.latestActivity
-                      ? `${r.latestActivity.summary}${r.latestActivity.automated ? ' · Automated' : ''} · ${MANILA.format(new Date(r.latestActivity.occurredAt))}`
-                      : 'None'}
-                  </td>
+        <CaseCard title="Collector queue" tag={`${rows.length}`} flush className="gap-0 overflow-hidden pb-0">
+          <ScrollArea>
+            <table className="min-w-full text-sm">
+              <thead className="bg-muted text-left text-xs uppercase tracking-wider text-muted-foreground">
+                <tr>
+                  {COLUMNS.map((h) => (
+                    <th key={h} className={`px-4 py-3 font-semibold ${RIGHT.has(h) ? 'text-right' : ''}`}>{h}</th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+              </thead>
+              <tbody className="divide-y">
+                {rows.map((r) => (
+                  <tr key={r.loanAccountId} data-testid="collections-row" className="hover:bg-muted/60">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <Avatar className="size-8 rounded-md">
+                          <AvatarFallback className="rounded-md bg-primary text-xs font-extrabold text-primary-foreground">{initials(r.borrowerName)}</AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0">
+                          <Link href={`/collections/${r.loanAccountId}`} className="font-semibold text-foreground hover:underline">{r.borrowerName}</Link>
+                          {r.escalated && <Badge variant="destructive" className="ml-2">Escalated</Badge>}
+                          <div><Mono className="text-xs text-muted-foreground">{r.accountNumber}</Mono></div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className={`px-4 py-3 text-right font-mono font-bold tabular-nums ${BUCKET_TONE[r.bucket]}`}>{r.dpd}</td>
+                    <td className="whitespace-nowrap px-4 py-3">{r.bucket}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right font-bold tabular-nums">{formatCentavos(r.overdueCentavos)}</td>
+                    <td className="px-4 py-3">{r.nextAction}</td>
+                    <td className="px-4 py-3 text-xs" data-testid="promise-cell">
+                      {r.promise ? `${PROMISE_STATUS_LABEL[r.promise.status]} · ${formatCentavos(r.promise.amountCentavos)} by ${r.promise.payBy}` : <span className="text-muted-foreground">None</span>}
+                    </td>
+                    <td className="min-w-48 px-4 py-3 text-xs text-muted-foreground">
+                      {r.latestActivity
+                        ? `${r.latestActivity.summary}${r.latestActivity.automated ? ' · Automated' : ''} · ${MANILA.format(new Date(r.latestActivity.occurredAt))}`
+                        : 'None'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
+        </CaseCard>
       )}
     </div>
   );

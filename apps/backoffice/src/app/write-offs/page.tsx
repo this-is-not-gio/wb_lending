@@ -12,7 +12,7 @@ export default withModuleOff(async function WriteOffsApprovalPage() {
       <PageHeader
         icon={<FileX2 />}
         title="Write-offs"
-        description={`${requests.length} ${requests.length === 1 ? 'recommendation' : 'recommendations'} waiting for a decision.`}
+        description={`Write-off recommendations from collections for you to approve or reject. A decision must fit your authority limit, and you cannot decide a recommendation you made. ${requests.length} ${requests.length === 1 ? 'recommendation' : 'recommendations'} waiting.`}
       />
       <WriteOffApprovals requests={requests} />
     </div>

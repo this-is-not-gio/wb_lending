@@ -16,7 +16,7 @@ import { PortalAccessService } from './portal-access.service';
 import { ApplicationConsent, SignatureCertificate } from './portal.entities';
 import { InfoResponseDto, PortalCreateApplicationDto } from './portal.dto';
 
-const OFFER_STATUSES: string[] = [ApplicationStatus.APPROVED, ApplicationStatus.OFFER_ACCEPTED, ApplicationStatus.SIGNED];
+const OFFER_STATUSES: string[] = [ApplicationStatus.OFFER_SENT, ApplicationStatus.OFFER_ACCEPTED, ApplicationStatus.SIGNED];
 
 /** Borrower-facing application reads and self-service writes. Responses are whitelisted DTOs, never entities (design D6). */
 @Injectable()

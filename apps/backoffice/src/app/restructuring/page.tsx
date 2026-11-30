@@ -13,7 +13,7 @@ export default withModuleOff(async function RestructuringPage() {
       <PageHeader
         icon={<RefreshCw />}
         title="Restructuring"
-        description={`${requests.length} ${requests.length === 1 ? 'request' : 'requests'} waiting for a decision or a booking retry.`}
+        description={`Restructure proposals from collections that need your decision, and approved ones core banking has not booked yet. ${requests.length} ${requests.length === 1 ? 'request' : 'requests'} waiting.`}
       />
       <RestructureApprovals requests={requests} />
     </div>

@@ -24,7 +24,7 @@ globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {
 
 const MARIA: WorkspaceRow = {
   applicationId: 'app-maria', reference: 'APP-00001', applicantName: 'Maria Santos', productCode: 'PL', amount: 15000000, tenorMonths: 24,
-  grade: 'A', enteredStageAt: '2026-11-29T00:00:00.000Z', booking: null,
+  grade: 'A', enteredStageAt: '2026-11-29T00:00:00.000Z', slaMinutesLeft: 300, slaState: 'ON_TRACK', booking: null,
 };
 const WAITING: WorkspaceRow = {
   ...MARIA, applicationId: 'app-joel', reference: 'APP-00002', applicantName: 'Joel Reyes', amount: 12000000, tenorMonths: 36, grade: 'C',
@@ -80,11 +80,12 @@ describe('Booking screen', () => {
 
   it('Loan ops selects a case', async () => {
     await show('app-maria');
-    const summary = screen.getByText('Case summary').closest('[data-slot="card"]') as HTMLElement;
-    expect(within(summary).getByText('₱150,000.00')).toBeTruthy();
-    expect(within(summary).getByText('24 months')).toBeTruthy();
-    expect(within(summary).getByLabelText('Grade A')).toBeTruthy();
-    expect(within(summary).getByRole('link', { name: 'Open case' }).getAttribute('href')).toBe('/cases/app-maria');
+    expect(screen.queryByText('Case summary')).toBeNull();
+    expect(screen.getByTestId('booking-callout').textContent).toContain('A second user must approve before it runs.');
+    const checklist = screen.getByText('Pre-booking checklist').closest('[data-slot="card"]') as HTMLElement;
+    expect(within(checklist).getByTestId('checklist-applicant').textContent).toContain('Maria Santos');
+    expect(within(checklist).getByRole('link', { name: 'Open case' }).getAttribute('href')).toBe('/cases/app-maria');
+    expect(within(checklist).getByRole('button', { name: 'Prepare booking' })).toBeTruthy();
     expect(screen.getAllByTestId('checklist-item')).toHaveLength(3);
     expect((screen.getByRole('button', { name: 'Prepare booking' }) as HTMLButtonElement).disabled).toBe(false);
     // The row link selects through ?case=.
@@ -113,10 +114,11 @@ describe('Booking screen', () => {
     });
     await show();
     // No ?case=: the waiting booking is selected by default.
-    const summary = screen.getByText('Case summary').closest('[data-slot="card"]') as HTMLElement;
-    expect(within(summary).getByText('Joel Reyes')).toBeTruthy();
+    const checklist = screen.getByText('Pre-booking checklist').closest('[data-slot="card"]') as HTMLElement;
+    expect(within(checklist).getByRole('link', { name: 'Open case' }).getAttribute('href')).toBe('/cases/app-joel');
     expect(screen.getByRole('button', { name: 'Confirm and disburse' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Reject' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull();
+    expect((await screen.findByTestId('idempotency-key')).textContent).toMatch(/Idempotency key: [0-9a-f-]{36}/);
     expect(screen.getByText(/Check bookings submitted by loan operations/)).toBeTruthy();
   });
 
@@ -126,6 +128,7 @@ describe('Booking screen', () => {
     expect(screen.getByText('Nothing ready to book')).toBeTruthy();
     expect(screen.getByText('Nothing waiting for a check')).toBeTruthy();
     expect(screen.getByText('Pick a case to book. Select a row to see its checklist.')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Open case' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Prepare booking' })).toBeNull();
   });
 

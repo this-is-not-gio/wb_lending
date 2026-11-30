@@ -24,7 +24,14 @@ export function navItems(role: Role, enabledModules: readonly string[] = ALL_MOD
 function roleItems(role: Role): NavItem[] {
   // Credit risk configures products and policy only (the API refuses everything else).
   if (role === 'CREDIT_RISK') return configItems();
-  if (role === 'COLLECTIONS') return [{ label: 'Collections', href: '/collections', icon: 'collections', module: 'COLLECTIONS' }];
+  if (role === 'COLLECTIONS') {
+    // The collector works the queue, then follows restructure requests and write-offs (their own lists under /collections).
+    return [
+      { label: 'Collections', href: '/collections', icon: 'collections', group: 'Collections', module: 'COLLECTIONS' },
+      { label: 'Restructuring', href: '/collections/restructures', icon: 'restructuring', group: 'Collections', module: 'COLLECTIONS' },
+      { label: 'Write-offs', href: '/collections/write-offs', icon: 'writeoff', group: 'Collections', module: 'COLLECTIONS' },
+    ];
+  }
   // The tenant administrator reaches no case routes (the API refuses them), so Work queues is not offered.
   if (role === 'TENANT_ADMIN') {
     const group = 'Configuration';
@@ -48,9 +55,9 @@ function roleItems(role: Role): NavItem[] {
   if (role === 'COMPLIANCE') items.push({ label: 'AML escalations', href: '/compliance/aml-escalations', icon: 'compliance', group: 'Compliance' }, ...configItems());
   if (role === 'APPROVER') items.push({ label: 'Credit committee', href: '/committee', icon: 'committee', group: application });
   // Approvers decide restructure requests (cosmetic: the API enforces the role). Restructuring and write-offs are Collections sub-features, so they follow its flag.
-  if (role === 'APPROVER') items.push({ label: 'Restructuring', href: '/restructuring', icon: 'restructuring', module: 'COLLECTIONS' });
+  if (role === 'APPROVER') items.push({ label: 'Restructuring', href: '/restructuring', icon: 'restructuring', group: 'Collections', module: 'COLLECTIONS' });
   // ...and write-off recommendations (cosmetic: the API enforces role, maker-checker and authority).
-  if (role === 'APPROVER') items.push({ label: 'Write-offs', href: '/write-offs', icon: 'writeoff', module: 'COLLECTIONS' });
+  if (role === 'APPROVER') items.push({ label: 'Write-offs', href: '/write-offs', icon: 'writeoff', group: 'Collections', module: 'COLLECTIONS' });
   if (role === 'LOAN_OPS' || role === 'LOAN_OPS_SUPERVISOR') {
     const group = 'Closing and booking';
     items.push(
@@ -84,5 +91,7 @@ export function isActive(href: string, pathname: string): boolean {
     return pathname === '/cases' || (pathname.startsWith('/cases/') && !isActive('/cases/new', pathname));
   }
   if (href === '/booking') return pathname === '/booking';
+  // The queue and a loan's collection view stay on Collections; the two lists have their own items.
+  if (href === '/collections') return pathname === '/collections' || (pathname.startsWith('/collections/') && !isActive('/collections/restructures', pathname) && !isActive('/collections/write-offs', pathname));
   return pathname === href || pathname.startsWith(`${href}/`);
 }

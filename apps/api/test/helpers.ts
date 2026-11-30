@@ -72,11 +72,21 @@ export async function uploadPortalDocument(ctx: TestCtx, token: string, type: Do
 
 let signSeq = 0;
 
+/** An approver (Rina) sends the APPROVED offer to the borrower (send-offer). */
+export async function sendOffer(ctx: TestCtx, applicationId: string) {
+  const rina = await tokenFor(ctx, SEED.staff.rina);
+  const res = await ctx.http().post(`/applications/${applicationId}/offer/send`).set('Authorization', `Bearer ${rina}`).send({});
+  if (res.status !== 200) throw new Error(`send offer failed: ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body;
+}
+
 /**
- * Accepts the borrower's APPROVED offer and signs the agreement (e-sign NORMAL). Existing booking tests call this
+ * Sends the offer if it is still APPROVED, then accepts it as the borrower and signs the agreement (e-sign NORMAL). Existing booking tests call this
  * before preparing booking, since booking now needs SIGNED (borrower-portal task 9.2).
  */
 export async function signOffer(ctx: TestCtx, applicationId: string, applicantId: string = SEED.applicant.maria) {
+  const [row] = await ctx.ds.query('SELECT status FROM application WHERE id = $1', [applicationId]);
+  if (row?.status === 'APPROVED') await sendOffer(ctx, applicationId);
   const token = await borrowerToken(ctx, applicantId);
   const auth = { Authorization: `Bearer ${token}` };
   await ctx.http().post(`/portal/applications/${applicationId}/offer/accept`).set(auth).send({}).expect(200);

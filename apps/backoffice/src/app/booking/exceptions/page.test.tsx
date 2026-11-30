@@ -22,7 +22,7 @@ import BookingExceptionsPage from './page';
 
 const FAILED = {
   applicationId: 'app-maria', reference: 'APP-00001', applicantName: 'Maria Santos', productCode: 'PL', amount: 15000000, tenorMonths: 24,
-  grade: 'A', enteredStageAt: '2026-11-29T01:30:00.000Z',
+  grade: 'A', enteredStageAt: '2026-11-29T01:30:00.000Z', slaMinutesLeft: null, slaState: null,
   booking: { preparedBy: { id: 'marco', name: 'Marco Bautista' }, createdAt: '2026-11-29T01:00:00.000Z', lastError: 'core banking unavailable', attemptStartedAt: null },
 };
 const ws = (exceptions: BookingWorkspace['exceptions']): BookingWorkspace => ({

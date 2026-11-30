@@ -53,9 +53,10 @@ describe('CollectionsPage', () => {
     expect(teresa).not.toContain('Escalated');
   });
 
-  it('links to the Restructuring list', async () => {
+  it('has no Restructuring or Write-offs buttons: they are in the sidebar', async () => {
     const html = renderToStaticMarkup(await CollectionsPage());
-    expect(html).toContain('href="/collections/restructures"');
+    expect(html).not.toContain('href="/collections/restructures"');
+    expect(html).not.toContain('href="/collections/write-offs"');
   });
 
   it("links Teresa Villanueva's row to her loan collection page", async () => {

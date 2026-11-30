@@ -4,7 +4,7 @@ import type { BookingWorkspace, WorkspaceRow } from './types';
 
 const row = (id: string): WorkspaceRow => ({
   applicationId: id, reference: id, applicantName: id, productCode: 'PL', amount: 100, tenorMonths: 12, grade: 'A',
-  enteredStageAt: '2026-11-29T00:00:00.000Z', booking: null,
+  enteredStageAt: '2026-11-29T00:00:00.000Z', slaMinutesLeft: 300, slaState: 'ON_TRACK', booking: null,
 });
 const ws = (ready: string[], waiting: string[]): BookingWorkspace => ({
   counts: { readyToBook: ready.length, waitingForChecker: waiting.length, exceptions: 0, disbursedToday: 0 },

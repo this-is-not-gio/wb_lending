@@ -53,12 +53,12 @@ describe('booking-workspace', () => {
       expect(item(body, 'DIFFERENT_CHECKER')).toBeUndefined();
     });
 
-    it('Missing document named', async () => {
+    it('Missing document named but not blocking', async () => {
       const id = await maria();
       await ctx.ds.query(`UPDATE document SET application_id = NULL WHERE application_id = $1 AND type = 'PAYSLIP'`, [id]);
       const body = await view(id);
-      expect(body.bookingChecklist.readyToPrepare).toBe(false);
-      expect(item(body, 'REQUIRED_DOCUMENTS')).toMatchObject({ passed: false });
+      expect(body.bookingChecklist.readyToPrepare).toBe(true);
+      expect(item(body, 'REQUIRED_DOCUMENTS')).toMatchObject({ passed: true });
       expect((item(body, 'REQUIRED_DOCUMENTS') as unknown as { detail: string }).detail).toContain('Payslip (latest month)');
     });
 

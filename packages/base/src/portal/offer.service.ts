@@ -28,23 +28,35 @@ export class OfferService {
     @Inject(ESIGN) private readonly esign: ESign,
   ) {}
 
-  /** APPROVED -> OFFER_ACCEPTED. */
+  /** APPROVED -> OFFER_SENT. An approver releases the approved offer to the borrower; the case is then held until the borrower acts. */
+  async send(id: string, user: AuthUser) {
+    await this.ds.transaction(async (m) => {
+      const app = await this.lock(m, id);
+      if (app.status !== ApplicationStatus.APPROVED) {
+        throw new ConflictException(`The offer cannot be sent right now (the case is ${app.status}).`);
+      }
+      await transition(m, app, ApplicationStatus.OFFER_SENT, user, 'Offer sent');
+    });
+    return { id, status: ApplicationStatus.OFFER_SENT };
+  }
+
+  /** OFFER_SENT -> OFFER_ACCEPTED. */
   async accept(id: string, user: AuthUser) {
     await this.access.loadOwned(id, user);
     await this.ds.transaction(async (m) => {
       const app = await this.lock(m, id);
-      this.assertStatus(app, ApplicationStatus.APPROVED, 'accept');
+      this.assertStatus(app, ApplicationStatus.OFFER_SENT, 'accept');
       await transition(m, app, ApplicationStatus.OFFER_ACCEPTED, user, 'Offer accepted');
     });
     return this.portal.view(id);
   }
 
-  /** APPROVED -> OFFER_DECLINED (terminal), with an optional reason. */
+  /** OFFER_SENT -> OFFER_DECLINED (terminal), with an optional reason. */
   async decline(id: string, reason: string | undefined, user: AuthUser) {
     await this.access.loadOwned(id, user);
     await this.ds.transaction(async (m) => {
       const app = await this.lock(m, id);
-      this.assertStatus(app, ApplicationStatus.APPROVED, 'decline');
+      this.assertStatus(app, ApplicationStatus.OFFER_SENT, 'decline');
       app.offerDeclineReason = reason?.trim() || null;
       await transition(m, app, ApplicationStatus.OFFER_DECLINED, user, 'Offer declined');
     });
