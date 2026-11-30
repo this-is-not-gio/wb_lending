@@ -2,6 +2,9 @@ import type { Role } from './types';
 
 export const API_URL = process.env.API_URL ?? 'http://localhost:3001';
 export const SESSION_COOKIE = 'wb_session';
+/** The borrower portal (apps/web) and its session cookie. Cookies are shared across ports on one host, so the shared login can sign a customer in for the portal. */
+export const PORTAL_URL = process.env.PORTAL_URL ?? 'http://localhost:3300';
+export const PORTAL_SESSION_COOKIE = 'wb_portal_session';
 
 export const ROLE_LABELS: Record<Role, string> = {
   LOAN_OFFICER: 'Loan Officer',

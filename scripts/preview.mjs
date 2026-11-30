@@ -149,9 +149,9 @@ async function up() {
       PORT: String(apiPort),
       BACKOFFICE_ORIGIN: `http://localhost:${webPort}`,
     });
-    const webPid = launch(name, 'web', `pnpm exec next dev -p ${webPort}`, join(root, 'apps/backoffice'), { API_URL: apiUrl, PORT: String(webPort) });
+    const webPid = launch(name, 'web', `pnpm exec next dev -p ${webPort}`, join(root, 'apps/backoffice'), { API_URL: apiUrl, PORT: String(webPort), PORTAL_URL: `http://localhost:${portalPort}` });
     // The borrower portal (apps/web) runs beside the staff console, against the same API.
-    const portalPid = launch(name, 'portal', `pnpm exec next dev -p ${portalPort}`, join(root, 'apps/web'), { API_URL: apiUrl, PORT: String(portalPort) });
+    const portalPid = launch(name, 'portal', `pnpm exec next dev -p ${portalPort}`, join(root, 'apps/web'), { API_URL: apiUrl, PORT: String(portalPort), LOGIN_URL: `http://localhost:${webPort}/login` });
     reg[name] = { name, branch, root, apiPort, webPort, portalPort, apiPid, webPid, portalPid, startedAt: new Date().toISOString() };
     writeRegistry(reg);
     console.log(`[preview] ${name} (${branch}): console :${webPort}, portal :${portalPort}, API :${apiPort}  — logs in ${LOGS}`);

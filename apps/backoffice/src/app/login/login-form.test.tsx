@@ -6,10 +6,12 @@ import type { ProblemDetails } from '@/lib/types';
 
 let resolveSignIn: (p: ProblemDetails | void) => void = () => {};
 const credentialSignIn = vi.fn((_i: string, _p: string) => new Promise<ProblemDetails | void>((r) => (resolveSignIn = r)));
+const customerSignIn = vi.fn((_id: string) => new Promise<ProblemDetails | void>((r) => (resolveSignIn = r)));
 const demoSignIn = vi.fn((_id: string) => new Promise<ProblemDetails | void>((r) => (resolveSignIn = r)));
 vi.mock('@/app/actions', () => ({
   signInWithCredentials: (i: string, p: string) => credentialSignIn(i, p),
   signIn: (id: string) => demoSignIn(id),
+  signInCustomer: (id: string) => customerSignIn(id),
 }));
 
 import { DEMO_STAFF } from '@/lib/config';
@@ -33,6 +35,7 @@ afterEach(() => {
   cleanup();
   credentialSignIn.mockClear();
   demoSignIn.mockClear();
+  customerSignIn.mockClear();
 });
 
 const identifier = () => screen.getByLabelText('Email or employee ID') as HTMLInputElement;
@@ -137,5 +140,57 @@ describe('LoginForm', () => {
     expect(alert.textContent).toContain('Check your email');
     expect(alert.className).toContain('text-danger');
     await waitFor(() => expect(identifier().disabled).toBe(false));
+  });
+
+  describe('customers on the same page', () => {
+    const CUSTOMERS = [
+      { id: 'c-maria', fullName: 'Maria Santos' },
+      { id: 'c-joel', fullName: 'Joel Reyes' },
+    ];
+    const customerButton = () => screen.getByRole('button', { name: 'Sign in as customer' });
+
+    it('offers customer and employee sign-in side by side', () => {
+      render(<LoginForm customers={CUSTOMERS} />);
+      expect(customerButton()).toBeTruthy();
+      expect(employeeButton()).toBeTruthy();
+    });
+
+    it('customer mode uses the same select with the customers as options, and Sign in uses the chosen customer', async () => {
+      render(<LoginForm customers={CUSTOMERS} />);
+      await userEvent.click(customerButton());
+      expect(screen.queryByLabelText('Password')).toBeNull();
+      expect(signInButton().disabled).toBe(true);
+      await userEvent.click(screen.getByRole('combobox', { name: 'Customer account' }));
+      expect(await screen.findAllByRole('option')).toHaveLength(2);
+      expect(screen.getByRole('option', { name: /Maria Santos/ }).textContent).toContain('Customer');
+      // No employee appears in the customer list.
+      expect(screen.queryByRole('option', { name: /Marco Bautista/ })).toBeNull();
+      await userEvent.click(screen.getByRole('option', { name: /Maria Santos/ }));
+      await waitFor(() => expect(signInButton().disabled).toBe(false));
+      await userEvent.click(signInButton());
+      expect(customerSignIn).toHaveBeenCalledWith('c-maria');
+      expect(demoSignIn).not.toHaveBeenCalled();
+      expect(credentialSignIn).not.toHaveBeenCalled();
+    });
+
+    it('switching audience swaps the options and clears the choice', async () => {
+      render(<LoginForm customers={CUSTOMERS} />);
+      await userEvent.click(customerButton());
+      await userEvent.click(screen.getByRole('combobox', { name: 'Customer account' }));
+      await userEvent.click(await screen.findByRole('option', { name: /Joel Reyes/ }));
+      await waitFor(() => expect(signInButton().disabled).toBe(false));
+      await userEvent.click(employeeButton());
+      expect(signInButton().disabled).toBe(true); // the customer choice was cleared
+      await userEvent.click(screen.getByRole('combobox', { name: 'Demo account' }));
+      expect(await screen.findAllByRole('option')).toHaveLength(8);
+      expect(screen.queryByRole('option', { name: /Joel Reyes/ })).toBeNull();
+    });
+
+    it('goes back to the email or employee ID fields from customer mode', async () => {
+      render(<LoginForm customers={CUSTOMERS} />);
+      await userEvent.click(customerButton());
+      await userEvent.click(screen.getByRole('button', { name: 'Use email or employee ID' }));
+      expect(identifier()).toBeTruthy();
+    });
   });
 });

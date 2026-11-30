@@ -1,7 +1,7 @@
 'use client';
 import { useState, type FormEvent } from 'react';
 import { ArrowLeft, Loader2, LogIn, UsersRound } from 'lucide-react';
-import { signIn, signInWithCredentials } from '../actions';
+import { signIn, signInCustomer, signInWithCredentials } from '../actions';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -17,8 +17,19 @@ function isRedirect(err: unknown): boolean {
   return typeof digest === 'string' && digest.startsWith('NEXT_REDIRECT');
 }
 
-export function LoginForm() {
-  const [demoMode, setDemoMode] = useState(false);
+type Mode = 'credentials' | 'employee' | 'customer';
+export interface CustomerOption {
+  id: string;
+  fullName: string;
+}
+
+const initialsOf = (name: string) =>
+  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
+
+/** One sign-in page for everyone. The select is the same component; only its options change with the audience. */
+export function LoginForm({ customers = [] }: { customers?: CustomerOption[] }) {
+  const [mode, setMode] = useState<Mode>('credentials');
+  const demoMode = mode !== 'credentials';
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [staffId, setStaffId] = useState('');
@@ -32,7 +43,7 @@ export function LoginForm() {
     setProblem(null);
     setPending(true);
     try {
-      const p = await (demoMode ? signIn(staffId) : signInWithCredentials(identifier, password));
+      const p = await (mode === 'customer' ? signInCustomer(staffId) : demoMode ? signIn(staffId) : signInWithCredentials(identifier, password));
       if (p) {
         setProblem(p);
         setPending(false);
@@ -50,10 +61,19 @@ export function LoginForm() {
     }
   }
 
-  function toggleMode() {
-    setDemoMode((m) => !m);
+  function choose(next: Mode) {
+    setMode(next);
+    setStaffId('');
     setProblem(null);
   }
+
+  const options: { id: string; name: string; sub: string; initials: string }[] =
+    mode === 'customer'
+      ? customers.map((c) => ({ id: c.id, name: c.fullName, sub: 'Customer', initials: initialsOf(c.fullName) }))
+      : DEMO_STAFF.map((s) => {
+          const v = personaView(s);
+          return { id: s.id, name: s.name, sub: v.roleLabel, initials: v.initials };
+        });
 
   return (
     <Card>
@@ -65,30 +85,25 @@ export function LoginForm() {
               <Select value={staffId} onValueChange={setStaffId} disabled={pending}>
                 <SelectTrigger
                   id="demo-account"
-                  aria-label="Demo account"
+                  aria-label={mode === 'customer' ? 'Customer account' : 'Demo account'}
                   className="w-full data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none"
                 >
-                  <SelectValue placeholder="Choose who you want to be today" />
+                  <SelectValue placeholder={mode === 'customer' ? 'Choose which customer you want to be' : 'Choose who you want to be today'} />
                 </SelectTrigger>
                 <SelectContent>
-                  {DEMO_STAFF.map((s) => {
-                    const v = personaView(s);
-                    return (
-                      <SelectItem key={s.id} value={s.id}>
-                        <span className="flex flex-row items-center gap-3">
-                          <Avatar className="size-8">
-                            <AvatarFallback className="bg-primary text-xs font-extrabold text-primary-foreground">
-                              {v.initials}
-                            </AvatarFallback>
-                          </Avatar>
-                          <span className="flex min-w-0 flex-col text-left">
-                            <span className="truncate text-sm font-semibold text-foreground">{s.name}</span>
-                            <span className="truncate text-xs text-muted-foreground">{v.roleLabel}</span>
-                          </span>
+                  {options.map((o) => (
+                    <SelectItem key={o.id} value={o.id}>
+                      <span className="flex flex-row items-center gap-3">
+                        <Avatar className="size-8">
+                          <AvatarFallback className="bg-primary text-xs font-extrabold text-primary-foreground">{o.initials}</AvatarFallback>
+                        </Avatar>
+                        <span className="flex min-w-0 flex-col text-left">
+                          <span className="truncate text-sm font-semibold text-foreground">{o.name}</span>
+                          <span className="truncate text-xs text-muted-foreground">{o.sub}</span>
                         </span>
-                      </SelectItem>
-                    );
-                  })}
+                      </span>
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -135,14 +150,24 @@ export function LoginForm() {
             )}
             {pending ? 'Signing you in…' : 'Sign in'}
           </Button>
-          <Button type="button" variant="outline" className="w-full" disabled={pending} onClick={toggleMode}>
-            {demoMode ? (
-              <ArrowLeft strokeWidth={1.8} aria-hidden="true" />
-            ) : (
+          {mode !== 'customer' && (
+            <Button type="button" variant="outline" className="w-full" disabled={pending} onClick={() => choose('customer')}>
               <UsersRound strokeWidth={1.8} aria-hidden="true" />
-            )}
-            {demoMode ? 'Use email or employee ID' : 'Sign in as employee'}
-          </Button>
+              Sign in as customer
+            </Button>
+          )}
+          {mode !== 'employee' && (
+            <Button type="button" variant="outline" className="w-full" disabled={pending} onClick={() => choose('employee')}>
+              <UsersRound strokeWidth={1.8} aria-hidden="true" />
+              Sign in as employee
+            </Button>
+          )}
+          {demoMode && (
+            <Button type="button" variant="outline" className="w-full" disabled={pending} onClick={() => choose('credentials')}>
+              <ArrowLeft strokeWidth={1.8} aria-hidden="true" />
+              Use email or employee ID
+            </Button>
+          )}
         </form>
       </CardContent>
     </Card>

@@ -1,8 +1,11 @@
+import { redirect } from 'next/navigation';
 import { listApplicants } from '@/lib/api';
 import { Logo } from '@/components/brand/logo';
 import { LoginForm } from './login-form';
 
 export default async function LoginPage() {
+  // One sign-in page for everyone: when the staff console's login is configured, customers use it too.
+  if (process.env.LOGIN_URL) redirect(process.env.LOGIN_URL);
   const applicants = await listApplicants();
   return (
     <div className="grid min-h-screen grid-cols-1 min-[860px]:grid-cols-[minmax(320px,5fr)_7fr]">

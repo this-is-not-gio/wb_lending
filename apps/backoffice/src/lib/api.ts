@@ -73,6 +73,31 @@ export async function demoLogin(userId: string): Promise<{ accessToken: string; 
   }
 }
 
+/** Customers (borrowers) offered on the shared sign-in page: id and full name only (public). */
+export async function listCustomers(): Promise<{ id: string; fullName: string }[]> {
+  try {
+    const res = await fetch(`${API_URL}/portal/auth/applicants`, { cache: 'no-store' });
+    return res.ok ? ((await res.json()) as { id: string; fullName: string }[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function customerLogin(applicantId: string): Promise<{ accessToken: string } | ProblemDetails> {
+  try {
+    const res = await fetch(`${API_URL}/portal/auth/demo-login`, {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ applicantId }),
+    });
+    if (!res.ok) return toProblem(res);
+    return (await res.json()) as { accessToken: string };
+  } catch {
+    return { status: 503, title: 'API unavailable', detail: `Could not reach the lending API at ${API_URL}.` };
+  }
+}
+
 export const getMe = () => apiFetch<User>('/auth/me');
 export const listProducts = () => apiFetch<Product[]>('/products');
 export const listApplicants = () => apiFetch<ApplicantOption[]>('/applicants');

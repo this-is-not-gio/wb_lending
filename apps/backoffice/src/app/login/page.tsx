@@ -1,7 +1,9 @@
 import { Logo } from '@/components/brand/logo';
+import { listCustomers } from '@/lib/api';
 import { LoginForm } from './login-form';
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  const customers = await listCustomers();
   return (
     <div className="grid min-h-screen grid-cols-1 min-[860px]:grid-cols-[minmax(320px,5fr)_7fr]">
       <aside className="flex flex-col justify-between gap-6 bg-sidebar px-6 py-5 text-white min-[860px]:px-12 min-[860px]:py-12">
@@ -20,10 +22,10 @@ export default function LoginPage() {
           <div>
             <h1 className="text-2xl font-extrabold tracking-[-0.02em]">Welcome back</h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              Sign in to review, approve and book loans. What you can do depends on your role.
+              Employees review, approve and book loans; customers apply and sign their agreements. Choose how you want to sign in.
             </p>
           </div>
-          <LoginForm />
+          <LoginForm customers={customers} />
         </div>
       </main>
     </div>
