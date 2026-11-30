@@ -34,7 +34,7 @@ afterEach(() => {
   pathname = '/cases';
 });
 
-function renderSidebar(role: 'LOAN_OFFICER' | 'APPROVER' | 'LOAN_OPS' | 'LOAN_OPS_SUPERVISOR') {
+function renderSidebar(role: 'LOAN_OFFICER' | 'APPROVER' | 'LOAN_OPS' | 'LOAN_OPS_SUPERVISOR' | 'TENANT_ADMIN') {
   return render(
     <SidebarProvider>
       <AppSidebar name="Paolo Tan" role={role} />
@@ -110,6 +110,26 @@ describe('AppSidebar', () => {
     renderSidebar('LOAN_OPS');
     expect(screen.getByRole('link', { name: 'Booking exceptions' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('link', { name: 'Booking' }).getAttribute('aria-current')).toBeNull();
+  });
+
+  it('Tenant administrator sees Configuration', () => {
+    renderSidebar('TENANT_ADMIN');
+    expect(screen.getByText('Configuration')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Integrations' }).getAttribute('href')).toBe('/admin/integrations');
+    expect(screen.queryByRole('link', { name: 'Work queues' })).toBeNull();
+    expect(screen.getByText('Tenant Administrator')).toBeTruthy();
+  });
+
+  it('Integrations is active', () => {
+    pathname = '/admin/integrations';
+    renderSidebar('TENANT_ADMIN');
+    expect(screen.getByRole('link', { name: 'Integrations' }).getAttribute('aria-current')).toBe('page');
+  });
+
+  it.each(['LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'] as const)('%s has no Configuration group', (role) => {
+    renderSidebar(role);
+    expect(screen.queryByText('Configuration')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Integrations' })).toBeNull();
   });
 
   it('submits the Switch role form wired to signOut', async () => {

@@ -82,7 +82,7 @@ Each call the system makes to a registered adapter (initially the credit bureau,
 
 #### Scenario: Core banking timeout then retry
 - **GIVEN** an approved case with booking prepared, and core banking set to `TIMEOUT`
-- **WHEN** Ella confirms, then Leo restores core banking to `NORMAL`, then Ella confirms again with the same idempotency key
+- **WHEN** Ella confirms, then Leo restores core banking to `NORMAL`, then Ella confirms again with a new idempotency key (a repeat of the failed key replays the stored 503 by design)
 - **THEN** the first confirm fails as retryable (503), the case is still `PENDING_CHECKER`, the retry succeeds, exactly one loan account exists, and the call log shows a `TIMEOUT` row followed by an `OK` row for core banking
 
 #### Scenario: Calls carry no payload

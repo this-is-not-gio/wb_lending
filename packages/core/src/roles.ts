@@ -7,6 +7,8 @@ export enum Role {
   LOAN_OPS_SUPERVISOR = 'LOAN_OPS_SUPERVISOR',
   /** Collections team (LND-CLX-004): works delinquent loans. No approval authority. */
   COLLECTIONS = 'COLLECTIONS',
+  /** Configures simulated integrations. Deny-by-default: reaches only routes that name it (see RolesGuard). */
+  TENANT_ADMIN = 'TENANT_ADMIN',
   /** Non-human actor (e.g. "Decision engine"). Cannot sign in and is in no @Roles() list. */
   SYSTEM = 'SYSTEM',
 }
@@ -20,12 +22,16 @@ export interface AuthUser {
 
 export const ROLES_KEY = 'roles';
 export const IS_PUBLIC_KEY = 'isPublic';
+export const ANY_SIGNED_IN_KEY = 'anySignedIn';
 
 /** Restrict a route to the given roles (enforced by RolesGuard). */
 export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles);
 
 /** Mark a route as reachable without a token. */
 export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
+
+/** Mark a route as open to every signed-in role, including TENANT_ADMIN (e.g. GET /auth/me). */
+export const AnySignedIn = () => SetMetadata(ANY_SIGNED_IN_KEY, true);
 
 export const CurrentUser = createParamDecorator(
   (_data: unknown, ctx: ExecutionContext): AuthUser => ctx.switchToHttp().getRequest().user,

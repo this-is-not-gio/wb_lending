@@ -5,7 +5,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import type { ApplicationDetail, BookingChecklist, BookingWorkspace, Role, WorkspaceRow } from '@/lib/types';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
-vi.mock('@/app/actions', () => ({ prepareBooking: vi.fn(), checkBooking: vi.fn(), setSimulatorMode: vi.fn() }));
+vi.mock('@/app/actions', () => ({ prepareBooking: vi.fn(), checkBooking: vi.fn() }));
 
 const state: { role: Role; ws: BookingWorkspace | null; detail: Partial<ApplicationDetail> } = {
   role: 'LOAN_OPS',
@@ -16,7 +16,6 @@ vi.mock('@/lib/api', () => ({
   getMe: async () => ({ id: 'u', name: 'Test', role: state.role }),
   getBookingWorkspace: async () => state.ws,
   getApplication: async () => state.detail,
-  getSimulatorModes: async () => ({ coreBanking: 'NORMAL', disbursement: 'NORMAL' }),
 }));
 
 import BookingPage from './page';

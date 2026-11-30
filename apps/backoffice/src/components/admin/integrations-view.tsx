@@ -1,0 +1,206 @@
+'use client';
+import { useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import { TriangleAlert } from 'lucide-react';
+import { setAdapterMode } from '@/app/actions';
+import { CaseCard } from '@/components/case/case-card';
+import { ProblemAlert } from '@/components/legacy';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { refusalMessage } from '@/lib/review';
+import type { AdapterStatus, AdminAuditRow, CallOutcome, IntegrationAdapter, IntegrationCallRow, IntegrationsOverview } from '@/lib/types';
+
+const WHEN: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' };
+const when = (iso: string) => new Date(iso).toLocaleString('en-PH', WHEN);
+
+const MODE_LABEL: Record<string, string> = { NORMAL: 'Normal', OUTAGE: 'Outage', TIMEOUT: 'Timeout', REAL: 'Real time' };
+const modeLabel = (m: string) => MODE_LABEL[m] ?? when(m);
+const STATUS_LABEL: Record<AdapterStatus, string> = { HEALTHY: 'Healthy', OUTAGE: 'Outage', TIMEOUT: 'Timeout', OVERRIDDEN: 'Overridden' };
+const STATUS_TONE: Record<AdapterStatus, string> = {
+  HEALTHY: 'bg-success-bg text-success',
+  OUTAGE: 'bg-danger-bg text-danger',
+  TIMEOUT: 'bg-warning-bg text-warning',
+  OVERRIDDEN: 'bg-warning-bg text-warning',
+};
+const OUTCOME_TONE: Record<CallOutcome, string> = {
+  OK: 'text-success',
+  OUTAGE: 'text-danger font-semibold',
+  TIMEOUT: 'text-danger font-semibold',
+  ERROR: 'text-danger font-semibold',
+};
+const PROVIDER_MODE_LABEL = { SIMULATED: 'Simulated', SANDBOX: 'Sandbox', LIVE: 'Live' } as const;
+const NOT_AVAILABLE = 'Not available in this environment';
+
+export function IntegrationsView({ overview, calls, audit }: { overview: IntegrationsOverview; calls: IntegrationCallRow[]; audit: AdminAuditRow[] }) {
+  const { adapters, providerModes } = overview;
+  const down = adapters.filter((a) => a.mode !== a.normalMode);
+  const [service, setService] = useState('all');
+  const shown = service === 'all' ? calls : calls.filter((c) => c.service === service);
+  const label = (key: string) => adapters.find((a) => a.key === key)?.category ?? key;
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-extrabold tracking-[-0.02em]">Integrations</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Every external service is a simulator. Switch one to stage a fallback; each change is recorded.</p>
+      </div>
+
+      {down.length > 0 && (
+        <div className="space-y-2" data-testid="outage-banners">
+          {down.map((a) => (
+            <div key={a.key} role="status" className="flex items-start gap-2 rounded-md border border-warning/30 bg-warning-bg p-3 text-sm text-warning">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <p>{a.banner}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <Tabs defaultValue="providers">
+        <TabsList>
+          <TabsTrigger value="providers">Providers</TabsTrigger>
+          <TabsTrigger value="calls">Call log</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="providers" className="space-y-5">
+          <CaseCard title="Providers" flush>
+            <ProviderTable adapters={adapters} />
+            <div className="flex flex-wrap items-center gap-2 px-6 pt-4 text-xs text-muted-foreground">
+              <span className="font-semibold">Provider mode</span>
+              {providerModes.map((p) => (
+                <Button
+                  key={p.mode}
+                  type="button"
+                  size="sm"
+                  variant={p.available ? 'secondary' : 'outline'}
+                  disabled={!p.available}
+                  title={p.available ? undefined : NOT_AVAILABLE}
+                >
+                  {PROVIDER_MODE_LABEL[p.mode]}
+                </Button>
+              ))}
+              <span>{NOT_AVAILABLE}: Sandbox and Live.</span>
+            </div>
+          </CaseCard>
+
+          <CaseCard title="Configuration activity">
+            {audit.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No configuration changes yet.</p>
+            ) : (
+              <ul className="space-y-2 text-sm">
+                {audit.map((r) => (
+                  <li key={r.id} className="flex flex-wrap justify-between gap-2">
+                    <span>{r.actor.name} set {label(r.target)} mode {r.from ?? '—'} → {r.to ?? '—'}</span>
+                    <span className="text-xs text-muted-foreground">{when(r.at)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CaseCard>
+        </TabsContent>
+
+        <TabsContent value="calls">
+          <CaseCard
+            title="Call log"
+            flush
+            tag={
+              <Select value={service} onValueChange={setService}>
+                <SelectTrigger aria-label="Filter by service" className="w-44"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All services</SelectItem>
+                  {adapters.map((a) => <SelectItem key={a.key} value={a.key}>{a.category}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            }
+          >
+            {shown.length === 0 ? (
+              <p className="px-6 text-sm text-muted-foreground">No calls yet.</p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Time</TableHead><TableHead>Service</TableHead><TableHead>Operation</TableHead>
+                    <TableHead>Case</TableHead><TableHead>Outcome</TableHead><TableHead className="text-right">Latency</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {shown.map((c) => (
+                    <TableRow key={c.id}>
+                      <TableCell>{when(c.at)}</TableCell>
+                      <TableCell>{label(c.service)}</TableCell>
+                      <TableCell>{c.operation}</TableCell>
+                      <TableCell>{c.applicationRef ?? '—'}</TableCell>
+                      <TableCell data-testid="call-outcome" className={OUTCOME_TONE[c.outcome]}>{c.outcome}</TableCell>
+                      <TableCell className="text-right">{c.latencyMs} ms</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </CaseCard>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function ProviderTable({ adapters }: { adapters: IntegrationAdapter[] }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const change = (key: string, mode: string) =>
+    start(async () => {
+      setError(null);
+      const res = await setAdapterMode(key, mode);
+      if (res.ok) router.refresh();
+      else setError(refusalMessage(res.problem)); // the select is driven by the stored mode, so it falls back by itself
+    });
+
+  return (
+    <div className="space-y-3">
+      {error && <div className="px-6"><ProblemAlert detail={error} /></div>}
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Category</TableHead><TableHead>Provider</TableHead><TableHead>Mode</TableHead><TableHead>Status</TableHead>
+            <TableHead>Last call</TableHead><TableHead>If unavailable</TableHead><TableHead>Simulate</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {adapters.map((a) => (
+            <TableRow key={a.key}>
+              <TableCell className="font-semibold">{a.category}</TableCell>
+              <TableCell>{a.provider}</TableCell>
+              <TableCell><Badge variant="secondary">Simulated</Badge></TableCell>
+              <TableCell>
+                <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_TONE[a.status]}`}>{STATUS_LABEL[a.status]}</span>
+              </TableCell>
+              <TableCell className="text-xs text-muted-foreground">{a.lastCall ? `${a.lastCall.outcome} · ${a.lastCall.operation} · ${when(a.lastCall.at)}` : '—'}</TableCell>
+              <TableCell>{a.fallback}</TableCell>
+              <TableCell>
+                <div className="flex items-center gap-2">
+                  {a.modesAllowed.length > 1 ? (
+                    <Select value={a.mode} disabled={pending} onValueChange={(v) => change(a.key, v)}>
+                      <SelectTrigger aria-label={`${a.category} mode`} className="w-32"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {a.modesAllowed.map((m) => <SelectItem key={m} value={m}>{modeLabel(m)}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <span className="text-sm">{modeLabel(a.mode)}</span>
+                  )}
+                  {a.mode !== a.normalMode && (
+                    <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => change(a.key, a.normalMode)}>Restore</Button>
+                  )}
+                </div>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}

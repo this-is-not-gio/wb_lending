@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { getDataSourceToken } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
+import { AdminCoreModule } from '../admin/admin-core.module';
 import { Applicant } from '../catalog/applicant.entity';
 import { BureauSimulator, CREDIT_BUREAU } from './bureau.simulator';
 import { DecisioningController } from './decisioning.controller';
@@ -8,6 +9,7 @@ import { DecisioningService } from './decisioning.service';
 
 /** Automated decisioning plus the simulated credit bureau. */
 @Module({
+  imports: [AdminCoreModule],
   controllers: [DecisioningController],
   providers: [
     {
@@ -20,6 +22,6 @@ import { DecisioningService } from './decisioning.service';
     { provide: CREDIT_BUREAU, useExisting: BureauSimulator },
     DecisioningService,
   ],
-  exports: [DecisioningService],
+  exports: [DecisioningService, BureauSimulator],
 })
 export class DecisioningModule {}

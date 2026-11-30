@@ -15,14 +15,14 @@ describe('BureauSimulator', () => {
     const sim = new BureauSimulator(lookup, 300, 'OUTAGE');
     await expect(sim.getFile('maria')).rejects.toBeInstanceOf(BureauUnavailableError);
     const started = Date.now();
-    expect(await fetchBureauResult(sim, 'maria', 300)).toEqual({ status: 'UNAVAILABLE' });
+    expect(await fetchBureauResult(sim, 'maria', 300)).toEqual({ status: 'UNAVAILABLE', kind: 'OUTAGE' });
     expect(Date.now() - started).toBeLessThan(100);
   });
 
   it('Timeout is bounded: unavailable between 300 and 800 ms', async () => {
     const sim = new BureauSimulator(lookup, 300, 'TIMEOUT');
     const started = Date.now();
-    expect(await fetchBureauResult(sim, 'maria', 300)).toEqual({ status: 'UNAVAILABLE' });
+    expect(await fetchBureauResult(sim, 'maria', 300)).toEqual({ status: 'UNAVAILABLE', kind: 'TIMEOUT' });
     const elapsed = Date.now() - started;
     expect(elapsed).toBeGreaterThanOrEqual(300);
     expect(elapsed).toBeLessThanOrEqual(800);
@@ -32,7 +32,7 @@ describe('BureauSimulator', () => {
     const sim = new BureauSimulator(lookup, 300, 'NORMAL');
     sim.setMode('OUTAGE');
     expect(sim.getMode()).toBe('OUTAGE');
-    expect(await fetchBureauResult(sim, 'maria', 300)).toEqual({ status: 'UNAVAILABLE' });
+    expect(await fetchBureauResult(sim, 'maria', 300)).toEqual({ status: 'UNAVAILABLE', kind: 'OUTAGE' });
   });
 
   it('Non-availability errors are not swallowed', async () => {

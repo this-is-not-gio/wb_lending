@@ -14,6 +14,22 @@ describe('navItems', () => {
   });
 });
 
+describe('Configuration group', () => {
+  it('Tenant administrator sees Configuration with Integrations only', () => {
+    expect(navItems('TENANT_ADMIN')).toEqual([{ label: 'Integrations', href: '/admin/integrations', icon: 'plug', group: 'Configuration' }]);
+    expect(labels('TENANT_ADMIN')).not.toContain('Work queues');
+  });
+
+  it.each(['LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'] as const)('%s has no Configuration group', (role) => {
+    expect(navItems(role).filter((i) => i.group === 'Configuration')).toEqual([]);
+  });
+
+  it('Integrations is active on its own path', () => {
+    expect(isActive('/admin/integrations', '/admin/integrations')).toBe(true);
+    expect(isActive('/cases', '/admin/integrations')).toBe(false);
+  });
+});
+
 describe('Closing and booking group', () => {
   const group = (role: Parameters<typeof navItems>[0]) => navItems(role).filter((i) => i.group === 'Closing and booking');
 

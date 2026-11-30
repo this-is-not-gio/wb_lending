@@ -9,11 +9,10 @@ vi.mock('@/lib/api', () => ({
   getApplication: async () => state.detail,
   getCaseSla: async () => state.sla,
   getMe: async () => ({ id: 'u1', name: 'Test User', role: state.role }),
-  getSimulatorModes: async () => ({ coreBanking: 'NORMAL', disbursement: 'NORMAL' }),
   getLoanOfficers: async () => [{ id: 'o1', name: 'Paolo Tan' }, { id: 'o2', name: 'Joel Reyes' }],
 }));
 vi.mock('@/app/actions', () => ({
-  recommend: vi.fn(), takeApproverAction: vi.fn(), prepareBooking: vi.fn(), checkBooking: vi.fn(), setSimulatorMode: vi.fn(),
+  recommend: vi.fn(), takeApproverAction: vi.fn(), prepareBooking: vi.fn(), checkBooking: vi.fn(),
   sendInformationRequest: vi.fn(), completeInformationRequest: vi.fn(), withdrawApplication: vi.fn(), reassignApplication: vi.fn(),
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => '/cases/x' }));

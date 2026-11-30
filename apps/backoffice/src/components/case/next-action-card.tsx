@@ -17,7 +17,7 @@ import { canAct, nextActorText } from '@/lib/next-action';
 import { refusalMessage } from '@/lib/review';
 import { formatCentavos } from '@/lib/money';
 import { ApprovedCallout } from '@/components/case/approved-callout';
-import type { ApprovedTerms, BookingChecklist, BookingRequest, OfficerOption, OpenInformationRequest, ProblemDetails, ReviewAction, Role, SimulatorMode } from '@/lib/types';
+import type { ApprovedTerms, BookingChecklist, BookingRequest, OfficerOption, OpenInformationRequest, ProblemDetails, ReviewAction, Role } from '@/lib/types';
 
 interface Props {
   applicationId: string;
@@ -29,7 +29,6 @@ interface Props {
   bookingRequest: BookingRequest | null;
   /** Booking checklist from GET /applications/:id; drives the prepare button state. */
   bookingChecklist?: BookingChecklist | null;
-  simulators: { coreBanking: SimulatorMode; disbursement: SimulatorMode };
   /** Draft credit memo text for the officer's memo button. */
   creditMemo?: string;
   /** The OPEN information request on an INFO_REQUESTED case. */
@@ -53,7 +52,7 @@ interface Props {
  * authority limits, maker-checker and idempotency. The forms are the former Review and Booking panel forms, unchanged.
  */
 export function NextActionCard({
-  applicationId, role, status, grade, score = null, requested, bookingRequest, bookingChecklist = null, simulators, creditMemo = '',
+  applicationId, role, status, grade, score = null, requested, bookingRequest, bookingChecklist = null, creditMemo = '',
   openInformationRequest = null, assignedOfficer = null, officers = [], documentOptions = [], latestReview = null, approvedTerms = null, committee = null,
 }: Props) {
   // Every role sees the last review step: the recommendation waiting for approval, or the approver's return of the case.
@@ -86,7 +85,7 @@ export function NextActionCard({
         {showOfficerForm && <OfficerActions applicationId={applicationId} grade={grade} score={score} requested={requested} creditMemo={creditMemo} documentOptions={documentOptions} />}
         {showCommittee && <CommitteeSummary applicationId={applicationId} committee={committee} canOpen={role === 'APPROVER'} />}
         {showApproverButtons && <ApproverButtons applicationId={applicationId} requested={requested} grade={grade} score={score} review={latestReview} />}
-        <BookingActions applicationId={applicationId} role={role} status={status} bookingRequest={bookingRequest} simulators={simulators} checklist={bookingChecklist} approvedTerms={approvedTerms} />
+        <BookingActions applicationId={applicationId} role={role} status={status} bookingRequest={bookingRequest} checklist={bookingChecklist} approvedTerms={approvedTerms} />
       </div>
     </CaseCard>
   );

@@ -96,10 +96,46 @@ describe('staff-access', () => {
   });
 
   it('all four roles can list applications', async () => {
-    for (const id of Object.values(SEED.staff)) {
+    for (const id of Object.values(SEED.staff).filter((s) => s !== SEED.staff.leo)) {
       const token = await tokenFor(ctx, id);
       await ctx.http().get('/applications').set('Authorization', `Bearer ${token}`).expect(200);
     }
+  });
+
+  describe('Tenant administrator', () => {
+    let leo: string;
+    const auth = () => ({ Authorization: `Bearer ${leo}` });
+    beforeAll(async () => {
+      leo = await tokenFor(ctx, SEED.staff.leo);
+    });
+
+    it('Sign in as the tenant administrator', async () => {
+      const res = await ctx.http().post('/auth/demo-login').send({ userId: SEED.staff.leo }).expect(200);
+      expect(res.body.user).toEqual({ id: SEED.staff.leo, name: 'Leo Santiago', role: 'TENANT_ADMIN' });
+    });
+
+    it('Tenant administrator cannot read cases', async () => {
+      const res = await ctx.http().get('/applications').set(auth()).expect(403);
+      expect(res.body).toMatchObject({ status: 403 });
+      await ctx.http().get(`/applications/${SEED.applicant.maria}`).set(auth()).expect(403);
+    });
+
+    it('Unlisted route refused', async () => {
+      for (const path of ['/products', '/applicants', '/applications/drafts']) {
+        const res = await ctx.http().get(path).set(auth()).expect(403);
+        expect(res.body).toMatchObject({ status: 403 });
+      }
+    });
+
+    it('Own identity allowed', async () => {
+      const res = await ctx.http().get('/auth/me').set(auth()).expect(200);
+      expect(res.body).toMatchObject({ id: SEED.staff.leo, role: 'TENANT_ADMIN' });
+    });
+
+    it('Other roles keep their access', async () => {
+      const paolo = await tokenFor(ctx, SEED.staff.paolo);
+      await ctx.http().get('/products').set('Authorization', `Bearer ${paolo}`).expect(200);
+    });
   });
 
   it('Swagger docs load', async () => {

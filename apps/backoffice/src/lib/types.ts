@@ -1,4 +1,4 @@
-export type Role = 'LOAN_OFFICER' | 'APPROVER' | 'LOAN_OPS' | 'LOAN_OPS_SUPERVISOR' | 'COLLECTIONS';
+export type Role = 'LOAN_OFFICER' | 'APPROVER' | 'LOAN_OPS' | 'LOAN_OPS_SUPERVISOR' | 'COLLECTIONS' | 'TENANT_ADMIN';
 
 export interface User { id: string; name: string; role: Role }
 
@@ -268,6 +268,52 @@ export interface BookingWorkspace {
 }
 
 export type SimulatorMode = 'NORMAL' | 'OUTAGE' | 'TIMEOUT';
+
+/** Admin console (tenant administrator only). */
+export type AdapterStatus = 'HEALTHY' | 'OUTAGE' | 'TIMEOUT' | 'OVERRIDDEN';
+export type CallOutcome = 'OK' | 'OUTAGE' | 'TIMEOUT' | 'ERROR';
+
+export interface IntegrationAdapter {
+  key: string;
+  category: string;
+  provider: string;
+  providerMode: 'SIMULATED';
+  /** A `SimulatorMode`; the business clock reports `REAL` or its override ISO date-time. */
+  mode: string;
+  status: AdapterStatus;
+  modesAllowed: string[];
+  /** Restore target (`NORMAL`; `REAL` for the clock). */
+  normalMode: string;
+  fallback: string;
+  banner: string;
+  lastCall: { outcome: CallOutcome; operation: string; at: string } | null;
+}
+
+export interface IntegrationsOverview {
+  providerModes: { mode: 'SIMULATED' | 'SANDBOX' | 'LIVE'; available: boolean }[];
+  adapters: IntegrationAdapter[];
+}
+
+export interface IntegrationCallRow {
+  id: number;
+  at: string;
+  service: string;
+  operation: string;
+  outcome: CallOutcome;
+  latencyMs: number;
+  applicationId: string | null;
+  applicationRef: string | null;
+}
+
+export interface AdminAuditRow {
+  id: number;
+  at: string;
+  actor: { id: string; name: string; role: string };
+  action: string;
+  target: string;
+  from: string | null;
+  to: string | null;
+}
 
 /** One thing the officer asked the borrower for. Every item is optional: there is no required flag. */
 export interface InformationRequestItem { label: string }

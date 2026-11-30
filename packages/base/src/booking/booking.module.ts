@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AdminCoreModule } from '../admin/admin-core.module';
 import { ApplicationModule } from '../application/application.module';
 import { BookingController, SimulatorController } from './booking.controller';
 import { BookingWorkspaceController } from './booking-workspace.controller';
@@ -8,7 +9,7 @@ import { CORE_BANKING, CoreBankingSimulator, DISBURSEMENT, DisbursementSimulator
 
 /** Booking: maker-checker, idempotency, simulated core banking and disbursement, safe retry. */
 @Module({
-  imports: [ApplicationModule],
+  imports: [ApplicationModule, AdminCoreModule],
   controllers: [BookingController, BookingWorkspaceController, SimulatorController],
   providers: [
     BookingService,
@@ -20,6 +21,6 @@ import { CORE_BANKING, CoreBankingSimulator, DISBURSEMENT, DisbursementSimulator
     { provide: DISBURSEMENT, useExisting: DisbursementSimulator },
   ],
   // Collections books restructures through the same core banking simulator and idempotency store.
-  exports: [IdempotencyService, CORE_BANKING],
+  exports: [IdempotencyService, CORE_BANKING, CoreBankingSimulator, DisbursementSimulator],
 })
 export class BookingModule {}

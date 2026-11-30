@@ -1,5 +1,5 @@
 import { BookOpenCheck } from 'lucide-react';
-import { getApplication, getBookingWorkspace, getMe, getSimulatorModes } from '@/lib/api';
+import { getApplication, getBookingWorkspace, getMe } from '@/lib/api';
 import { bookingSubtitle, selectCase } from '@/lib/booking-workspace';
 import { BookingActions } from '@/components/booking/booking-actions';
 import { BookingTable } from '@/components/booking/booking-table';
@@ -17,9 +17,7 @@ export default async function BookingPage({ searchParams }: { searchParams: Prom
   if (!ws) return <WorkspaceForbidden />;
 
   const selected = selectCase(ws, me.role, Array.isArray(caseParam) ? caseParam[0] : caseParam);
-  const [detail, simulators] = selected
-    ? await Promise.all([getApplication(selected.row.applicationId), getSimulatorModes()])
-    : [null, null];
+  const detail = selected ? await getApplication(selected.row.applicationId) : null;
   const now = Date.now();
 
   return (
@@ -53,7 +51,7 @@ export default async function BookingPage({ searchParams }: { searchParams: Prom
         </div>
 
         <div className="min-w-0 space-y-5">
-          {detail && simulators ? (
+          {detail ? (
             <>
               <CaseSummaryCard detail={detail} />
               <ChecklistCard checklist={detail.bookingChecklist} />
@@ -68,7 +66,6 @@ export default async function BookingPage({ searchParams }: { searchParams: Prom
                   role={me.role}
                   status={detail.application.status}
                   bookingRequest={detail.bookingRequest}
-                  simulators={simulators}
                   checklist={detail.bookingChecklist}
                 />
               </CaseCard>

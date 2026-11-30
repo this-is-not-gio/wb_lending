@@ -3,7 +3,7 @@ import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ProblemDetailsFilter, RolesGuard } from '@wb-lending/core';
 import {
-  ApplicationModule, AuthModule, BookingModule, CollectionsModule, DecisioningModule, DocumentsModule, ENTITIES, InformationRequestModule,
+  AdminModule, ApplicationModule, AuthModule, BookingModule, CollectionsModule, DecisioningModule, DocumentsModule, ENTITIES, InformationRequestModule,
   JwtAuthGuard, MIGRATIONS, ReviewModule,
 } from '@wb-lending/base';
 import { databaseUrl } from './config';
@@ -27,6 +27,7 @@ import { databaseUrl } from './config';
     DocumentsModule,
     InformationRequestModule,
     CollectionsModule,
+    AdminModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

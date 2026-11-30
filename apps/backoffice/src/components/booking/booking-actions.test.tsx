@@ -15,7 +15,6 @@ vi.mock('@/app/committee/actions', () => ({ routeToCommittee: vi.fn(), castVote:
 vi.mock('@/app/actions', () => ({
   prepareBooking: (...a: unknown[]) => prepareBooking(...a),
   checkBooking: (...a: unknown[]) => checkBooking(...a),
-  setSimulatorMode: vi.fn(),
   takeApproverAction: vi.fn(),
   recommend: vi.fn(),
 }));
@@ -27,8 +26,7 @@ import type { BookingChecklist, Role } from '@/lib/types';
 // Radix measures selects with ResizeObserver, which jsdom lacks.
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
 
-const simulators = { coreBanking: 'NORMAL' as const, disbursement: 'NORMAL' as const };
-const props = (role: Role, status: string) => ({ applicationId: 'app1', role, status, bookingRequest: null, simulators });
+const props = (role: Role, status: string) => ({ applicationId: 'app1', role, status, bookingRequest: null });
 
 const READY: BookingChecklist = {
   readyToPrepare: true,
@@ -50,11 +48,24 @@ describe('BookingActions', () => {
     checkBooking.mockResolvedValue({ ok: true });
   });
 
-  it('loan ops on APPROVED sees prepare booking and the simulator switches', () => {
+  it('loan ops on APPROVED sees prepare booking and no simulator switches', () => {
     render(<BookingActions {...props('LOAN_OPS', 'APPROVED')} checklist={READY} />);
     expect((screen.getByRole('button', { name: 'Prepare booking' }) as HTMLButtonElement).disabled).toBe(false);
-    expect(screen.getByLabelText('Core banking')).toBeTruthy();
-    expect(screen.getByLabelText('Disbursement')).toBeTruthy();
+    expect(screen.queryByLabelText('Core banking')).toBeNull();
+    expect(screen.queryByLabelText('Disbursement')).toBeNull();
+  });
+
+  it('Retryable failure hint: shows the stored error with the retry action', () => {
+    const booking = { status: 'PENDING', lastError: 'core banking unavailable' } as never;
+    render(<BookingActions {...props('LOAN_OPS_SUPERVISOR', 'PENDING_CHECKER')} bookingRequest={booking} />);
+    expect(screen.getByText('Core banking unavailable: retry when restored')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Retry confirm' })).toBeTruthy();
+  });
+
+  it('Retryable failure hint: names disbursement when that is what failed', () => {
+    const booking = { status: 'PENDING', lastError: 'disbursement unavailable' } as never;
+    render(<BookingActions {...props('LOAN_OPS_SUPERVISOR', 'PENDING_CHECKER')} bookingRequest={booking} />);
+    expect(screen.getByText('Disbursement unavailable: retry when restored')).toBeTruthy();
   });
 
   it('prepare is disabled and names the failed item while the checklist is incomplete', () => {

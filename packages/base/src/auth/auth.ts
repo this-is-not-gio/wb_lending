@@ -7,7 +7,7 @@ import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { IsUUID } from 'class-validator';
 import { DataSource } from 'typeorm';
-import { AuthUser, CurrentUser, IS_PUBLIC_KEY, Public, Role } from '@wb-lending/core';
+import { AnySignedIn, AuthUser, CurrentUser, IS_PUBLIC_KEY, Public, Role } from '@wb-lending/core';
 import { Staff } from '../staff/staff.entity';
 
 export class DemoLoginDto {
@@ -60,6 +60,7 @@ export class AuthController {
   }
 
   @ApiBearerAuth()
+  @AnySignedIn()
   @Get('me')
   me(@CurrentUser() user: AuthUser) {
     return user;
