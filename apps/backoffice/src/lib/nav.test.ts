@@ -57,7 +57,7 @@ describe('Module flags', () => {
     expect(navItems('COLLECTIONS', both).map((i) => i.label)).toEqual(['Collections']);
   });
 
-  it('a module being off does not touch other roles' entries', () => {
+  it('a module being off does not touch other roles entries', () => {
     expect(labels('APPROVER')).toEqual(navItems('APPROVER', []).map((i) => i.label));
     expect(navItems('TENANT_ADMIN', []).length).toBe(4);
   });
@@ -81,7 +81,7 @@ describe('Closing and booking group', () => {
 
 describe('collections navigation', () => {
   it('shows the collections role only Collections, linking to /collections', () => {
-    expect(navItems('COLLECTIONS')).toEqual([{ label: 'Collections', href: '/collections', icon: 'collections' }]);
+    expect(navItems('COLLECTIONS')).toEqual([{ label: 'Collections', href: '/collections', icon: 'collections', module: 'COLLECTIONS' }]);
   });
 
   it.each(['LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'] as const)('does not show Collections to %s', (role) => {
