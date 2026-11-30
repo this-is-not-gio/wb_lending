@@ -10,7 +10,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   const me = await getMe();
   return (
     <SidebarProvider>
-      <AppSidebar name={me.name} role={me.role} />
+      <AppSidebar name={me.name} role={me.role} enabledModules={me.enabledModules} />
       <BreadcrumbTailProvider>
         <SidebarInset className="h-svh min-w-0 overflow-hidden">
           <SiteHeader />

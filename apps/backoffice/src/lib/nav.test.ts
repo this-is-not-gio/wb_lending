@@ -16,8 +16,13 @@ describe('navItems', () => {
 });
 
 describe('Configuration group', () => {
-  it('Tenant administrator sees Configuration with Integrations only', () => {
-    expect(navItems('TENANT_ADMIN')).toEqual([{ label: 'Integrations', href: '/admin/integrations', icon: 'plug', group: 'Configuration' }]);
+  it('Four items: the tenant administrator sees Integrations, Tenant settings, Users and roles and Audit log', () => {
+    expect(navItems('TENANT_ADMIN').map((i) => [i.label, i.href, i.group])).toEqual([
+      ['Integrations', '/admin/integrations', 'Configuration'],
+      ['Tenant settings', '/admin/tenant', 'Configuration'],
+      ['Users and roles', '/admin/users', 'Configuration'],
+      ['Audit log', '/admin/audit', 'Configuration'],
+    ]);
     expect(labels('TENANT_ADMIN')).not.toContain('Work queues');
   });
 
@@ -28,6 +33,33 @@ describe('Configuration group', () => {
   it('Integrations is active on its own path', () => {
     expect(isActive('/admin/integrations', '/admin/integrations')).toBe(true);
     expect(isActive('/cases', '/admin/integrations')).toBe(false);
+  });
+
+  it('Active item: on /admin/users only Users and roles is active', () => {
+    const active = navItems('TENANT_ADMIN').filter((i) => isActive(i.href, '/admin/users')).map((i) => i.label);
+    expect(active).toEqual(['Users and roles']);
+  });
+});
+
+describe('Module flags', () => {
+  it('Collections entry hidden when COLLECTIONS is not enabled', () => {
+    expect(labels('COLLECTIONS')).toEqual(['Collections']);
+    expect(navItems('COLLECTIONS', ['EMAIL_INTAKE'])).toEqual([]);
+  });
+
+  it('Intake entry hidden when EMAIL_INTAKE is not enabled, New application stays', () => {
+    expect(navItems('LOAN_OFFICER', ['COLLECTIONS']).map((i) => i.label)).toEqual(['Work queues', 'New application']);
+  });
+
+  it('All modules on: entries are shown as before', () => {
+    const both = ['COLLECTIONS', 'EMAIL_INTAKE'];
+    expect(navItems('LOAN_OFFICER', both).map((i) => i.label)).toEqual(['Work queues', 'New application', 'Email and file intake']);
+    expect(navItems('COLLECTIONS', both).map((i) => i.label)).toEqual(['Collections']);
+  });
+
+  it('a module being off does not touch other roles' entries', () => {
+    expect(labels('APPROVER')).toEqual(navItems('APPROVER', []).map((i) => i.label));
+    expect(navItems('TENANT_ADMIN', []).length).toBe(4);
   });
 });
 

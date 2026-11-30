@@ -3,22 +3,39 @@ import type { Role } from './types';
 export interface NavItem {
   label: string;
   href: string;
-  icon: 'cases' | 'new' | 'book' | 'alert' | 'send' | 'collections' | 'committee' | 'restructuring' | 'writeoff' | 'plug' | 'upload';
+  icon: 'cases' | 'new' | 'book' | 'alert' | 'send' | 'collections' | 'committee' | 'restructuring' | 'writeoff' | 'plug' | 'upload' | 'tenant' | 'users' | 'audit';
   /** Section heading; items without one sit in the unlabelled first section. */
   group?: string;
+  /** Optional module that owns this entry; hidden for everyone while the module is off (cosmetic: the API answers 404). */
+  module?: 'COLLECTIONS' | 'EMAIL_INTAKE';
 }
+
+/** Both optional modules on: what the sidebar shows when no module list is given. */
+export const ALL_MODULES: readonly string[] = ['COLLECTIONS', 'EMAIL_INTAKE'];
 
 /**
  * Sidebar entries for a role. Pure data so it can be unit tested.
  * Hiding "New application", "Email and file intake", "Credit committee" and the "Closing and booking" group is cosmetic: the API enforces who may do what.
  */
-export function navItems(role: Role): NavItem[] {
-  if (role === 'COLLECTIONS') return [{ label: 'Collections', href: '/collections', icon: 'collections' }];
+export function navItems(role: Role, enabledModules: readonly string[] = ALL_MODULES): NavItem[] {
+  return roleItems(role).filter((i) => !i.module || enabledModules.includes(i.module));
+}
+
+function roleItems(role: Role): NavItem[] {
+  if (role === 'COLLECTIONS') return [{ label: 'Collections', href: '/collections', icon: 'collections', module: 'COLLECTIONS' }];
   // The tenant administrator reaches no case routes (the API refuses them), so Work queues is not offered.
-  if (role === 'TENANT_ADMIN') return [{ label: 'Integrations', href: '/admin/integrations', icon: 'plug', group: 'Configuration' }];
+  if (role === 'TENANT_ADMIN') {
+    const group = 'Configuration';
+    return [
+      { label: 'Integrations', href: '/admin/integrations', icon: 'plug', group },
+      { label: 'Tenant settings', href: '/admin/tenant', icon: 'tenant', group },
+      { label: 'Users and roles', href: '/admin/users', icon: 'users', group },
+      { label: 'Audit log', href: '/admin/audit', icon: 'audit', group },
+    ];
+  }
   const items: NavItem[] = [{ label: 'Work queues', href: '/cases', icon: 'cases' }];
   if (role === 'LOAN_OFFICER') {
-    items.push({ label: 'New application', href: '/cases/new', icon: 'new' }, { label: 'Email and file intake', href: '/intake', icon: 'upload' });
+    items.push({ label: 'New application', href: '/cases/new', icon: 'new' }, { label: 'Email and file intake', href: '/intake', icon: 'upload', module: 'EMAIL_INTAKE' });
   }
   if (role === 'APPROVER') items.push({ label: 'Credit committee', href: '/committee', icon: 'committee' });
   // Approvers decide restructure requests (cosmetic: the API enforces the role).

@@ -216,6 +216,20 @@ export async function setAdapterMode(
   }
 }
 
+/** Tenant administrator only. Turns an optional module on or off; the API audits it and enforces the flag. */
+export async function setModule(key: string, enabled: boolean): Promise<ReviewResult> {
+  try {
+    await apiFetch(`/admin/tenant/modules/${encodeURIComponent(key)}`, { method: 'PUT', body: JSON.stringify({ enabled }) });
+    revalidatePath('/admin', 'layout');
+    revalidatePath('/collections', 'layout');
+    revalidatePath('/intake');
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof ApiError) return { ok: false, problem: e.problem };
+    throw e;
+  }
+}
+
 export type RecordPromiseResult = { ok: true } | { ok: false; problem: ProblemDetails };
 
 /** Records a promise to pay. The API enforces the role, amount, date and one-open rules; a refusal is shown inline. */

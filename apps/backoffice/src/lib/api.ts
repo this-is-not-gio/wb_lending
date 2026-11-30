@@ -2,7 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { API_URL, SESSION_COOKIE } from './config';
-import type { Applicant, ApplicantOption, ApplicationDetail, BookingWorkspace, CommitteeAgenda, ApplicationSummary, ApplicationView, CollectionAccountView, CollectionContact, CollectionsQueueRow, CollectionsSummary, ContactChannel, DraftDetail, DraftSummary, EmailBundleBody, IntakeBatch, AdminAuditRow, IntegrationCallRow, IntegrationsOverview, OfficerOption, ProblemDetails, Product, PromiseView, RecordPromiseBody, User, CreateRestructureBody, ProposeRestructureBody, RestructureStatus, RestructureView, RecoveryBody, WriteOffStatus, WriteOffView } from './types';
+import type { Applicant, ApplicantOption, ApplicationDetail, BookingWorkspace, CommitteeAgenda, ApplicationSummary, ApplicationView, CollectionAccountView, CollectionContact, CollectionsQueueRow, CollectionsSummary, ContactChannel, DraftDetail, DraftSummary, EmailBundleBody, IntakeBatch, AdminAuditRow, AdminUser, IntegrationCallRow, IntegrationsOverview, Me, OfficerOption, ProblemDetails, Product, PromiseView, TenantOverview, RecordPromiseBody, User, CreateRestructureBody, ProposeRestructureBody, RestructureStatus, RestructureView, RecoveryBody, WriteOffStatus, WriteOffView } from './types';
 
 export class ApiError extends Error {
   constructor(public problem: ProblemDetails) {
@@ -73,7 +73,7 @@ export async function demoLogin(userId: string): Promise<{ accessToken: string; 
   }
 }
 
-export const getMe = () => apiFetch<User>('/auth/me');
+export const getMe = () => apiFetch<Me>('/auth/me');
 export const listProducts = () => apiFetch<Product[]>('/products');
 export const listApplicants = () => apiFetch<ApplicantOption[]>('/applicants');
 export const listApplications = (status?: string) =>
@@ -132,6 +132,9 @@ export const getIntegrations = () => apiFetch<IntegrationsOverview>('/admin/inte
 
 export const getIntegrationCalls = (service?: string, limit = 50) =>
   apiFetch<IntegrationCallRow[]>(`/admin/integration-calls?limit=${limit}${service ? `&service=${encodeURIComponent(service)}` : ''}`);
+
+export const getTenant = () => apiFetch<TenantOverview>('/admin/tenant');
+export const getAdminUsers = () => apiFetch<AdminUser[]>('/admin/users');
 
 export const getAdminAudit = (limit = 10) => apiFetch<AdminAuditRow[]>(`/admin/audit?limit=${limit}`);
 
