@@ -74,7 +74,7 @@ describe('Booking screen', () => {
   beforeEach(() => {
     state.role = 'LOAN_OPS';
     state.ws = workspace();
-    state.detail = detail(MARIA, 'APPROVED', READY);
+    state.detail = detail(MARIA, 'SIGNED', READY);
   });
   afterEach(cleanup);
 
@@ -98,7 +98,7 @@ describe('Booking screen', () => {
   });
 
   it('Checklist blocks prepare', async () => {
-    state.detail = detail(MARIA, 'APPROVED', BLOCKED);
+    state.detail = detail(MARIA, 'SIGNED', BLOCKED);
     await show('app-maria');
     expect((screen.getByRole('button', { name: 'Prepare booking' }) as HTMLButtonElement).disabled).toBe(true);
     const failed = screen.getAllByTestId('checklist-item').filter((e) => e.getAttribute('data-passed') === 'false');

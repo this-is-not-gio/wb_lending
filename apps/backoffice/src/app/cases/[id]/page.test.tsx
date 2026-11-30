@@ -140,6 +140,13 @@ describe('case page: header', () => {
     expect(bad).toContain('data-tone="bad"');
   });
 
+  it('signed case: the signature certificate card shows; an unsigned one shows none', async () => {
+    const signed = { ...maria(), signatureCertificate: { envelopeId: 'SIM-ENV-00001', signerName: 'Maria Santos', signedAt: T(2), documentHash: 'b'.repeat(64), termsVersion: '2026-11', channel: 'PORTAL' } };
+    const html = await render(signed, 'LOAN_OPS');
+    expect(html).toContain('Signature certificate');
+    expect(html).toContain('SIM-ENV-00001');
+    expect(await render(maria(), 'LOAN_OPS')).not.toContain('Signature certificate');
+  });
   it('shows no SLA badge when the case has no SLA or the lookup failed', async () => {
     expect(await render(maria())).not.toContain('sla-badge');
     state.sla = { slaMinutesLeft: null, slaState: null };

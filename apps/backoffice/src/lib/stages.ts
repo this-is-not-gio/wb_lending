@@ -3,7 +3,7 @@ import type { HistoryEntry } from './types';
 export const STAGES = ['Submitted', 'Decision', 'Review', 'Approval', 'Booking', 'Pending checker', 'Disbursed'] as const;
 export type StageState = 'done' | 'current' | 'todo' | 'skipped';
 export interface StageMark { label: (typeof STAGES)[number]; state: StageState }
-export interface StageTrack { stages: StageMark[]; stop: 'Declined' | 'Withdrawn' | null }
+export interface StageTrack { stages: StageMark[]; stop: 'Declined' | 'Withdrawn' | 'Offer declined' | null }
 
 const CURRENT_INDEX: Record<string, number> = {
   SUBMITTED: 0,
@@ -13,6 +13,8 @@ const CURRENT_INDEX: Record<string, number> = {
   PENDING_APPROVAL: 3,
   PENDING_COMMITTEE: 3,
   APPROVED: 4,
+  OFFER_ACCEPTED: 4,
+  SIGNED: 4,
   PENDING_CHECKER: 5,
 };
 const REVIEW = 2;
@@ -26,6 +28,11 @@ const APPROVAL = 3;
 export function stageTrack(status: string, history: Pick<HistoryEntry, 'toStatus'>[]): StageTrack {
   const reached = new Set(history.map((h) => h.toStatus));
   const referred = reached.has('REFERRED') || reached.has('PENDING_APPROVAL');
+
+  if (status === 'OFFER_DECLINED') {
+    // The borrower walked away after approval: every stage up to Approval was reached.
+    return { stages: STAGES.slice(0, APPROVAL + 1).map((label) => ({ label, state: 'done' as const })), stop: 'Offer declined' };
+  }
 
   if (status === 'DECLINED' || status === 'WITHDRAWN') {
     // Withdrawal only happens from REFERRED or INFO_REQUESTED, so it always stops at Review.

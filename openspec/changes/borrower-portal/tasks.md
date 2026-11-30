@@ -11,8 +11,8 @@
 - [x] 2.2 Add the three statuses to `ApplicationStatus`.
 
 ## 3. E-sign simulator
-- [ ] 3.1 Simulator with `NORMAL/OUTAGE/TIMEOUT`, registered in the integrations registry as `e-sign`, calls logged to `integration_call`; `PUT /simulators/e-sign` works for TENANT_ADMIN.
-- [ ] 3.2 Tests: outage → 503, call log row `OUTAGE`; timeout → 503, row `TIMEOUT`; restore → success with the same idempotency key (spec: E-sign service outage).
+- [x] 3.1 Simulator with `NORMAL/OUTAGE/TIMEOUT`, registered in the integrations registry as `e-sign`, calls logged to `integration_call`; `PUT /simulators/e-sign` works for TENANT_ADMIN.
+- [x] 3.2 Tests: outage → 503, call log row `OUTAGE`; timeout → 503, row `TIMEOUT`; restore → success with the same idempotency key (spec: E-sign service outage).
 
 ## 4. Borrower auth and access
 - [x] 4.1 `GET /portal/auth/applicants` and `POST /portal/auth/demo-login` (D1). Tests: Maria signs in; unknown applicant 401.
@@ -25,26 +25,26 @@
 - [x] 5.4 `GET /portal/applications`, `GET /portal/applications/:id` with whitelist DTO (D6). Test: list items have exactly reference, product, amount, tenor, borrower status and submitted time.
 
 ## 6. Status and privacy
-- [ ] 6.1 `toBorrowerStatus` unit test covering every row of the mapping table plus unmapped → "In progress"; committee case shows the "In review" next action text.
+- [x] 6.1 `toBorrowerStatus` unit test covering every row of the mapping table plus unmapped → "In progress"; committee case shows the "In review" next action text.
 - [x] 6.2 Tests: committee-approved case response has no vote/voter/condition/minutes keys; declined shows fixed message and no reason code.
 
 ## 7. Information request response
 - [x] 7.1 `POST /portal/applications/:id/info-response` (D5). Tests: Joel responds → 200, doc attached, still `INFO_REQUESTED`, history "Borrower responded"; empty → 422; not open → 409.
-- [ ] 7.2 Backoffice case page shows borrower response time and note on the request card; API test that the staff case detail returns them, and a component test for the card.
+- [x] 7.2 Backoffice case page shows borrower response time and note on the request card; API test that the staff case detail returns them, and a component test for the card.
 
 ## 8. Offer and signing
-- [ ] 8.1 Offer terms on read (D7). Tests: Maria grade A offer matches booking schedule figures; Joel's counter-offer terms used.
-- [ ] 8.2 `POST /portal/applications/:id/offer/accept` and `/offer/decline`. Tests: accept → `OFFER_ACCEPTED` + history; decline with reason → `OFFER_DECLINED`, prepare then 409; accept twice → 409; staff token → 403.
-- [ ] 8.3 `GET /portal/applications/:id/agreement` (HTML + hash + disclosure text). Tests: available on `OFFER_ACCEPTED`, figures match the offer, hash equals the certificate's after signing; 409 on `APPROVED`.
-- [ ] 8.4 `POST /portal/applications/:id/sign` with `Idempotency-Key` (D8, D9). Tests: disclosure false → 422; success → `SIGNED`, certificate stored, history; same key twice → one certificate, one e-sign call; missing key → 400; UPDATE/DELETE on certificate rejected by DB; wrong status → 409.
-- [ ] 8.5 Certificate shown on backoffice case page and in the portal application response. Tests: staff case detail and portal detail both include envelope id, signed time and hash.
+- [x] 8.1 Offer terms on read (D7). Tests: Maria grade A offer matches booking schedule figures; Joel's counter-offer terms used.
+- [x] 8.2 `POST /portal/applications/:id/offer/accept` and `/offer/decline`. Tests: accept → `OFFER_ACCEPTED` + history; decline with reason → `OFFER_DECLINED`, prepare then 409; accept twice → 409; staff token → 403.
+- [x] 8.3 `GET /portal/applications/:id/agreement` (HTML + hash + disclosure text). Tests: available on `OFFER_ACCEPTED`, figures match the offer, hash equals the certificate's after signing; 409 on `APPROVED`.
+- [x] 8.4 `POST /portal/applications/:id/sign` with `Idempotency-Key` (D8, D9). Tests: disclosure false → 422; success → `SIGNED`, certificate stored, history; same key twice → one certificate, one e-sign call; missing key → 400; UPDATE/DELETE on certificate rejected by DB; wrong status → 409.
+- [x] 8.5 Certificate shown on backoffice case page and in the portal application response. Tests: staff case detail and portal detail both include envelope id, signed time and hash.
 
 ## 9. Booking gate
-- [ ] 9.1 Prepare requires `SIGNED` (D10). Tests: `APPROVED` and `OFFER_ACCEPTED` → 409; F1 and F2 prepare after sign; checklist incomplete stays `SIGNED`; committee-approved case books at grade E after sign.
-- [ ] 9.1a Supervisor reject returns to `SIGNED` (`booking.service.ts:116`). Tests: reject → `SIGNED`, certificate unchanged, Marco prepares again; history "Booking prepared" is `SIGNED`→`PENDING_CHECKER`.
-- [ ] 9.1b Status filter accepts `OFFER_ACCEPTED`, `OFFER_DECLINED`, `SIGNED`; test the Signed filter scenario. Withdraw on `APPROVED`/`OFFER_ACCEPTED`/`SIGNED` → 409 (regression test).
-- [ ] 9.2 Update existing booking/committee/backoffice tests and e2e fixtures to accept+sign before prepare (helper).
-- [ ] 9.3 Backoffice: Next action on `APPROVED`/`OFFER_ACCEPTED` shows no booking action and "borrower acts next"; prepare on `SIGNED`; loan ops My queue lists only `SIGNED`; status badges for the three new statuses; no simulator switch on `SIGNED`. Component tests for each (case-view, work-queues, loan-booking panel, integrations-console scenarios).
+- [x] 9.1 Prepare requires `SIGNED` (D10). Tests: `APPROVED` and `OFFER_ACCEPTED` → 409; F1 and F2 prepare after sign; checklist incomplete stays `SIGNED`; committee-approved case books at grade E after sign.
+- [x] 9.1a Supervisor reject returns to `SIGNED` (`booking.service.ts:116`). Tests: reject → `SIGNED`, certificate unchanged, Marco prepares again; history "Booking prepared" is `SIGNED`→`PENDING_CHECKER`.
+- [x] 9.1b Status filter accepts `OFFER_ACCEPTED`, `OFFER_DECLINED`, `SIGNED`; test the Signed filter scenario. Withdraw on `APPROVED`/`OFFER_ACCEPTED`/`SIGNED` → 409 (regression test).
+- [x] 9.2 Update existing booking/committee/backoffice tests and e2e fixtures to accept+sign before prepare (helper).
+- [x] 9.3 Backoffice: Next action on `APPROVED`/`OFFER_ACCEPTED` shows no booking action and "borrower acts next"; prepare on `SIGNED`; loan ops My queue lists only `SIGNED`; status badges for the three new statuses; no simulator switch on `SIGNED`. Component tests for each (case-view, work-queues, loan-booking panel, integrations-console scenarios).
 - [ ] 9.4 Seed changes (D11).
 
 ## 10. Portal app (`apps/web`)

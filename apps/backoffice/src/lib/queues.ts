@@ -5,14 +5,17 @@ import type { ApplicationSummary, Role, SlaState } from './types';
  * rules and enforces who may act); this only decides what "My queue" shows, so it is cosmetic.
  * queues.test.ts reads the API table and fails if the two drift. Closed statuses are absent.
  */
-export const QUEUE_ROLE: Record<string, Role> = {
+export const QUEUE_ROLE: Record<string, Role | 'BORROWER'> = {
   SUBMITTED: 'LOAN_OFFICER',
   REFERRED: 'LOAN_OFFICER',
   // Waiting on the borrower: no SLA, but it stays in the loan officer's queue.
   INFO_REQUESTED: 'LOAN_OFFICER',
   PENDING_APPROVAL: 'APPROVER',
   PENDING_COMMITTEE: 'APPROVER',
-  APPROVED: 'LOAN_OPS',
+  // The borrower acts next (accept, then sign): no staff queue owns the case until it is SIGNED.
+  APPROVED: 'BORROWER',
+  OFFER_ACCEPTED: 'BORROWER',
+  SIGNED: 'LOAN_OPS',
   PENDING_CHECKER: 'LOAN_OPS_SUPERVISOR',
 };
 
@@ -84,7 +87,7 @@ export function queueDescription(role: Role): string {
     case 'APPROVER':
       return 'Cases recommended for your decision, and cases waiting for credit committee. Review the recommendation, then approve, counter-offer or decline within your authority.';
     case 'LOAN_OPS':
-      return 'Approved cases ready for booking. Prepare the loan account and repayment schedule, then pass it on for confirmation.';
+      return 'Signed cases ready for booking. Prepare the loan account and repayment schedule, then pass it on for confirmation.';
     case 'LOAN_OPS_SUPERVISOR':
       return 'Prepared bookings waiting on you. Confirm each one to book the loan and release the funds.';
     case 'COLLECTIONS':

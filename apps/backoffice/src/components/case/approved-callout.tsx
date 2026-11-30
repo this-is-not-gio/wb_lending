@@ -4,10 +4,7 @@ import type { ApprovedTerms, ReviewAction, Role } from '@/lib/types';
 
 const FORMAT: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' };
 
-const NEXT_STEP: Record<string, string> = {
-  LOAN_OPS: 'Prepare the booking to send it for a second check.',
-  LOAN_OPS_SUPERVISOR: 'Waiting for Loan Operations to prepare the booking.',
-};
+const NEXT_STEP = 'The borrower acts next: accept the offer, then sign the agreement. Booking can be prepared once it is signed.';
 
 /**
  * Shown in the Next action card once the application is APPROVED, to every role. Read only.
@@ -53,7 +50,7 @@ export function ApprovedCallout({ approval, terms, role }: { approval: ReviewAct
           </dl>
         )}
         {approver?.note && <blockquote className="border-l-2 border-neutral-300 pl-3 italic">“{approver.note}”</blockquote>}
-        <p className="text-xs text-neutral-500">{NEXT_STEP[role] ?? 'Next: Loan Operations prepares the booking.'}</p>
+        <p className="text-xs text-neutral-500">{NEXT_STEP}</p>
       </div>
     </div>
   );

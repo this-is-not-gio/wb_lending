@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto';
-import { createApplicationWithDocs, createTestApp, resetCases, SEED, TestCtx, tokenFor } from './helpers';
+import { createApplicationWithDocs, createTestApp, resetCases, SEED, signOffer, TestCtx, tokenFor } from './helpers';
 
 describe('booking-workspace', () => {
   let ctx: TestCtx;
@@ -12,7 +12,12 @@ describe('booking-workspace', () => {
   const key = () => randomUUID();
 
   const setMode = (mode: string) => ctx.http().put('/simulators/core-banking').set(auth(leo)).send({ mode }).expect(200);
-  const maria = async () => (await createApplicationWithDocs(ctx, paolo)).body.id as string;
+  /** Maria, auto-approved, then accepted and signed: booking needs SIGNED. */
+  const maria = async () => {
+    const id = (await createApplicationWithDocs(ctx, paolo)).body.id as string;
+    await signOffer(ctx, id);
+    return id;
+  };
   const prepare = (id: string, token = marco) => ctx.http().post(`/applications/${id}/booking`).set(auth(token)).set('Idempotency-Key', key());
   const check = (id: string, body: object = { action: 'CONFIRM' }, token = ella) =>
     ctx.http().post(`/applications/${id}/booking/check`).set(auth(token)).set('Idempotency-Key', key()).send(body);

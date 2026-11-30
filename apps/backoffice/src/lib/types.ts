@@ -376,6 +376,16 @@ export interface AdminAuditRow {
 /** One thing the officer asked the borrower for. Every item is optional: there is no required flag. */
 export interface InformationRequestItem { label: string }
 
+/** The borrower's e-signature on the loan agreement (append-only). */
+export interface SignatureCertificate {
+  envelopeId: string;
+  signerName: string;
+  signedAt: string;
+  documentHash: string;
+  termsVersion: string;
+  channel: string;
+}
+
 /** The OPEN request on an INFO_REQUESTED case (GET /applications/:id). */
 export interface OpenInformationRequest {
   id: string;
@@ -383,6 +393,9 @@ export interface OpenInformationRequest {
   message: string | null;
   requestedBy: { id: string; name: string | null };
   requestedAt: string;
+  /** When and what the borrower answered through the portal (latest wins); null until they respond. */
+  borrowerRespondedAt?: string | null;
+  borrowerNote?: string | null;
 }
 
 /** Any request ever sent on the case; COMPLIED means the officer marked it so (nothing is checked). */
@@ -452,6 +465,8 @@ export interface ApplicationDetail {
   assignedOfficer: { id: string; name: string | null } | null;
   openInformationRequest: OpenInformationRequest | null;
   informationRequests?: InformationRequestSummary[];
+  /** Proof the borrower e-signed the agreement; null until signed. */
+  signatureCertificate?: SignatureCertificate | null;
   documents: DocumentView[];
   applicant: Applicant;
   product: Product;
