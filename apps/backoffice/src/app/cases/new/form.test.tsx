@@ -415,6 +415,9 @@ describe('new application page', () => {
         amount: 15000000,
         tenorMonths: 24,
         purpose: 'Home renovation',
+        source: 'Form',
+        flags: [],
+        intakeBatchId: null,
         createdAt: '2026-11-29T00:00:00Z',
         updatedAt: '2026-11-29T00:00:00Z',
         documents: [
