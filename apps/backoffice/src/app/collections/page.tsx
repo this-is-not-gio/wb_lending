@@ -5,9 +5,11 @@ import { formatCentavos } from '@/lib/money';
 import type { Bucket } from '@/lib/types';
 import { PageHeader } from '@/components/typography';
 import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { PROMISE_STATUS_LABEL } from '@/lib/collections';
 
-const COLUMNS = ['Borrower', 'Account', 'DPD', 'Bucket', 'Overdue', 'Next action', 'Last activity'];
+const COLUMNS = ['Borrower', 'Account', 'DPD', 'Bucket', 'Overdue', 'Next action', 'Promise', 'Last activity'];
 const RIGHT = new Set(['DPD', 'Overdue']);
 const BUCKET_LABEL: Record<Bucket, string> = { '1-30': '1–30 days', '31-60': '31–60 days', '61-90': '61–90 days', '90+': '90+ days' };
 const BUCKET_TONE: Record<Bucket, string> = {
@@ -60,12 +62,16 @@ export default async function CollectionsPage() {
                 <tr key={r.loanAccountId} data-testid="collections-row">
                   <td className="px-4 py-3 font-semibold">
                     <Link href={`/collections/${r.loanAccountId}`} className="hover:underline">{r.borrowerName}</Link>
+                    {r.escalated && <Badge variant="destructive" className="ml-2">Escalated</Badge>}
                   </td>
                   <td className="px-4 py-3 font-mono text-xs">{r.accountNumber}</td>
                   <td className={`px-4 py-3 text-right font-mono tabular-nums ${BUCKET_TONE[r.bucket]}`}>{r.dpd}</td>
                   <td className="px-4 py-3">{r.bucket}</td>
                   <td className="px-4 py-3 text-right font-mono tabular-nums">{formatCentavos(r.overdueCentavos)}</td>
                   <td className="px-4 py-3">{r.nextAction}</td>
+                  <td className="px-4 py-3" data-testid="promise-cell">
+                    {r.promise ? `${PROMISE_STATUS_LABEL[r.promise.status]} · ${formatCentavos(r.promise.amountCentavos)} by ${r.promise.payBy}` : 'None'}
+                  </td>
                   <td className="px-4 py-3 text-muted-foreground">
                     {r.latestActivity
                       ? `${r.latestActivity.summary}${r.latestActivity.automated ? ' · Automated' : ''} · ${MANILA.format(new Date(r.latestActivity.occurredAt))}`

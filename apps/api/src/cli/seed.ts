@@ -1,6 +1,6 @@
 import {
   Applicant, ApplicationService, BureauSimulator, DecisioningService, manilaDate, ReviewService, SEED, seed, seedCollections, seedCommitteeDemoCase, seedDemoCases,
-  seedEdwinContacts,
+  seedEdwinContacts, seedLornaPromise,
 } from '@wb-lending/base';
 import { makeDataSource } from '../data-source';
 
@@ -19,7 +19,8 @@ import { makeDataSource } from '../data-source';
   const today = manilaDate(new Date());
   await seedCollections(ds, today, SEED.staff.marco);
   await seedEdwinContacts(ds, today, SEED.staff.jun);
-  console.log('Seeded staff, products, applicants, demo cases, committee case, delinquent loans and contacts');
+  await seedLornaPromise(ds, today, SEED.staff.jun);
+  console.log('Seeded staff, products, applicants, demo cases, committee case, delinquent loans contacts and promise');
   await ds.destroy();
 })().catch((e) => {
   console.error(e.message);

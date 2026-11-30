@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CollectionAccountView } from '@/lib/types';
 
-vi.mock('@/app/actions', () => ({ logContact: vi.fn() }));
+vi.mock('@/app/actions', () => ({ logContact: vi.fn(), recordPromise: vi.fn() }));
 
 const base: CollectionAccountView = {
   loanAccountId: 'l1', accountNumber: 'LN-90002', borrowerName: 'Edwin Salazar', dpd: 12, bucket: '1-30',
@@ -19,6 +19,7 @@ const base: CollectionAccountView = {
     allowedNow: false, blockedReason: 'CONTACT_LIMIT', contactsToday: 3, dailyLimit: 3,
     window: { start: '08:00', end: '20:00', timeZone: 'Asia/Manila' },
   },
+  promises: [],
 };
 let view = base;
 vi.mock('@/lib/api', () => ({ getCollectionAccount: async () => view }));
@@ -48,6 +49,35 @@ describe('CollectionAccountPage', () => {
     const html = await render();
     expect(html).toContain('Daily limit reached (3 of 3)');
     expect(html).toMatch(DISABLED_BUTTON);
+  });
+
+  it('shows the Record promise form when there is no OPEN promise', async () => {
+    const html = await render();
+    expect(html).toContain('Promise to pay');
+    expect(html).toContain('No promises yet.');
+    expect(html).toContain('Record promise');
+  });
+
+  it('shows the latest promise as Open and renders no Record promise form while it is OPEN', async () => {
+    view = {
+      ...base,
+      promises: [{ id: 'p1', amountCentavos: 500000, payBy: '2026-12-06', status: 'OPEN', recordedAt: '2026-11-29T02:00:00.000Z', recordedByName: 'Jun Ramos' }],
+    };
+    const html = await render();
+    const panel = html.slice(html.indexOf('data-testid="promises"'));
+    expect(panel).toContain('₱5,000.00 by 2026-12-06');
+    expect(panel).toContain('>Open<');
+    expect(html).not.toContain('Record promise');
+  });
+
+  it('shows the form again when the latest promise is BROKEN', async () => {
+    view = {
+      ...base,
+      promises: [{ id: 'p1', amountCentavos: 500000, payBy: '2026-11-26', status: 'BROKEN', recordedAt: '2026-11-19T02:00:00.000Z', recordedByName: 'Jun Ramos' }],
+    };
+    const html = await render();
+    expect(html).toContain('>Broken<');
+    expect(html).toContain('Record promise');
   });
 
   it('takes n from contactsToday', async () => {

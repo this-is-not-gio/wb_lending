@@ -2,11 +2,11 @@
 import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { ApiError, apiFetch, apiUpload, demoLogin, logCollectionContact } from '@/lib/api';
+import { ApiError, apiFetch, apiUpload, demoLogin, logCollectionContact, recordCollectionPromise } from '@/lib/api';
 import { SESSION_COOKIE } from '@/lib/config';
 import { findStaffByCredentials } from '@/lib/credentials';
 import { homeFor } from '@/lib/nav';
-import type { ApplicationView, ContactChannel, ProblemDetails, UploadedDocument } from '@/lib/types';
+import type { ApplicationView, ContactChannel, ProblemDetails, RecordPromiseBody, UploadedDocument } from '@/lib/types';
 
 export async function signIn(userId: string): Promise<ProblemDetails | void> {
   const result = await demoLogin(userId);
@@ -201,6 +201,21 @@ export async function setSimulatorMode(
 ): Promise<ReviewResult> {
   try {
     await apiFetch(`/simulators/${service}`, { method: 'PUT', body: JSON.stringify({ mode }) });
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof ApiError) return { ok: false, problem: e.problem };
+    throw e;
+  }
+}
+
+export type RecordPromiseResult = { ok: true } | { ok: false; problem: ProblemDetails };
+
+/** Records a promise to pay. The API enforces the role, amount, date and one-open rules; a refusal is shown inline. */
+export async function recordPromise(loanId: string, body: RecordPromiseBody): Promise<RecordPromiseResult> {
+  try {
+    await recordCollectionPromise(loanId, body);
+    revalidatePath(`/collections/${loanId}`);
+    revalidatePath('/collections');
     return { ok: true };
   } catch (e) {
     if (e instanceof ApiError) return { ok: false, problem: e.problem };

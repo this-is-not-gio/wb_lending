@@ -2,7 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { API_URL, SESSION_COOKIE } from './config';
-import type { Applicant, ApplicantOption, ApplicationDetail, BookingWorkspace, CommitteeAgenda, ApplicationSummary, ApplicationView, CollectionAccountView, CollectionContact, CollectionsQueueRow, CollectionsSummary, ContactChannel, DraftDetail, DraftSummary, OfficerOption, ProblemDetails, Product, SimulatorMode, User } from './types';
+import type { Applicant, ApplicantOption, ApplicationDetail, BookingWorkspace, CommitteeAgenda, ApplicationSummary, ApplicationView, CollectionAccountView, CollectionContact, CollectionsQueueRow, CollectionsSummary, ContactChannel, DraftDetail, DraftSummary, OfficerOption, ProblemDetails, Product, PromiseView, RecordPromiseBody, SimulatorMode, User } from './types';
 
 export class ApiError extends Error {
   constructor(public problem: ProblemDetails) {
@@ -159,6 +159,10 @@ export async function getCollectionAccount(id: string): Promise<CollectionAccoun
     if (e instanceof ApiError && e.problem.status === 404) notFound();
     throw e;
   }
+}
+
+export function recordCollectionPromise(id: string, body: RecordPromiseBody): Promise<PromiseView> {
+  return apiFetch<PromiseView>(`/collections/accounts/${encodeURIComponent(id)}/promises`, { method: 'POST', body: JSON.stringify(body) });
 }
 
 export function logCollectionContact(id: string, body: { channel: ContactChannel; outcome: string; note?: string }): Promise<CollectionContact> {

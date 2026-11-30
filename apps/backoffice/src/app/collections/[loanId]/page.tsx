@@ -8,6 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { LogContactForm } from '@/components/collections/log-contact-form';
+import { PromisePanel } from '@/components/collections/promise-panel';
+import { RecordPromiseForm } from '@/components/collections/record-promise-form';
 
 const MANILA = new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
@@ -113,6 +115,13 @@ export default async function CollectionAccountPage({ params }: { params: Promis
               <p>Window: {hhmm(rules.window.start)}–{hhmm(rules.window.end)} Manila</p>
               <p>Today: {rules.contactsToday} of {rules.dailyLimit} contacts</p>
               {reason ? <p className="font-semibold text-danger" role="status">{reason}</p> : <p className="text-muted-foreground">A contact is allowed now.</p>}
+            </CardContent>
+          </Card>
+          <Card data-slot="promise-panel">
+            <CardHeader><CardTitle>Promise to pay</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              <PromisePanel promises={v.promises} />
+              {v.promises[0]?.status !== 'OPEN' && <RecordPromiseForm loanId={v.loanAccountId} />}
             </CardContent>
           </Card>
           <Card>

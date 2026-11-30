@@ -4,6 +4,10 @@ import { Application } from '../application/application.entity';
 import { BookingRequest, InstallmentRow, LoanAccount } from '../booking/booking.entities';
 import { addMonths, buildSchedule, price } from '../booking/schedule/pricing';
 import { CollectionActivity } from '../collections/collection-activity.entity';
+import { PromiseToPay } from '../collections/promise-to-pay.entity';
+import { ActivityHistory } from '../application/activity-history.entity';
+import { Staff } from '../staff/staff.entity';
+import { overdueCentavos } from '../collections/dpd';
 
 /** Fixed ids for the F7 delinquent accounts (synthetic people). */
 export const COLLECTIONS_SEED = {
@@ -92,5 +96,33 @@ export async function seedCollections(ds: DataSource, today: string, staffId: st
         occurredAt: new Date(`${shiftDays(today, -1)}T01:00:00Z`),
       });
     }
+  });
+}
+
+/**
+ * A promise on Lorna Medina's loan (LN-90003) recorded 10 days before `today` at 10:00 Manila, due 3 days before it, for
+ * her oldest unpaid installment. Nothing was paid, so on the seed date it is BROKEN and she shows as Escalated
+ * (promise-to-pay D9). Skips if the loan does not exist or already has a promise.
+ */
+export async function seedLornaPromise(ds: DataSource, today: string, staffId: string): Promise<void> {
+  const loan = await ds.getRepository(LoanAccount).findOneBy({ accountNumber: 'LN-90003' });
+  if (!loan) return;
+  if ((await ds.getRepository(PromiseToPay).countBy({ loanAccountId: loan.id })) > 0) return;
+  const staff = await ds.getRepository(Staff).findOneByOrFail({ id: staffId });
+  const schedule = (await ds.getRepository(InstallmentRow).find({ where: { loanAccountId: loan.id } })).sort((a, b) => a.number - b.number);
+  const recordedDate = shiftDays(today, -10);
+  const oldest = schedule.find((i) => i.paidCentavos < i.totalCentavos);
+  if (!oldest) return;
+  // 10:00 Manila is 02:00 UTC.
+  const recordedAt = new Date(`${recordedDate}T02:00:00Z`);
+  await ds.transaction(async (m) => {
+    await m.insert(PromiseToPay, {
+      loanAccountId: loan.id, amountCentavos: oldest.totalCentavos, payBy: shiftDays(today, -3),
+      overdueAtPromiseCentavos: overdueCentavos(schedule, recordedDate), recordedBy: staffId, recordedAt,
+    });
+    await m.insert(ActivityHistory, {
+      applicationId: loan.applicationId, actorId: staffId, actorName: staff.name, actorRole: staff.role,
+      action: 'PROMISE_RECORDED', fromStatus: null, toStatus: 'OPEN', createdAt: recordedAt,
+    });
   });
 }

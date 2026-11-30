@@ -376,6 +376,23 @@ export interface ProblemDetails {
 /** Collections (LND-CLX-001/004). Money in integer centavos. */
 export type Bucket = '1-30' | '31-60' | '61-90' | '90+';
 
+/** Promise to pay (LND-CLX-004). Status is derived by the API. */
+export type PromiseStatus = 'OPEN' | 'KEPT' | 'BROKEN';
+
+export interface PromiseView {
+  id: string;
+  amountCentavos: number;
+  payBy: string;
+  status: PromiseStatus;
+  recordedAt: string;
+  recordedByName: string | null;
+}
+
+export interface RecordPromiseBody {
+  amountCentavos: number;
+  payBy: string;
+}
+
 export interface CollectionsQueueRow {
   loanAccountId: string;
   accountNumber: string;
@@ -386,6 +403,8 @@ export interface CollectionsQueueRow {
   outstandingPrincipalCentavos: number;
   nextAction: string;
   latestActivity: { occurredAt: string; channel: string; summary: string; automated: boolean } | null;
+  promise: { amountCentavos: number; payBy: string; status: PromiseStatus } | null;
+  escalated: boolean;
 }
 
 export interface CollectionsSummary {
@@ -429,4 +448,5 @@ export interface CollectionAccountView {
   installments: { number: number; dueDate: string; totalCentavos: number; paidCentavos: number }[];
   history: CollectionContact[];
   contactRules: ContactRules;
+  promises: PromiseView[];
 }
