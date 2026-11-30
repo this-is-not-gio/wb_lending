@@ -50,4 +50,4 @@
 ## 7. Docs
 - [x] 7.1 CONTEXT.md assumptions: CREDIT_RISK role and update the deny-by-default note (line ~127) to name it; knockouts not configurable; rule set adoption via product version; pinning; credit-decision ₱300,000 scenarios hold for pinned PL v6; a configurable maximum above ₱1,000,000 makes an approver authority breach reachable (update line ~138)
 - [x] 7.2 AI_LOG.md entry; README configuration section
-- [ ] 7.3 Full test suite green before PR
+- [x] 7.3 Full test suite green before PR
