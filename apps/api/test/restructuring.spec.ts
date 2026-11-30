@@ -10,6 +10,7 @@ import { createTestApp, resetCases, SEED, TestCtx, tokenFor } from './helpers';
 describe('loan restructuring', () => {
   let ctx: TestCtx;
   let jun: string;
+  let leo: string; // simulator switches are tenant-admin only (integrations-console)
   let rina: string;
   let paolo: string;
   const TODAY = '2026-11-29';
@@ -62,6 +63,7 @@ describe('loan restructuring', () => {
     await seedEdwinContacts(ctx.ds, TODAY, SEED.staff.jun);
     await seedTeresaRestructureRequest(ctx.ds, SEED.staff.jun);
     jun = await tokenFor(ctx, SEED.staff.jun);
+    leo = await tokenFor(ctx, SEED.staff.leo);
     rina = await tokenFor(ctx, SEED.staff.rina);
     paolo = await tokenFor(ctx, SEED.staff.paolo);
     teresaId = (await ctx.ds.getRepository(LoanAccount).findOneByOrFail({ accountNumber: 'LN-90001' })).id;
@@ -70,7 +72,7 @@ describe('loan restructuring', () => {
   beforeEach(() => setClock(manila(TODAY, '10:00')));
   afterEach(async () => {
     setClock(null);
-    await ctx.http().put('/simulators/core-banking').set(auth(jun)).send({ mode: 'NORMAL' }).expect(200);
+    await ctx.http().put('/simulators/core-banking').set(auth(leo)).send({ mode: 'NORMAL' }).expect(200);
   });
   afterAll(async () => {
     setClock(null);
@@ -98,7 +100,7 @@ describe('loan restructuring', () => {
   };
   const reject = (id: string, body: unknown, token = rina) =>
     ctx.http().post(`/collections/restructures/${id}/reject`).set(auth(token)).send(body as object);
-  const setCore = (mode: string) => ctx.http().put('/simulators/core-banking').set(auth(jun)).send({ mode }).expect(200);
+  const setCore = (mode: string) => ctx.http().put('/simulators/core-banking').set(auth(leo)).send({ mode }).expect(200);
   const status = async (id: string) => (await getRequest(id)).status;
   /** A fresh delinquent loan with a PROPOSED collector request by Jun. */
   const proposedLoan = async (opts: { bigPrincipalPesos?: number } = {}) => {
