@@ -1,6 +1,6 @@
 'use client';
 import type { ReactNode } from 'react';
-import { Input, Label } from '@/components/legacy';
+import { Input, Label, Select } from '@/components/legacy';
 import { DOCUMENT_CHOICES, type ProductForm } from '@/lib/config-form';
 import type { RuleSetVersionView } from '@/lib/types';
 
@@ -79,9 +79,8 @@ export function ProductFieldInputs({ section, form, onChange, errors, disabled, 
           <p role="alert" className="text-xs font-medium text-danger" data-testid="error-bands">{errors.bands}</p>
         )}
         <Field id="pf-rule-set" label="Rule set" hint="Only published rule sets can be used." error={errors.ruleSetVersion}>
-          <select
+          <Select
             id="pf-rule-set"
-            className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             value={form.ruleSetVersion}
             disabled={disabled}
             onChange={(e) => onChange({ ruleSetVersion: e.target.value })}
@@ -90,7 +89,7 @@ export function ProductFieldInputs({ section, form, onChange, errors, disabled, 
             {ruleSets.map((r) => (
               <option key={r.version} value={String(r.version)}>{`v${r.version} (DTI cap ${r.dtiCapBasisPoints / 100}%, ages ${r.minAge}–${r.maxAge})`}</option>
             ))}
-          </select>
+          </Select>
         </Field>
       </div>
     );

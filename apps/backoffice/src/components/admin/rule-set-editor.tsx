@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { ruleSetVersionAction, saveRuleSetVersion, type ConfigResult } from '@/app/admin/config-actions';
 import { ConfigStatusBadge } from '@/components/admin/config-status-badge';
 import { Field } from '@/components/admin/product-fields';
-import { Input, Label, ProblemAlert } from '@/components/legacy';
+import { Input, Label, ProblemAlert, Select } from '@/components/legacy';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -214,15 +214,14 @@ export function RuleSetEditor({ rule, me }: { rule: RuleSetVersionView; me: Acto
           </div>
           <div className="mt-4 max-w-xs">
             <Field id="rs-proxy-grade" label="DTI proxy grade" hint="Grade used to estimate the installment before the real grade is known." error={errors.dtiProxyGrade}>
-              <select
+              <Select
                 id="rs-proxy-grade"
-                className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
                 value={form.dtiProxyGrade}
                 disabled={!editable || pending}
                 onChange={(e) => change({ dtiProxyGrade: e.target.value })}
               >
                 {['A', 'B', 'C', 'D', 'E'].map((g) => <option key={g} value={g}>{g}</option>)}
-              </select>
+              </Select>
             </Field>
           </div>
           <p className="mt-4 text-xs text-muted-foreground">The grey-zone score band and the AML screening referral are fixed. Knockout rules are always on and run first.</p>
