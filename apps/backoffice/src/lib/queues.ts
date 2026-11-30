@@ -89,5 +89,7 @@ export function queueDescription(role: Role): string {
       return 'Prepared bookings waiting on you. Confirm each one to book the loan and release the funds.';
     case 'COLLECTIONS':
       return 'Collections works delinquent loans from the Collections page, not application queues.';
+    case 'TENANT_ADMIN':
+      return 'Case queues are not available to the tenant administrator.';
   }
 }

@@ -1,9 +1,12 @@
+/** Why an adapter could not answer: it failed at once (OUTAGE) or did not answer in time (TIMEOUT). */
+export type FailureKind = 'OUTAGE' | 'TIMEOUT';
+
 /** Bureau file types the simulated credit bureau can return. */
 export type BureauFileType = 'FULL' | 'THIN' | 'NONE';
 
 /** Thrown by a credit bureau adapter when it cannot answer (outage or timeout). */
 export class BureauUnavailableError extends Error {
-  constructor(message = 'Credit bureau unavailable') {
+  constructor(message = 'Credit bureau unavailable', readonly kind: FailureKind = 'OUTAGE') {
     super(message);
     this.name = 'BureauUnavailableError';
   }
@@ -20,7 +23,7 @@ export type BureauMode = (typeof BUREAU_MODES)[number];
 
 /** Thrown by a core banking or disbursement adapter when it cannot answer (outage or timeout). */
 export class ServiceUnavailableError extends Error {
-  constructor(message = 'Service unavailable') {
+  constructor(message = 'Service unavailable', readonly kind: FailureKind = 'OUTAGE') {
     super(message);
     this.name = 'ServiceUnavailableError';
   }

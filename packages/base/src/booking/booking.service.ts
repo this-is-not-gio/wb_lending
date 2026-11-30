@@ -15,6 +15,7 @@ import { CheckBookingDto } from './booking.dto';
 import { bookingChecklist } from './booking-checklist';
 import { BookingWorkspace, loadBookingWorkspace } from './booking-workspace';
 import { addMonths, buildSchedule, price, type PricingGrade } from './schedule/pricing';
+import { CallRecorder } from '../admin/call-recorder';
 import { callWithTimeout, CORE_BANKING, DISBURSEMENT } from './simulators/simulators';
 
 /** A confirm attempt with a marker younger than this is still considered running (design D5). */
@@ -34,6 +35,7 @@ export class BookingService {
     private readonly applications: ApplicationService,
     @Inject(CORE_BANKING) private readonly core: CoreBanking,
     @Inject(DISBURSEMENT) private readonly payout: Disbursement,
+    private readonly recorder: CallRecorder,
   ) {}
 
   /** Loan ops (maker) prepares booking on an APPROVED case (design D1, D2). */
@@ -141,8 +143,10 @@ export class BookingService {
         if (sum !== req.totalRepayableCentavos) {
           throw new Error(`Schedule total ${sum} does not equal total repayable ${req.totalRepayableCentavos}`);
         }
-        const { accountNumber } = await callWithTimeout('Core banking', () =>
-          this.core.openAccount({ applicationRef: app.reference, principalCentavos: req.amountCentavos, schedule }),
+        const { accountNumber } = await this.recorder.record({ service: 'core-banking', operation: 'open-account', applicationId: id }, () =>
+          callWithTimeout('Core banking', () =>
+            this.core.openAccount({ applicationRef: app.reference, principalCentavos: req.amountCentavos, schedule }),
+          ),
         ).catch((e) => {
           throw this.unavailable(e, 'core banking unavailable');
         });
@@ -177,8 +181,10 @@ export class BookingService {
 
       // Step 4: disburse the net amount (keyed by account number).
       const net = req.amountCentavos - req.processingFeeCentavos;
-      const { reference } = await callWithTimeout('Disbursement', () =>
-        this.payout.pay({ loanAccountNumber: account!.accountNumber, netAmountCentavos: net }),
+      const { reference } = await this.recorder.record({ service: 'disbursement', operation: 'pay', applicationId: id }, () =>
+        callWithTimeout('Disbursement', () =>
+          this.payout.pay({ loanAccountNumber: account!.accountNumber, netAmountCentavos: net }),
+        ),
       ).catch((e) => {
         throw this.unavailable(e, 'disbursement unavailable');
       });

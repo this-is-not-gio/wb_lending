@@ -7,10 +7,11 @@ describe('booking-workspace', () => {
   let rina: string;
   let marco: string;
   let ella: string;
+  let leo: string;
   const auth = (t: string) => ({ Authorization: `Bearer ${t}` });
   const key = () => randomUUID();
 
-  const setMode = (mode: string) => ctx.http().put('/simulators/core-banking').set(auth(paolo)).send({ mode }).expect(200);
+  const setMode = (mode: string) => ctx.http().put('/simulators/core-banking').set(auth(leo)).send({ mode }).expect(200);
   const maria = async () => (await createApplicationWithDocs(ctx, paolo)).body.id as string;
   const prepare = (id: string, token = marco) => ctx.http().post(`/applications/${id}/booking`).set(auth(token)).set('Idempotency-Key', key());
   const check = (id: string, body: object = { action: 'CONFIRM' }, token = ella) =>
@@ -23,6 +24,7 @@ describe('booking-workspace', () => {
 
   beforeAll(async () => {
     ctx = await createTestApp();
+    leo = await tokenFor(ctx, SEED.staff.leo);
     [paolo, rina, marco, ella] = await Promise.all(
       [SEED.staff.paolo, SEED.staff.rina, SEED.staff.marco, SEED.staff.ella].map((id) => tokenFor(ctx, id)),
     );

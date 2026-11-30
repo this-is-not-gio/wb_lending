@@ -6,7 +6,7 @@ export type Outcome = 'APPROVE' | 'REFER' | 'DECLINE';
 export type BureauFileType = 'FULL' | 'THIN' | 'NONE';
 
 /** Result of the simulated bureau call, converted to a value before deciding (outage/timeout => UNAVAILABLE). */
-export type BureauResult = { status: 'OK'; fileType: BureauFileType } | { status: 'UNAVAILABLE' };
+export type BureauResult = { status: 'OK'; fileType: BureauFileType } | { status: 'UNAVAILABLE'; kind?: 'OUTAGE' | 'TIMEOUT' };
 
 export interface ApplicantFacts {
   dateOfBirth: string; // YYYY-MM-DD

@@ -15,7 +15,7 @@ export class CheckBookingDto {
   note?: string;
 }
 
-/** Mode is validated in the controller so an unknown value is a 422, like other business-rule refusals. */
+/** Mode is validated by AdminService against the adapter's allowed modes (unknown value is a 400). */
 export class SetServiceModeDto {
   @ApiProperty({ enum: ['NORMAL', 'OUTAGE', 'TIMEOUT'] })
   @IsString()

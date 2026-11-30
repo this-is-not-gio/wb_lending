@@ -77,6 +77,18 @@ describe('LoginForm', () => {
     expect(credentialSignIn).not.toHaveBeenCalled();
   });
 
+  it('lists the five employees and Leo can be chosen', async () => {
+    render(<LoginForm />);
+    await userEvent.click(employeeButton());
+    await userEvent.click(screen.getByRole('combobox', { name: 'Demo account' }));
+    expect(await screen.findAllByRole('option')).toHaveLength(5);
+    const leo = DEMO_STAFF.find((s) => s.name === 'Leo Santiago')!;
+    await userEvent.click(screen.getByRole('option', { name: /Leo Santiago/ }));
+    await waitFor(() => expect(signInButton().disabled).toBe(false));
+    await userEvent.click(signInButton());
+    expect(demoSignIn).toHaveBeenCalledWith(leo.id);
+  });
+
   it('goes back to the email or employee ID fields', async () => {
     render(<LoginForm />);
     await userEvent.click(employeeButton());

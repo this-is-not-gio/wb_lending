@@ -8,7 +8,7 @@ describe('credit-bureau-simulator', () => {
   beforeAll(async () => {
     delete process.env.BUREAU_MODE;
     ctx = await createTestApp();
-    token = await tokenFor(ctx, SEED.staff.paolo);
+    token = await tokenFor(ctx, SEED.staff.leo);
   });
   afterAll(() => ctx.app.close());
 
@@ -23,14 +23,18 @@ describe('credit-bureau-simulator', () => {
     await ctx.http().put('/simulators/credit-bureau').set(auth()).send({ mode: 'NORMAL' }).expect(200);
   });
 
-  it('Any signed-in role may use the switch', async () => {
-    for (const id of Object.values(SEED.staff)) {
+  it('Other roles refused', async () => {
+    for (const id of [SEED.staff.paolo, SEED.staff.rina, SEED.staff.marco, SEED.staff.ella]) {
       const t = await tokenFor(ctx, id);
-      await ctx.http().put('/simulators/credit-bureau').set({ Authorization: `Bearer ${t}` }).send({ mode: 'NORMAL' }).expect(200);
+      const h = { Authorization: `Bearer ${t}` };
+      const res = await ctx.http().put('/simulators/credit-bureau').set(h).send({ mode: 'OUTAGE' }).expect(403);
+      expect(res.body).toMatchObject({ status: 403 });
+      await ctx.http().get('/simulators/credit-bureau').set(h).expect(403);
     }
+    expect((await ctx.http().get('/simulators/credit-bureau').set(auth())).body).toEqual({ mode: 'NORMAL' });
   });
 
-  it('Unknown mode is rejected and the mode is unchanged', async () => {
+  it('Unknown mode is rejected with 400 and the mode is unchanged', async () => {
     await ctx.http().put('/simulators/credit-bureau').set(auth()).send({ mode: 'TIMEOUT' }).expect(200);
     const res = await ctx.http().put('/simulators/credit-bureau').set(auth()).send({ mode: 'BROKEN' }).expect(400);
     expect(res.body).toMatchObject({ status: 400 });

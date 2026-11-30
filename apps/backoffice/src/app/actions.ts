@@ -1,6 +1,6 @@
 'use server';
-import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import {
   ApiError, apiFetch, apiUpload, createCollectionRestructure, decideRestructure, demoLogin, logCollectionContact, proposeCollectionRestructure,
@@ -8,7 +8,7 @@ import {
 } from '@/lib/api';
 import { SESSION_COOKIE } from '@/lib/config';
 import { findStaffByCredentials } from '@/lib/credentials';
-import { homeFor } from '@/lib/nav';
+import { homePath } from '@/lib/home';
 import type { ApplicationView, ContactChannel, CreateRestructureBody, ProblemDetails, ProposeRestructureBody, RecordPromiseBody, UploadedDocument } from '@/lib/types';
 
 export async function signIn(userId: string): Promise<ProblemDetails | void> {
@@ -21,7 +21,7 @@ export async function signIn(userId: string): Promise<ProblemDetails | void> {
     path: '/',
     maxAge: 60 * 60 * 8,
   });
-  redirect(homeFor(result.user.role));
+  redirect(homePath(result.user.role));
 }
 
 /** Form sign-in: check the simulated credentials, then reuse the demo-login flow with the matched staff id. */
@@ -198,12 +198,14 @@ export async function checkBooking(
   return bookingCall(`/applications/${encodeURIComponent(id)}/booking/check`, key, body);
 }
 
-export async function setSimulatorMode(
-  service: 'core-banking' | 'disbursement',
+/** Tenant administrator only (the API refuses every other role). Writes an audit row, then switches the adapter. */
+export async function setAdapterMode(
+  key: string,
   mode: 'NORMAL' | 'OUTAGE' | 'TIMEOUT',
 ): Promise<ReviewResult> {
   try {
-    await apiFetch(`/simulators/${service}`, { method: 'PUT', body: JSON.stringify({ mode }) });
+    await apiFetch(`/simulators/${encodeURIComponent(key)}`, { method: 'PUT', body: JSON.stringify({ mode }) });
+    revalidatePath('/admin/integrations');
     return { ok: true };
   } catch (e) {
     if (e instanceof ApiError) return { ok: false, problem: e.problem };

@@ -12,13 +12,14 @@ describe('loan-booking and core-banking-simulator', () => {
   let rina: string;
   let marco: string;
   let ella: string;
+  let leo: string;
   let slowCoreMs = 0;
   const auth = (t: string) => ({ Authorization: `Bearer ${t}` });
   const pesos = (n: number) => n * 100;
   const key = () => randomUUID();
 
   const setMode = (svc: 'core-banking' | 'disbursement', mode: string) =>
-    ctx.http().put(`/simulators/${svc}`).set(auth(paolo)).send({ mode });
+    ctx.http().put(`/simulators/${svc}`).set(auth(leo)).send({ mode });
 
   /** F1: Maria, auto-approved. */
   const maria = async () =>
@@ -69,6 +70,7 @@ describe('loan-booking and core-banking-simulator', () => {
     [paolo, rina, marco, ella] = await Promise.all(
       [SEED.staff.paolo, SEED.staff.rina, SEED.staff.marco, SEED.staff.ella].map((id) => tokenFor(ctx, id)),
     );
+    leo = await tokenFor(ctx, SEED.staff.leo);
   });
   beforeEach(async () => {
     await resetCases(ctx.ds);
@@ -84,15 +86,15 @@ describe('loan-booking and core-banking-simulator', () => {
   describe('Simulator switches', () => {
     it('Set outage', async () => {
       await setMode('core-banking', 'OUTAGE').expect(200);
-      expect((await ctx.http().get('/simulators/core-banking').set(auth(ella))).body).toEqual({ mode: 'OUTAGE' });
+      expect((await ctx.http().get('/simulators/core-banking').set(auth(leo))).body).toEqual({ mode: 'OUTAGE' });
       await setMode('disbursement', 'TIMEOUT').expect(200);
-      expect((await ctx.http().get('/simulators/disbursement').set(auth(ella))).body).toEqual({ mode: 'TIMEOUT' });
+      expect((await ctx.http().get('/simulators/disbursement').set(auth(leo))).body).toEqual({ mode: 'TIMEOUT' });
     });
 
     it('Unknown mode', async () => {
-      const res = await setMode('disbursement', 'BROKEN').expect(422);
-      expect(res.body).toMatchObject({ status: 422 });
-      expect((await ctx.http().get('/simulators/disbursement').set(auth(ella))).body).toEqual({ mode: 'NORMAL' });
+      const res = await setMode('disbursement', 'BROKEN').expect(400);
+      expect(res.body).toMatchObject({ status: 400 });
+      expect((await ctx.http().get('/simulators/disbursement').set(auth(leo))).body).toEqual({ mode: 'NORMAL' });
     });
 
     it('Not signed in', async () => {

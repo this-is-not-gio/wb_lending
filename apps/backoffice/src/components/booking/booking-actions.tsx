@@ -1,44 +1,38 @@
 'use client';
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { checkBooking, prepareBooking, setSimulatorMode } from '@/app/actions';
+import { checkBooking, prepareBooking } from '@/app/actions';
 import { Label, ProblemAlert, Textarea } from '@/components/legacy';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CheckCircle2 } from 'lucide-react';
 import { IdempotencyKeys, isTransportFailure } from '@/lib/booking';
 import { formatCentavos } from '@/lib/money';
 import { refusalMessage } from '@/lib/review';
-import type { ApprovedTerms, BookingChecklist, BookingRequest, ProblemDetails, Role, SimulatorMode } from '@/lib/types';
+import type { ApprovedTerms, BookingChecklist, BookingRequest, ProblemDetails, Role } from '@/lib/types';
 
 export interface BookingActionsProps {
   applicationId: string;
   role: Role;
   status: string;
   bookingRequest: BookingRequest | null;
-  simulators: { coreBanking: SimulatorMode; disbursement: SimulatorMode };
   /** From GET /applications/:id. Null/absent: no client-side hint (the API still enforces it on prepare). */
   checklist?: BookingChecklist | null;
   /** The approved terms, shown in the prepare confirmation. Absent: the confirmation lists no terms. */
   approvedTerms?: ApprovedTerms | null;
 }
 
-const MODES: SimulatorMode[] = ['NORMAL', 'OUTAGE', 'TIMEOUT'];
-
 /**
- * The booking actions for one case: prepare (loan ops), confirm, reject and retry (supervisor), and the simulator
- * switches. Used by the case page's Next action card and by the booking screen, so both behave the same.
+ * The booking actions for one case: prepare (loan ops), confirm, reject and retry (supervisor). Used by the case page's Next action card and by the booking screen, so both behave the same.
  * Role gating and the disabled prepare state are cosmetic: the API enforces roles, the checklist, maker-checker
  * and idempotency.
  */
-export function BookingActions({ applicationId, role, status, bookingRequest, simulators, checklist = null, approvedTerms = null }: BookingActionsProps) {
+export function BookingActions({ applicationId, role, status, bookingRequest, checklist = null, approvedTerms = null }: BookingActionsProps) {
   const showPrepare = role === 'LOAN_OPS' && status === 'APPROVED';
   const showCheck = role === 'LOAN_OPS_SUPERVISOR' && status === 'PENDING_CHECKER';
-  const showSimulators = showPrepare || showCheck || status === 'PENDING_CHECKER';
   const rejected = status === 'APPROVED' && bookingRequest?.status === 'REJECTED';
   const failed = status === 'PENDING_CHECKER' && Boolean(bookingRequest?.lastError);
-  if (!rejected && !failed && !showPrepare && !showCheck && !showSimulators) return null;
+  if (!rejected && !failed && !showPrepare && !showCheck) return null;
 
   return (
     <div className="space-y-4">
@@ -47,12 +41,17 @@ export function BookingActions({ applicationId, role, status, bookingRequest, si
           The last booking was rejected{bookingRequest?.rejectNote ? `: “${bookingRequest.rejectNote}”` : ''}. Loan ops can prepare it again.
         </p>
       )}
-      {failed && <ProblemAlert title="Last booking attempt failed" detail={`${bookingRequest?.lastError}. Retry when the service is back.`} />}
+      {failed && <ProblemAlert title="Last booking attempt failed" detail={retryHint(bookingRequest?.lastError)} />}
       {showPrepare && <PrepareButton applicationId={applicationId} checklist={checklist} terms={approvedTerms} />}
       {showCheck && bookingRequest && <CheckButtons applicationId={applicationId} failed={Boolean(bookingRequest.lastError)} />}
-      {showSimulators && <SimulatorSwitches simulators={simulators} />}
     </div>
   );
+}
+
+/** "core banking unavailable" -> "Core banking unavailable: retry when restored". Services are switched on the Integrations screen. */
+function retryHint(lastError: string | null | undefined): string {
+  const reason = (lastError ?? 'The service is unavailable').replace(/\.$/, '');
+  return `${reason.charAt(0).toUpperCase()}${reason.slice(1)}: retry when restored`;
 }
 
 /** Runs an API call and keeps the same Idempotency-Key only if the call never reached the API. */
@@ -192,41 +191,6 @@ export function RetryButton({ applicationId }: { applicationId: string }) {
         {pending ? 'Retrying…' : 'Retry'}
       </Button>
       {error && <span className="max-w-64 text-right text-xs text-danger">{error}</span>}
-    </div>
-  );
-}
-
-function SimulatorSwitches({ simulators }: { simulators: BookingActionsProps['simulators'] }) {
-  const router = useRouter();
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const set = (service: 'core-banking' | 'disbursement', mode: SimulatorMode) =>
-    start(async () => {
-      setError(null);
-      const res = await setSimulatorMode(service, mode);
-      if (res.ok) router.refresh();
-      else setError(refusalMessage(res.problem));
-    });
-  return (
-    <div className="space-y-2 border-t border-hairline pt-4">
-      <h3 className="text-sm font-semibold">Simulated services (demo)</h3>
-      {error && <ProblemAlert detail={error} />}
-      <div className="grid gap-4">
-        <div>
-          <Label htmlFor="sim-core">Core banking</Label>
-          <Select value={simulators.coreBanking} disabled={pending} onValueChange={(v) => set('core-banking', v as SimulatorMode)}>
-            <SelectTrigger id="sim-core" className="w-full"><SelectValue /></SelectTrigger>
-            <SelectContent>{MODES.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
-          </Select>
-        </div>
-        <div>
-          <Label htmlFor="sim-disb">Disbursement</Label>
-          <Select value={simulators.disbursement} disabled={pending} onValueChange={(v) => set('disbursement', v as SimulatorMode)}>
-            <SelectTrigger id="sim-disb" className="w-full"><SelectValue /></SelectTrigger>
-            <SelectContent>{MODES.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
-          </Select>
-        </div>
-      </div>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { API_URL, SESSION_COOKIE } from './config';
-import type { Applicant, ApplicantOption, ApplicationDetail, BookingWorkspace, CommitteeAgenda, ApplicationSummary, ApplicationView, CollectionAccountView, CollectionContact, CollectionsQueueRow, CollectionsSummary, ContactChannel, DraftDetail, DraftSummary, OfficerOption, ProblemDetails, Product, PromiseView, RecordPromiseBody, SimulatorMode, User, CreateRestructureBody, ProposeRestructureBody, RestructureStatus, RestructureView } from './types';
+import type { Applicant, ApplicantOption, ApplicationDetail, BookingWorkspace, CommitteeAgenda, ApplicationSummary, ApplicationView, CollectionAccountView, CollectionContact, CollectionsQueueRow, CollectionsSummary, ContactChannel, DraftDetail, DraftSummary, AdminAuditRow, IntegrationCallRow, IntegrationsOverview, OfficerOption, ProblemDetails, Product, PromiseView, RecordPromiseBody, User, CreateRestructureBody, ProposeRestructureBody, RestructureStatus, RestructureView } from './types';
 
 export class ApiError extends Error {
   constructor(public problem: ProblemDetails) {
@@ -121,13 +121,13 @@ export async function getLoanOfficers(): Promise<OfficerOption[]> {
   }
 }
 
-export async function getSimulatorModes(): Promise<{ coreBanking: SimulatorMode; disbursement: SimulatorMode }> {
-  const [core, payout] = await Promise.all([
-    apiFetch<{ mode: SimulatorMode }>('/simulators/core-banking'),
-    apiFetch<{ mode: SimulatorMode }>('/simulators/disbursement'),
-  ]);
-  return { coreBanking: core.mode, disbursement: payout.mode };
-}
+/** Admin console reads (tenant administrator only: any other role gets a 403 ApiError, which the page shows as a notice). */
+export const getIntegrations = () => apiFetch<IntegrationsOverview>('/admin/integrations');
+
+export const getIntegrationCalls = (service?: string, limit = 50) =>
+  apiFetch<IntegrationCallRow[]>(`/admin/integration-calls?limit=${limit}${service ? `&service=${encodeURIComponent(service)}` : ''}`);
+
+export const getAdminAudit = (limit = 10) => apiFetch<AdminAuditRow[]>(`/admin/audit?limit=${limit}`);
 
 /**
  * SLA for one case. `GET /applications/:id` does not carry the work-queue fields, so read them from the list

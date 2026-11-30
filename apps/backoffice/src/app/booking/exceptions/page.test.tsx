@@ -10,7 +10,6 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: 
 vi.mock('@/app/actions', () => ({
   checkBooking: (...a: unknown[]) => checkBooking(...a),
   prepareBooking: vi.fn(),
-  setSimulatorMode: vi.fn(),
 }));
 
 const state: { role: Role; ws: BookingWorkspace | null } = { role: 'LOAN_OPS_SUPERVISOR', ws: null };

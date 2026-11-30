@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { AlarmClock, BookOpenCheck, FilePlus2, FolderOpen, LogOut, RefreshCw, Send, TriangleAlert, Users } from 'lucide-react';
+import { AlarmClock, BookOpenCheck, FilePlus2, FolderOpen, LogOut, Plug, RefreshCw, Send, TriangleAlert, Users } from 'lucide-react';
 import { signOut } from '@/app/actions';
 import { Logo } from '@/components/brand/logo';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -20,6 +20,7 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { ROLE_LABELS } from '@/lib/config';
+import { homePath } from '@/lib/home';
 import { initials } from '@/lib/initials';
 import { isActive, navItems, type NavItem } from '@/lib/nav';
 import type { Role } from '@/lib/types';
@@ -33,6 +34,7 @@ const ICONS: Record<NavItem['icon'], typeof FolderOpen> = {
   collections: AlarmClock,
   committee: Users,
   restructuring: RefreshCw,
+  plug: Plug,
 };
 
 /** Items in nav order, split into sections: the unlabelled one first, then each named group. */
@@ -51,7 +53,7 @@ export function AppSidebar({ name, role }: { name: string; role: Role }) {
   return (
     <Sidebar>
       <SidebarHeader className="px-4 py-5 text-white">
-        <Link href="/cases" aria-label="WhiteBank Lending home">
+        <Link href={homePath(role)} aria-label="WhiteBank Lending home">
           <Logo withWordmark />
         </Link>
       </SidebarHeader>

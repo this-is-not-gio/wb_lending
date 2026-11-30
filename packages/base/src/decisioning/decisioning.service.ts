@@ -2,6 +2,7 @@ import { ConflictException, Inject, Injectable, NotFoundException } from '@nestj
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { CreditBureau } from '@wb-lending/contracts';
+import { CallRecorder } from '../admin/call-recorder';
 import { Application, ApplicationStatus } from '../application/application.entity';
 import { transition, type TransitionOptions } from '../application/transition';
 import { Applicant } from '../catalog/applicant.entity';
@@ -96,6 +97,7 @@ export class DecisioningService {
   constructor(
     @InjectDataSource() private readonly ds: DataSource,
     @Inject(CREDIT_BUREAU) private readonly bureau: CreditBureau,
+    private readonly recorder: CallRecorder,
   ) {}
 
   /**
@@ -115,7 +117,10 @@ export class DecisioningService {
     }
 
     // Bureau first, outside any DB transaction, so a timeout never holds a connection or lock (D2).
-    const bureau = await fetchBureauResult(this.bureau, app.applicantId);
+    const bureau = await this.recorder.record(
+      { service: 'credit-bureau', operation: 'get-file', applicationId: app.id },
+      () => fetchBureauResult(this.bureau, app.applicantId),
+    );
     const input = buildDecisionInput(app, app.applicant!, app.product!, bureau);
     assertIntegerCentavos(input);
     const result = decide(input);

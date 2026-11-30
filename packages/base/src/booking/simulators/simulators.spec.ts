@@ -35,6 +35,16 @@ describe('core-banking-simulator', () => {
     );
   });
 
+  it('Failures carry their kind', async () => {
+    const out = await new CoreBankingSimulator('OUTAGE')
+      .openAccount({ applicationRef: 'APP-1', principalCentavos: 1, schedule }).catch((e) => e);
+    expect(out.kind).toBe('OUTAGE');
+    process.env.CORE_TIMEOUT_MS = '100';
+    const slow = new CoreBankingSimulator('TIMEOUT');
+    const timed = await callWithTimeout('Core banking', () => slow.openAccount({ applicationRef: 'APP-1', principalCentavos: 1, schedule })).catch((e) => e);
+    expect(timed.kind).toBe('TIMEOUT');
+  });
+
   it('Timeout is bounded', async () => {
     process.env.CORE_TIMEOUT_MS = '300';
     const core = new CoreBankingSimulator('TIMEOUT');

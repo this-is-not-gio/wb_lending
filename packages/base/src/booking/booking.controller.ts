@@ -1,10 +1,10 @@
 import { BadRequestException, Body, Controller, Get, Headers, Param, ParseUUIDPipe, Post, Put, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiHeader, ApiTags } from '@nestjs/swagger';
-import { AuthUser, CurrentUser, Role, Roles, UnprocessableProblem } from '@wb-lending/core';
+import { AuthUser, CurrentUser, Role, Roles } from '@wb-lending/core';
+import { AdminService } from '../admin/admin.service';
 import { CheckBookingDto, SetServiceModeDto } from './booking.dto';
 import { BookingService } from './booking.service';
 import { IdempotencyService, IdempotentResult } from './idempotency.service';
-import { CoreBankingSimulator, DisbursementSimulator, isServiceMode } from './simulators/simulators';
 
 const uuid = new ParseUUIDPipe({ errorHttpStatusCode: 404 });
 export const KEY_HEADER = { name: 'Idempotency-Key', required: true, description: 'Unique per user action; a repeat returns the original response.' };
@@ -71,38 +71,31 @@ export class BookingController {
   }
 }
 
-function setMode(sim: CoreBankingSimulator | DisbursementSimulator, dto: SetServiceModeDto) {
-  if (!isServiceMode(dto.mode)) {
-    throw new UnprocessableProblem('Unknown simulator mode.', [`mode must be one of NORMAL, OUTAGE, TIMEOUT; got ${dto.mode}`]);
-  }
-  sim.setMode(dto.mode);
-  return { mode: sim.getMode() };
-}
-
-/** Demo tools: open to every signed-in staff member, like the bureau switch (design D8). */
+/** Demo tools, tenant administrator only. Every change is audited by AdminService (design decision 7). */
 @ApiTags('simulators')
 @ApiBearerAuth()
+@Roles(Role.TENANT_ADMIN)
 @Controller('simulators')
 export class SimulatorController {
-  constructor(private readonly core: CoreBankingSimulator, private readonly payout: DisbursementSimulator) {}
+  constructor(private readonly admin: AdminService) {}
 
   @Get('core-banking')
   getCore() {
-    return { mode: this.core.getMode() };
+    return this.admin.getMode('core-banking');
   }
 
   @Put('core-banking')
-  setCore(@Body() dto: SetServiceModeDto) {
-    return setMode(this.core, dto);
+  setCore(@Body() dto: SetServiceModeDto, @CurrentUser() user: AuthUser) {
+    return this.admin.setMode('core-banking', dto.mode, user);
   }
 
   @Get('disbursement')
   getDisbursement() {
-    return { mode: this.payout.getMode() };
+    return this.admin.getMode('disbursement');
   }
 
   @Put('disbursement')
-  setDisbursement(@Body() dto: SetServiceModeDto) {
-    return setMode(this.payout, dto);
+  setDisbursement(@Body() dto: SetServiceModeDto, @CurrentUser() user: AuthUser) {
+    return this.admin.setMode('disbursement', dto.mode, user);
   }
 }

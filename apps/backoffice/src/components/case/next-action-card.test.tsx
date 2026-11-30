@@ -33,7 +33,6 @@ const props = (role: Role, status: string) => ({
   applicationId: 'app1', role, status, grade: 'C', documentOptions: ['Payslip (latest month)', 'Government ID'],
   requested: { amount: 20000000, tenorMonths: 36 },
   bookingRequest: null,
-  simulators: { coreBanking: 'NORMAL' as const, disbursement: 'NORMAL' as const },
 });
 
 describe('NextActionCard', () => {
@@ -124,7 +123,21 @@ describe('NextActionCard', () => {
   it('renders the shared booking actions for loan ops on APPROVED', () => {
     render(<NextActionCard {...props('LOAN_OPS', 'APPROVED')} />);
     expect(screen.getByRole('button', { name: 'Prepare booking' })).toBeTruthy();
-    expect(screen.getByLabelText('Core banking')).toBeTruthy();
+  });
+
+  it('Switches gone: no core banking or disbursement select on APPROVED or PENDING_CHECKER', () => {
+    for (const [role, status] of [['LOAN_OPS', 'APPROVED'], ['LOAN_OPS_SUPERVISOR', 'PENDING_CHECKER']] as const) {
+      const { unmount } = render(<NextActionCard {...props(role, status)} bookingRequest={{ status: 'PENDING', lastError: null } as never} />);
+      expect(screen.queryByLabelText('Core banking')).toBeNull();
+      expect(screen.queryByLabelText('Disbursement')).toBeNull();
+      unmount();
+    }
+  });
+
+  it('Retryable failure hint: the supervisor sees it and can still retry', () => {
+    render(<NextActionCard {...props('LOAN_OPS_SUPERVISOR', 'PENDING_CHECKER')} bookingRequest={{ status: 'PENDING', lastError: 'core banking unavailable' } as never} />);
+    expect(screen.getByText('Core banking unavailable: retry when restored')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Retry confirm' })).toBeTruthy();
   });
 
   describe('approved callout', () => {

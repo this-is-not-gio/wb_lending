@@ -42,7 +42,7 @@ abstract class Switchable {
     if (this.mode === 'OUTAGE') throw new ServiceUnavailableError(`${this.label} outage (simulated)`);
     if (this.mode === 'TIMEOUT') {
       await new Promise<void>((resolve) => setTimeout(resolve, serviceTimeoutMs() * 4 + 1000).unref());
-      throw new ServiceUnavailableError(`${this.label} timeout (simulated)`);
+      throw new ServiceUnavailableError(`${this.label} timeout (simulated)`, 'TIMEOUT');
     }
   }
 }
@@ -115,7 +115,7 @@ export async function callWithTimeout<T>(
 ): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new ServiceUnavailableError(`${label} timeout`)), timeoutMs);
+    timer = setTimeout(() => reject(new ServiceUnavailableError(`${label} timeout`, 'TIMEOUT')), timeoutMs);
   });
   try {
     return await Promise.race([call(), timeout]);

@@ -3,6 +3,7 @@ import { createApplicationWithDocs, createTestApp, resetCases, SEED, TestCtx, to
 describe('referral-review', () => {
   let ctx: TestCtx;
   let paolo: string;
+  let leo: string;
   let rina: string;
   let marco: string;
   let ella: string;
@@ -29,10 +30,11 @@ describe('referral-review', () => {
     await recommend(id, counterOffer).expect(200);
     return id;
   };
-  const setBureau = (mode: string) => ctx.http().put('/simulators/credit-bureau').set(auth(paolo)).send({ mode }).expect(200);
+  const setBureau = (mode: string) => ctx.http().put('/simulators/credit-bureau').set(auth(leo)).send({ mode }).expect(200);
 
   beforeAll(async () => {
     ctx = await createTestApp();
+    leo = await tokenFor(ctx, SEED.staff.leo);
     [paolo, rina, marco, ella] = await Promise.all(
       [SEED.staff.paolo, SEED.staff.rina, SEED.staff.marco, SEED.staff.ella].map((id) => tokenFor(ctx, id)),
     );

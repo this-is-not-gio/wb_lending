@@ -45,7 +45,7 @@ export class BureauSimulator implements CreditBureau {
     if (this.mode === 'TIMEOUT') {
       // Never answers within the timeout; the caller's race gives up first. unref so it cannot hold the process.
       await new Promise<void>((resolve) => setTimeout(resolve, this.timeoutMs * 4 + 1000).unref());
-      throw new BureauUnavailableError('Credit bureau timeout (simulated)');
+      throw new BureauUnavailableError('Credit bureau timeout (simulated)', 'TIMEOUT');
     }
     return { fileType: await this.lookupFileType(applicantId) };
   }
@@ -62,13 +62,13 @@ export async function fetchBureauResult(
 ): Promise<BureauResult> {
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new BureauUnavailableError('Credit bureau timeout')), timeoutMs);
+    timer = setTimeout(() => reject(new BureauUnavailableError('Credit bureau timeout', 'TIMEOUT')), timeoutMs);
   });
   try {
     const { fileType } = await Promise.race([bureau.getFile(applicantId), timeout]);
     return { status: 'OK', fileType };
   } catch (e) {
-    if (e instanceof BureauUnavailableError) return { status: 'UNAVAILABLE' };
+    if (e instanceof BureauUnavailableError) return { status: 'UNAVAILABLE', kind: e.kind };
     throw e;
   } finally {
     clearTimeout(timer);

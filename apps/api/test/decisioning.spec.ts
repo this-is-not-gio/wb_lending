@@ -6,6 +6,7 @@ const TIMEOUT_MS = 300;
 describe('automated-decisioning', () => {
   let ctx: TestCtx;
   let officer: string;
+  let leo: string;
   const auth = (t: string) => ({ Authorization: `Bearer ${t}` });
   const pesos = (n: number) => n * 100;
 
@@ -18,7 +19,7 @@ describe('automated-decisioning', () => {
   });
   const view = async (id: string, token = officer) =>
     (await ctx.http().get(`/applications/${id}`).set(auth(token)).expect(200)).body;
-  const setMode = (mode: string) => ctx.http().put('/simulators/credit-bureau').set(auth(officer)).send({ mode });
+  const setMode = (mode: string) => ctx.http().put('/simulators/credit-bureau').set(auth(leo)).send({ mode });
   const records = async () => (await ctx.ds.query('SELECT count(*)::int AS n FROM decision_record'))[0].n as number;
   const codes = (d: { reasons: { code: string }[] }) => d.reasons.map((r) => r.code);
 
@@ -42,6 +43,7 @@ describe('automated-decisioning', () => {
     delete process.env.BUREAU_MODE;
     ctx = await createTestApp();
     officer = await tokenFor(ctx, SEED.staff.paolo);
+    leo = await tokenFor(ctx, SEED.staff.leo);
   });
   beforeEach(async () => {
     await resetCases(ctx.ds);
@@ -115,7 +117,7 @@ describe('automated-decisioning', () => {
       expect(res.body.status).toBe('REFERRED');
       expect(codes(res.body.decision)).toContain('BUREAU_UNAVAILABLE');
       expect(res.body.decision.score).toBeNull();
-      expect(res.body.decision.inputSnapshot.bureau).toEqual({ status: 'UNAVAILABLE' });
+      expect(res.body.decision.inputSnapshot.bureau).toEqual({ status: 'UNAVAILABLE', kind: 'OUTAGE' });
     });
 
     it('Timeout refers within the bureau timeout plus 500 ms', async () => {
@@ -140,7 +142,7 @@ describe('automated-decisioning', () => {
   describe('Decision record is complete', () => {
     it('Record shown with the case', async () => {
       const created = (await create(SEED.applicant.maria, 150_000, 24).expect(201)).body;
-      for (const staffId of Object.values(SEED.staff)) {
+      for (const staffId of Object.values(SEED.staff).filter((s) => s !== SEED.staff.leo)) {
         const { decision } = await view(created.id, await tokenFor(ctx, staffId));
         expect(decision.id).toBe(`DR-${created.reference}-01`);
         expect(decision).toMatchObject({

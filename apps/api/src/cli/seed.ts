@@ -1,6 +1,6 @@
 import {
   Applicant, ApplicationService, BureauSimulator, DecisioningService, manilaDate, ReviewService, SEED, seed, seedCollections, seedCommitteeDemoCase, seedDemoCases,
-  seedEdwinContacts, seedLornaPromise, seedTeresaRestructureRequest,
+  seedEdwinContacts, seedLornaPromise, seedTeresaRestructureRequest, CallRecorder,
 } from '@wb-lending/base';
 import { makeDataSource } from '../data-source';
 
@@ -13,7 +13,7 @@ import { makeDataSource } from '../data-source';
     undefined,
     'NORMAL',
   );
-  const applications = new ApplicationService(ds, new DecisioningService(ds, bureau));
+  const applications = new ApplicationService(ds, new DecisioningService(ds, bureau, new CallRecorder(ds)));
   await seedDemoCases(ds, applications);
   await seedCommitteeDemoCase(ds, applications, new ReviewService(ds, applications), bureau);
   const today = manilaDate(new Date());

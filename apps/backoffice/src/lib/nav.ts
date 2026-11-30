@@ -3,7 +3,7 @@ import type { Role } from './types';
 export interface NavItem {
   label: string;
   href: string;
-  icon: 'cases' | 'new' | 'book' | 'alert' | 'send' | 'collections' | 'committee' | 'restructuring';
+  icon: 'cases' | 'new' | 'book' | 'alert' | 'send' | 'collections' | 'committee' | 'restructuring' | 'plug';
   /** Section heading; items without one sit in the unlabelled first section. */
   group?: string;
 }
@@ -14,6 +14,8 @@ export interface NavItem {
  */
 export function navItems(role: Role): NavItem[] {
   if (role === 'COLLECTIONS') return [{ label: 'Collections', href: '/collections', icon: 'collections' }];
+  // The tenant administrator reaches no case routes (the API refuses them), so Work queues is not offered.
+  if (role === 'TENANT_ADMIN') return [{ label: 'Integrations', href: '/admin/integrations', icon: 'plug', group: 'Configuration' }];
   const items: NavItem[] = [{ label: 'Work queues', href: '/cases', icon: 'cases' }];
   if (role === 'LOAN_OFFICER') items.push({ label: 'New application', href: '/cases/new', icon: 'new' });
   if (role === 'APPROVER') items.push({ label: 'Credit committee', href: '/committee', icon: 'committee' });
@@ -32,6 +34,7 @@ export function navItems(role: Role): NavItem[] {
 
 /** Where a role lands after sign-in. */
 export function homeFor(role: Role): string {
+  if (role === 'TENANT_ADMIN') return '/admin/integrations';
   return role === 'COLLECTIONS' ? '/collections' : '/cases';
 }
 
