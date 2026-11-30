@@ -50,8 +50,8 @@ describe('case-activity', () => {
   it('status is unchanged when the history insert fails', async () => {
     const app = await create();
     const entity = await ctx.ds.getRepository(Application).findOneByOrFail({ id: app.id });
-    // Unknown actor id violates the staff foreign key, so the history insert fails.
-    const ghost = { ...paolo, id: '99999999-0000-4000-8000-000000000000' };
+    // A null actor name violates NOT NULL on activity_history, so the history insert fails (the staff foreign key was dropped for borrowers).
+    const ghost = { ...paolo, name: null as unknown as string };
     await expect(ctx.ds.transaction((m) => transition(m, entity, 'REFERRED', ghost, 'Referred'))).rejects.toThrow();
     const reloaded = await ctx.ds.getRepository(Application).findOneByOrFail({ id: app.id });
     expect(reloaded.status).toBe('APPROVED');
@@ -92,6 +92,6 @@ describe('case-activity', () => {
     const before = await counts();
     await seed(ctx.ds);
     expect(await counts()).toEqual(before);
-    expect(before[0]).toEqual({ s: 9, p: 1, a: 9 }); // eight people + the non-login Decision engine
+    expect(before[0]).toEqual({ s: 10, p: 1, a: 9 }); // nine people + the non-login Decision engine
   });
 });

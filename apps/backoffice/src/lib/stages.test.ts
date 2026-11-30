@@ -63,6 +63,18 @@ describe('stageTrack', () => {
     expect(t.stages.every((s) => s.state === 'done')).toBe(true);
     expect(t.stop).toBe('Withdrawn');
   });
+  it('APPROVED, OFFER_ACCEPTED and SIGNED are all the Booking stage, current', () => {
+    for (const status of ['APPROVED', 'OFFER_ACCEPTED', 'SIGNED']) {
+      const t = stageTrack(status, h('SUBMITTED', 'APPROVED'));
+      expect(t.stages.find((s) => s.state === 'current')?.label).toBe('Booking');
+      expect(t.stop).toBeNull();
+    }
+  });
+  it('OFFER_DECLINED stops after Approval with an Offer declined marker', () => {
+    const t = stageTrack('OFFER_DECLINED', h('SUBMITTED', 'APPROVED', 'OFFER_DECLINED'));
+    expect(t.stages.map((s) => s.label)).toEqual(['Submitted', 'Decision', 'Review', 'Approval']);
+    expect(t.stop).toBe('Offer declined');
+  });
   it('non-declined cases have no stop marker', () => {
     expect(stageTrack('REFERRED', h('REFERRED')).stop).toBeNull();
   });

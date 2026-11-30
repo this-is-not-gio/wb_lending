@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { AuthUser, UnprocessableProblem } from '@wb-lending/core';
+import { AuthUser, Role, UnprocessableProblem } from '@wb-lending/core';
 import { DocumentType } from './document-type';
 import { DocumentFile } from './document.entity';
 import { sanitizeFileName, sniffContentType } from './sniff';
@@ -31,6 +31,7 @@ export class DocumentService {
         sizeBytes: file.buffer.length,
         content: file.buffer,
         uploadedById: actor.id,
+        uploadedByApplicantId: actor.role === Role.BORROWER ? actor.id : null,
         applicationId: null,
       }),
     );

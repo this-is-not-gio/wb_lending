@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto';
 import { AdminAudit, IntegrationCall } from '@wb-lending/base';
-import { createApplicationWithDocs, createTestApp, SEED, TestCtx, tokenFor } from './helpers';
+import { createApplicationWithDocs, createTestApp, SEED, signOffer, TestCtx, tokenFor } from './helpers';
 
 describe('integrations-console', () => {
   let ctx: TestCtx;
@@ -34,7 +34,7 @@ describe('integrations-console', () => {
   describe('Integration registry', () => {
     it('Leo sees every adapter', async () => {
       const body = await integrations();
-      expect(body.adapters.map((a: { key: string }) => a.key)).toEqual(['credit-bureau', 'aml-screening', 'core-banking', 'disbursement', 'clock']);
+      expect(body.adapters.map((a: { key: string }) => a.key)).toEqual(['credit-bureau', 'aml-screening', 'core-banking', 'disbursement', 'e-sign', 'clock']);
       for (const a of body.adapters.filter((x: { key: string }) => x.key !== 'clock')) {
         expect(a).toMatchObject({ providerMode: 'SIMULATED', status: 'HEALTHY', mode: 'NORMAL', lastCall: null });
         expect(a.fallback).toBeTruthy();
@@ -164,6 +164,7 @@ describe('integrations-console', () => {
 
     it('Core banking timeout then retry', async () => {
       const id = (await createApplicationWithDocs(ctx, paolo)).body.id as string;
+      await signOffer(ctx, id);
       await ctx.http().post(`/applications/${id}/booking`).set(auth(marco)).set('Idempotency-Key', randomUUID()).expect(200);
       const confirm = (k: string) =>
         ctx.http().post(`/applications/${id}/booking/check`).set(auth(ella)).set('Idempotency-Key', k).send({ action: 'CONFIRM' });

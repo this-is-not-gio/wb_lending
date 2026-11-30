@@ -29,6 +29,8 @@ export const SEED = {
     maria: '00000000-0000-4000-8000-000000000007',
     /** Tenant administrator: configures the simulated integrations; cannot read cases. */
     leo: '00000000-0000-4000-8000-000000000009',
+    /** Compliance: read-only; sees AML escalations (PRD F6). */
+    diane: '00000000-0000-4000-8000-000000000010',
   },
   /** Non-login actor that owns automated status changes. A system actor, not a person: it is a `staff` row (needed for history foreign keys) with role SYSTEM, which can never sign in. */
   engine: SYSTEM_ACTOR.id,
@@ -60,6 +62,7 @@ export const STAFF: Staff[] = [
   { id: SEED.staff.maria, name: 'Maria Villareal', role: Role.APPROVER, approvalLimitCentavos: peso(1_000_000), allowedGrades: ['A', 'B', 'C'], committeeMember: true },
   { id: SEED.staff.jun, name: 'Jun Ramos', role: Role.COLLECTIONS, approvalLimitCentavos: null, allowedGrades: [], committeeMember: false },
   { id: SEED.staff.leo, name: 'Leo Santiago', role: Role.TENANT_ADMIN, approvalLimitCentavos: null, allowedGrades: [], committeeMember: false },
+  { id: SEED.staff.diane, name: 'Diane Yu', role: Role.COMPLIANCE, approvalLimitCentavos: null, allowedGrades: [], committeeMember: false },
 ];
 
 const ENGINE: Staff = { id: SYSTEM_ACTOR.id, name: SYSTEM_ACTOR.name, role: Role.SYSTEM, approvalLimitCentavos: null, allowedGrades: [], committeeMember: false };
@@ -108,7 +111,7 @@ function applicantFrom(id: string, fullName: string, employer: string, input: De
 /**
  * Demo cases in display order: applicant id, input fixture (amount, tenor, facts), bureau file, and how long ago
  * the case entered its stage, so every SLA state shows (REFERRED target is 8h: Joel on track, Liza due soon,
- * Ana breached, Ramon way past; Maria is on track in APPROVED; Carlos is declined, so no SLA).
+ * Ana breached, Ramon way past; Maria's open offer waits on the borrower, so it has no SLA; Carlos is declined, so no SLA).
  */
 interface DemoCase {
   id: string;

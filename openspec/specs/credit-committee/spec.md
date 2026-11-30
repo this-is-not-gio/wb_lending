@@ -83,7 +83,7 @@ The committee SHALL approve a case when approvals (with or without conditions) r
 - **THEN** the case is `DECLINED` and the minutes record both declines
 
 #### Scenario: Approved by committee can be booked
-- **GIVEN** the committee approved the case
+- **GIVEN** the committee approved the case and the borrower accepted the offer and signed the agreement
 - **WHEN** Marco Bautista prepares booking and Ella Reyes confirms
 - **THEN** the loan is booked at grade E pricing
 

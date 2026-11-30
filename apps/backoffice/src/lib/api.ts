@@ -2,7 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { API_URL, SESSION_COOKIE } from './config';
-import type { Applicant, CaseScreening, DegradedService, ApplicantOption, ApplicationDetail, BookingWorkspace, CommitteeAgenda, ApplicationSummary, ApplicationView, CollectionAccountView, CollectionContact, CollectionsQueueRow, CollectionsSummary, ContactChannel, DraftDetail, DraftSummary, EmailBundleBody, IntakeBatch, AdminAuditRow, IntegrationCallRow, IntegrationsOverview, OfficerOption, ProblemDetails, Product, PromiseView, RecordPromiseBody, User, CreateRestructureBody, ProposeRestructureBody, RestructureStatus, RestructureView, RecoveryBody, WriteOffStatus, WriteOffView } from './types';
+import type { AmlEscalationRow, Applicant, CaseScreening, DegradedService, ApplicantOption, ApplicationDetail, BookingWorkspace, CommitteeAgenda, ApplicationSummary, ApplicationView, CollectionAccountView, CollectionContact, CollectionsQueueRow, CollectionsSummary, ContactChannel, DraftDetail, DraftSummary, EmailBundleBody, IntakeBatch, AdminAuditRow, AdminUser, Me, TenantOverview, IntegrationCallRow, IntegrationsOverview, OfficerOption, ProblemDetails, Product, PromiseView, RecordPromiseBody, User, CreateRestructureBody, ProposeRestructureBody, RestructureStatus, RestructureView, RecoveryBody, WriteOffStatus, WriteOffView } from './types';
 
 export class ApiError extends Error {
   constructor(public problem: ProblemDetails) {
@@ -73,11 +73,39 @@ export async function demoLogin(userId: string): Promise<{ accessToken: string; 
   }
 }
 
-export const getMe = () => apiFetch<User>('/auth/me');
+/** Customers (borrowers) offered on the shared sign-in page: id and full name only (public). */
+export async function listCustomers(): Promise<{ id: string; fullName: string }[]> {
+  try {
+    const res = await fetch(`${API_URL}/portal/auth/applicants`, { cache: 'no-store' });
+    return res.ok ? ((await res.json()) as { id: string; fullName: string }[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function customerLogin(applicantId: string): Promise<{ accessToken: string } | ProblemDetails> {
+  try {
+    const res = await fetch(`${API_URL}/portal/auth/demo-login`, {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ applicantId }),
+    });
+    if (!res.ok) return toProblem(res);
+    return (await res.json()) as { accessToken: string };
+  } catch {
+    return { status: 503, title: 'API unavailable', detail: `Could not reach the lending API at ${API_URL}.` };
+  }
+}
+
+export const getMe = () => apiFetch<Me>('/auth/me');
 export const listProducts = () => apiFetch<Product[]>('/products');
 export const listApplicants = () => apiFetch<ApplicantOption[]>('/applicants');
 export const listApplications = (status?: string) =>
   apiFetch<ApplicationSummary[]>(`/applications${status ? `?status=${encodeURIComponent(status)}` : ''}`);
+
+/** Compliance only; the API refuses every other role. */
+export const getAmlEscalations = () => apiFetch<AmlEscalationRow[]>('/compliance/aml-escalations');
 
 export const getCommitteeAgenda = () => apiFetch<CommitteeAgenda>('/committee');
 
@@ -132,6 +160,9 @@ export const getIntegrations = () => apiFetch<IntegrationsOverview>('/admin/inte
 
 export const getIntegrationCalls = (service?: string, limit = 50) =>
   apiFetch<IntegrationCallRow[]>(`/admin/integration-calls?limit=${limit}${service ? `&service=${encodeURIComponent(service)}` : ''}`);
+
+export const getTenant = () => apiFetch<TenantOverview>('/admin/tenant');
+export const getAdminUsers = () => apiFetch<AdminUser[]>('/admin/users');
 
 export const getAdminAudit = (limit = 10) => apiFetch<AdminAuditRow[]>(`/admin/audit?limit=${limit}`);
 

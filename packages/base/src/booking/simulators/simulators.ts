@@ -23,7 +23,7 @@ export function referenceDigits(ref: string): string {
   return ref.replace(/\D/g, '');
 }
 
-abstract class Switchable {
+export abstract class Switchable {
   protected mode: ServiceMode;
   constructor(protected readonly label: string, initial: ServiceMode) {
     this.mode = initial;

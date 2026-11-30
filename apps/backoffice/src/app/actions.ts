@@ -3,11 +3,11 @@ import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import {
-  ApiError, apiFetch, apiUpload, createCollectionRestructure, decideRestructure, demoLogin, logCollectionContact, proposeCollectionRestructure,
+  ApiError, apiFetch, apiUpload, createCollectionRestructure, customerLogin, decideRestructure, demoLogin, logCollectionContact, proposeCollectionRestructure,
   recordCollectionPromise, rejectCollectionRestructure, approveCollectionWriteOff, recommendCollectionWriteOff, recordWriteOffRecovery,
   rejectCollectionWriteOff,
 } from '@/lib/api';
-import { SESSION_COOKIE } from '@/lib/config';
+import { PORTAL_SESSION_COOKIE, PORTAL_URL, SESSION_COOKIE } from '@/lib/config';
 import { findStaffByCredentials } from '@/lib/credentials';
 import { homePath } from '@/lib/home';
 import type { ApplicationView, ContactChannel, CreateRestructureBody, ProblemDetails, ProposeRestructureBody, RecordPromiseBody, RecoveryBody, UploadedDocument } from '@/lib/types';
@@ -23,6 +23,20 @@ export async function signIn(userId: string): Promise<ProblemDetails | void> {
     maxAge: 60 * 60 * 8,
   });
   redirect(homePath(result.user.role));
+}
+
+/** Customer sign-in from the shared page: sign in as the chosen borrower, then continue in the borrower portal. */
+export async function signInCustomer(applicantId: string): Promise<ProblemDetails | void> {
+  const result = await customerLogin(applicantId);
+  if (!('accessToken' in result)) return result;
+  (await cookies()).set(PORTAL_SESSION_COOKIE, result.accessToken, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 60 * 60 * 8,
+  });
+  redirect(`${PORTAL_URL}/applications`);
 }
 
 /** Form sign-in: check the simulated credentials, then reuse the demo-login flow with the matched staff id. */
@@ -209,6 +223,20 @@ export async function setAdapterMode(
     const body = key === 'clock' ? { now: mode === 'REAL' ? null : mode } : { mode };
     await apiFetch(`/simulators/${encodeURIComponent(key)}`, { method: 'PUT', body: JSON.stringify(body) });
     revalidatePath('/admin/integrations');
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof ApiError) return { ok: false, problem: e.problem };
+    throw e;
+  }
+}
+
+/** Tenant administrator only. Turns an optional module on or off; the API audits it and enforces the flag. */
+export async function setModule(key: string, enabled: boolean): Promise<ReviewResult> {
+  try {
+    await apiFetch(`/admin/tenant/modules/${encodeURIComponent(key)}`, { method: 'PUT', body: JSON.stringify({ enabled }) });
+    revalidatePath('/admin', 'layout');
+    revalidatePath('/collections', 'layout');
+    revalidatePath('/intake');
     return { ok: true };
   } catch (e) {
     if (e instanceof ApiError) return { ok: false, problem: e.problem };

@@ -24,6 +24,12 @@ describe('statusMeta', () => {
     expect(statusMeta('DECLINED')).toEqual({ label: 'Declined', tone: 'danger' });
   });
 
+  it('badges the borrower-portal statuses', () => {
+    expect(statusMeta('OFFER_ACCEPTED')).toEqual({ label: 'Offer accepted', tone: 'info' });
+    expect(statusMeta('OFFER_DECLINED')).toEqual({ label: 'Offer declined', tone: 'neutral' });
+    expect(statusMeta('SIGNED')).toEqual({ label: 'Signed', tone: 'success' });
+  });
+
   it('falls back to neutral with the raw value for an unknown status', () => {
     expect(statusMeta('SOMETHING_NEW')).toEqual({ label: 'SOMETHING_NEW', tone: 'neutral' });
   });

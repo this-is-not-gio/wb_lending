@@ -116,7 +116,7 @@ Each row has:
 - next action
 - latest collection activity (time, channel, summary, and whether it was automated), or null
 
-Loans with DPD 0 are left out. Only the `COLLECTIONS` role may call this endpoint; every other role gets 403.
+Loans with DPD 0 are left out. Only the `COLLECTIONS` role may call this endpoint; every other role gets 403 while the module is on; while `COLLECTIONS` is disabled every role gets 404 `/problems/module-disabled`.
 
 #### Scenario: Current loans excluded
 - **GIVEN** the seeded delinquent loans and a booked loan with nothing due
@@ -137,7 +137,7 @@ Loans with DPD 0 are left out. Only the `COLLECTIONS` role may call this endpoin
 - **THEN** the response is 403
 
 ### Requirement: Delinquency summary
-`GET /collections/summary` SHALL return the number of loans and total overdue centavos for each bucket, in the order `1-30`, `31-60`, `61-90`, `90+`, plus totals across all buckets. It uses the same rules as the queue. A bucket with no loans is still included, with zeros. Only the `COLLECTIONS` role may call it.
+`GET /collections/summary` SHALL return the number of loans and total overdue centavos for each bucket, in the order `1-30`, `31-60`, `61-90`, `90+`, plus totals across all buckets. It uses the same rules as the queue. A bucket with no loans is still included, with zeros. Only the `COLLECTIONS` role may call it (403 for every other role while the module is on; while `COLLECTIONS` is disabled every role gets 404 `/problems/module-disabled`).
 
 #### Scenario: Seeded summary
 - **WHEN** Jun Ramos requests the summary with the seeded data on the seed date

@@ -16,8 +16,13 @@ describe('navItems', () => {
 });
 
 describe('Configuration group', () => {
-  it('Tenant administrator sees Configuration with Integrations only', () => {
-    expect(navItems('TENANT_ADMIN')).toEqual([{ label: 'Integrations', href: '/admin/integrations', icon: 'plug', group: 'Configuration' }]);
+  it('Four items: the tenant administrator sees Integrations, Tenant settings, Users and roles and Audit log', () => {
+    expect(navItems('TENANT_ADMIN').map((i) => [i.label, i.href, i.group])).toEqual([
+      ['Integrations', '/admin/integrations', 'Configuration'],
+      ['Tenant settings', '/admin/tenant', 'Configuration'],
+      ['Users and roles', '/admin/users', 'Configuration'],
+      ['Audit log', '/admin/audit', 'Configuration'],
+    ]);
     expect(labels('TENANT_ADMIN')).not.toContain('Work queues');
   });
 
@@ -28,6 +33,34 @@ describe('Configuration group', () => {
   it('Integrations is active on its own path', () => {
     expect(isActive('/admin/integrations', '/admin/integrations')).toBe(true);
     expect(isActive('/cases', '/admin/integrations')).toBe(false);
+  });
+
+  it('Active item: on /admin/users only Users and roles is active', () => {
+    const active = navItems('TENANT_ADMIN').filter((i) => isActive(i.href, '/admin/users')).map((i) => i.label);
+    expect(active).toEqual(['Users and roles']);
+  });
+});
+
+describe('Module flags', () => {
+  it('Collections entry hidden when COLLECTIONS is not enabled', () => {
+    expect(labels('COLLECTIONS')).toEqual(['Collections']);
+    expect(navItems('COLLECTIONS', ['EMAIL_INTAKE'])).toEqual([]);
+  });
+
+  it('Intake entry hidden when EMAIL_INTAKE is not enabled, New application stays', () => {
+    expect(navItems('LOAN_OFFICER', ['COLLECTIONS']).map((i) => i.label)).toEqual(['Work queues', 'New application']);
+  });
+
+  it('All modules on: entries are shown as before', () => {
+    const both = ['COLLECTIONS', 'EMAIL_INTAKE'];
+    expect(navItems('LOAN_OFFICER', both).map((i) => i.label)).toEqual(['Work queues', 'New application', 'Email and file intake']);
+    expect(navItems('COLLECTIONS', both).map((i) => i.label)).toEqual(['Collections']);
+  });
+
+  it('a module being off does not touch other roles entries', () => {
+    expect(navItems('APPROVER', []).map((i) => i.label)).toEqual(['Work queues', 'Credit committee']);
+    expect(navItems('LOAN_OPS', []).map((i) => i.label)).toEqual(labels('LOAN_OPS'));
+    expect(navItems('TENANT_ADMIN', []).length).toBe(4);
   });
 });
 
@@ -49,7 +82,7 @@ describe('Closing and booking group', () => {
 
 describe('collections navigation', () => {
   it('shows the collections role only Collections, linking to /collections', () => {
-    expect(navItems('COLLECTIONS')).toEqual([{ label: 'Collections', href: '/collections', icon: 'collections' }]);
+    expect(navItems('COLLECTIONS')).toEqual([{ label: 'Collections', href: '/collections', icon: 'collections', module: 'COLLECTIONS' }]);
   });
 
   it.each(['LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'] as const)('does not show Collections to %s', (role) => {
@@ -80,7 +113,7 @@ describe('Credit committee nav', () => {
 
 describe('restructuring navigation', () => {
   it('shows an approver a Restructuring entry linking to /restructuring, after Credit committee', () => {
-    expect(navItems('APPROVER')[2]).toEqual({ label: 'Restructuring', href: '/restructuring', icon: 'restructuring' });
+    expect(navItems('APPROVER')[2]).toEqual({ label: 'Restructuring', href: '/restructuring', icon: 'restructuring', module: 'COLLECTIONS' });
   });
 
   it.each(['LOAN_OFFICER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR', 'COLLECTIONS'] as const)('does not show Restructuring to %s', (role) => {
@@ -93,9 +126,16 @@ describe('restructuring navigation', () => {
   });
 });
 
+describe('Collections flag and approver sub-features', () => {
+  it('Restructuring and Write-offs are hidden with Collections off, shown when on', () => {
+    expect(navItems('APPROVER', ['EMAIL_INTAKE']).map((i) => i.label)).toEqual(['Work queues', 'Credit committee']);
+    expect(navItems('APPROVER', ['COLLECTIONS']).map((i) => i.label)).toEqual(['Work queues', 'Credit committee', 'Restructuring', 'Write-offs']);
+  });
+});
+
 describe('write-off navigation', () => {
   it('shows an approver a Write-offs entry linking to /write-offs, after Restructuring', () => {
-    expect(navItems('APPROVER')[3]).toEqual({ label: 'Write-offs', href: '/write-offs', icon: 'writeoff' });
+    expect(navItems('APPROVER')[3]).toEqual({ label: 'Write-offs', href: '/write-offs', icon: 'writeoff', module: 'COLLECTIONS' });
   });
 
   it.each(['LOAN_OFFICER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR', 'COLLECTIONS', 'TENANT_ADMIN'] as const)('does not show Write-offs to %s', (role) => {
@@ -121,5 +161,27 @@ describe('isActive', () => {
     expect(isActive('/booking/exceptions', '/booking/exceptions')).toBe(true);
     expect(isActive('/disbursements', '/disbursements')).toBe(true);
     expect(isActive('/booking', '/cases')).toBe(false);
+  });
+});
+
+describe('Compliance group', () => {
+  it("Diane's nav is Work queues and Compliance > AML escalations", () => {
+    expect(navItems('COMPLIANCE')).toEqual([
+      { label: 'Work queues', href: '/cases', icon: 'cases' },
+      { label: 'AML escalations', href: '/compliance/aml-escalations', icon: 'compliance', group: 'Compliance' },
+    ]);
+  });
+
+  it('AML escalations is active on its own path, and not Work queues', () => {
+    expect(isActive('/compliance/aml-escalations', '/compliance/aml-escalations')).toBe(true);
+    expect(isActive('/cases', '/compliance/aml-escalations')).toBe(false);
+  });
+
+  it.each(['LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR', 'COLLECTIONS', 'TENANT_ADMIN'] as const)('%s has no Compliance group', (role) => {
+    expect(navItems(role).filter((i) => i.group === 'Compliance')).toEqual([]);
+  });
+
+  it('Diane lands on Work queues', () => {
+    expect(homeFor('COMPLIANCE')).toBe('/cases');
   });
 });

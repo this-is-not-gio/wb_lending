@@ -3,6 +3,7 @@ import { AlarmClock } from 'lucide-react';
 import { getCollectionsQueue, getCollectionsSummary } from '@/lib/api';
 import { formatCentavos } from '@/lib/money';
 import type { Bucket } from '@/lib/types';
+import { withModuleOff } from '@/lib/module';
 import { PageHeader } from '@/components/typography';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -20,7 +21,7 @@ const BUCKET_TONE: Record<Bucket, string> = {
 const MANILA = new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 /** Delinquency overview and collector queue (LND-CLX-001/004). The API enforces the collections role. */
-export default async function CollectionsPage() {
+export default withModuleOff(async function CollectionsPage() {
   const [summary, rows] = await Promise.all([getCollectionsSummary(), getCollectionsQueue()]);
 
   return (
@@ -88,4 +89,4 @@ export default async function CollectionsPage() {
       )}
     </div>
   );
-}
+});

@@ -28,9 +28,9 @@ export interface BookingActionsProps {
  * and idempotency.
  */
 export function BookingActions({ applicationId, role, status, bookingRequest, checklist = null, approvedTerms = null }: BookingActionsProps) {
-  const showPrepare = role === 'LOAN_OPS' && status === 'APPROVED';
+  const showPrepare = role === 'LOAN_OPS' && status === 'SIGNED';
   const showCheck = role === 'LOAN_OPS_SUPERVISOR' && status === 'PENDING_CHECKER';
-  const rejected = status === 'APPROVED' && bookingRequest?.status === 'REJECTED';
+  const rejected = status === 'SIGNED' && bookingRequest?.status === 'REJECTED';
   const failed = status === 'PENDING_CHECKER' && Boolean(bookingRequest?.lastError);
   if (!rejected && !failed && !showPrepare && !showCheck) return null;
 

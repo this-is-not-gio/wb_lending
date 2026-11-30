@@ -1,6 +1,9 @@
-export type Role = 'LOAN_OFFICER' | 'APPROVER' | 'LOAN_OPS' | 'LOAN_OPS_SUPERVISOR' | 'COLLECTIONS' | 'TENANT_ADMIN';
+export type Role = 'LOAN_OFFICER' | 'APPROVER' | 'LOAN_OPS' | 'LOAN_OPS_SUPERVISOR' | 'COLLECTIONS' | 'TENANT_ADMIN' | 'COMPLIANCE';
 
 export interface User { id: string; name: string; role: Role }
+
+/** `GET /auth/me`: the identity plus the optional modules currently enabled. */
+export interface Me extends User { enabledModules: string[] }
 
 export interface Product {
   id: string;
@@ -373,8 +376,24 @@ export interface AdminAuditRow {
   to: string | null;
 }
 
+/** Tenant settings (tenant-settings): read-only card, switchable modules, read-only users list. */
+export interface TenantCard { name: string; region: string; currency: string; languages: string[]; holidayCalendar: string }
+export interface TenantModuleState { key: string; label: string; description: string; enabled: boolean; updatedAt: string | null }
+export interface TenantOverview { tenant: TenantCard; modules: TenantModuleState[] }
+export interface AdminUser { id: string; name: string; role: Role; approvalLimitCentavos: number | null; allowedGrades: string[] }
+
 /** One thing the officer asked the borrower for. Every item is optional: there is no required flag. */
 export interface InformationRequestItem { label: string }
+
+/** The borrower's e-signature on the loan agreement (append-only). */
+export interface SignatureCertificate {
+  envelopeId: string;
+  signerName: string;
+  signedAt: string;
+  documentHash: string;
+  termsVersion: string;
+  channel: string;
+}
 
 /** The OPEN request on an INFO_REQUESTED case (GET /applications/:id). */
 export interface OpenInformationRequest {
@@ -383,6 +402,9 @@ export interface OpenInformationRequest {
   message: string | null;
   requestedBy: { id: string; name: string | null };
   requestedAt: string;
+  /** When and what the borrower answered through the portal (latest wins); null until they respond. */
+  borrowerRespondedAt?: string | null;
+  borrowerNote?: string | null;
 }
 
 /** Any request ever sent on the case; COMPLIED means the officer marked it so (nothing is checked). */
@@ -445,6 +467,29 @@ export interface CommitteeAgenda {
   resolved: AgendaRow[];
 }
 
+/** Screening result as stored on an AML escalation. */
+export type ScreeningView = { status: 'OK'; match: boolean } | { status: 'UNAVAILABLE'; kind: 'OUTAGE' | 'TIMEOUT' };
+
+/** Read-only AML escalation to Compliance (PRD F6 step 2). */
+export interface AmlEscalationView {
+  id: string;
+  decisionRecordId: string;
+  screening: ScreeningView;
+  reasonCodes: string[];
+  escalatedAt: string;
+}
+
+export interface AmlEscalationRow {
+  id: string;
+  applicationId: string;
+  reference: string;
+  applicantName: string;
+  amountCentavos: number;
+  screening: ScreeningView;
+  reasonCodes: string[];
+  escalatedAt: string;
+}
+
 export interface ApplicationDetail {
   application: ApplicationView;
   bookingChecklist: BookingChecklist;
@@ -452,10 +497,14 @@ export interface ApplicationDetail {
   assignedOfficer: { id: string; name: string | null } | null;
   openInformationRequest: OpenInformationRequest | null;
   informationRequests?: InformationRequestSummary[];
+  /** Proof the borrower e-signed the agreement; null until signed. */
+  signatureCertificate?: SignatureCertificate | null;
   documents: DocumentView[];
   applicant: Applicant;
   product: Product;
   decision: DecisionRecord | null;
+  /** Set when a sanctions decline was escalated to Compliance; read-only. */
+  amlEscalation?: AmlEscalationView | null;
   approvedTerms: ApprovedTerms | null;
   committee: CommitteeDetail | null;
   reviewActions: ReviewAction[];

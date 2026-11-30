@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 import {
   addMonths, CORE_BANKING, CoreBankingSimulator, DisbursementSimulator, IdempotencyService, manilaToday, STALE_IN_PROGRESS_SECONDS,
 } from '@wb-lending/base';
-import { createApplicationWithDocs, createTestApp, resetCases, SEED, TestCtx, tokenFor } from './helpers';
+import { createApplicationWithDocs, createTestApp, resetCases, SEED, signOffer, TestCtx, tokenFor } from './helpers';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -21,9 +21,12 @@ describe('loan-booking and core-banking-simulator', () => {
   const setMode = (svc: 'core-banking' | 'disbursement', mode: string) =>
     ctx.http().put(`/simulators/${svc}`).set(auth(leo)).send({ mode });
 
-  /** F1: Maria, auto-approved. */
-  const maria = async () =>
-    (await createApplicationWithDocs(ctx, paolo)).body.id as string;
+  /** F1: Maria, auto-approved, then she accepts the offer and signs (booking needs SIGNED). */
+  const maria = async () => {
+    const id = (await createApplicationWithDocs(ctx, paolo)).body.id as string;
+    await signOffer(ctx, id);
+    return id;
+  };
   /** F2: Joel, referred, counter-offer ₱120,000 / 36 approved by Rina. */
   const joel = async () => {
     const id = (
@@ -36,6 +39,7 @@ describe('loan-booking and core-banking-simulator', () => {
       .send({ action: 'COUNTER_OFFER', amount: pesos(120_000), tenorMonths: 36, reasonCode: 'RR_REDUCED_EXPOSURE' })
       .expect(200);
     await ctx.http().post(`/applications/${id}/approval`).set(auth(rina)).send({ action: 'APPROVE' }).expect(200);
+    await signOffer(ctx, id, SEED.applicant.joel);
     return id;
   };
 
@@ -135,7 +139,7 @@ describe('loan-booking and core-banking-simulator', () => {
       const text = JSON.stringify(res.body);
       expect(text).toContain('Required documents attached');
       expect(text).toContain('Payslip (latest month)');
-      expect((await view(id)).application.status).toBe('APPROVED');
+      expect((await view(id)).application.status).toBe('SIGNED');
       expect(await n('booking_request')).toBe(0);
     });
 
@@ -150,14 +154,14 @@ describe('loan-booking and core-banking-simulator', () => {
     it('Only loan ops prepares', async () => {
       const id = await maria();
       for (const t of [paolo, rina, ella]) expect((await prepare(id, t).expect(403)).body.status).toBe(403);
-      expect((await view(id)).application.status).toBe('APPROVED');
+      expect((await view(id)).application.status).toBe('SIGNED');
     });
 
     it('Missing key', async () => {
       const id = await maria();
       const res = await prepare(id, marco, null).expect(400);
       expect(res.body).toMatchObject({ status: 400 });
-      expect((await view(id)).application.status).toBe('APPROVED');
+      expect((await view(id)).application.status).toBe('SIGNED');
     });
   });
 
@@ -177,7 +181,7 @@ describe('loan-booking and core-banking-simulator', () => {
     it('Reject', async () => {
       const id = await prepared(await maria());
       const res = await check(id, { action: 'REJECT', note: 'Wrong first due date' }).expect(200);
-      expect(res.body.application.status).toBe('APPROVED');
+      expect(res.body.application.status).toBe('SIGNED');
       expect(await n('loan_account')).toBe(0);
       await prepare(id).expect(200);
       expect((await view(id)).application.status).toBe('PENDING_CHECKER');
@@ -379,7 +383,7 @@ describe('loan-booking and core-banking-simulator', () => {
       await check(id).expect(200);
       const history = (await view(id)).history as { actorName: string; action: string; fromStatus: string; toStatus: string }[];
       expect(history.slice(-2)).toMatchObject([
-        { actorName: 'Marco Bautista', action: 'Booking prepared', fromStatus: 'APPROVED', toStatus: 'PENDING_CHECKER' },
+        { actorName: 'Marco Bautista', action: 'Booking prepared', fromStatus: 'SIGNED', toStatus: 'PENDING_CHECKER' },
         { actorName: 'Ella Reyes', action: 'Loan booked and disbursed', fromStatus: 'PENDING_CHECKER', toStatus: 'DISBURSED' },
       ]);
     });

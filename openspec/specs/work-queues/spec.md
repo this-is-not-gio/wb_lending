@@ -65,7 +65,7 @@ The backoffice case list SHALL be a "Work queues" screen with four KPI cards (Br
 
 #### Scenario: My queue per role
 - **WHEN** a loan officer opens the work queue
-- **THEN** My queue lists only `SUBMITTED` and `REFERRED` cases; for an approver only `PENDING_APPROVAL` and `PENDING_COMMITTEE`; for loan operations only `APPROVED`; for the ops supervisor only `PENDING_CHECKER`
+- **THEN** My queue lists only `SUBMITTED` and `REFERRED` cases; for an approver only `PENDING_APPROVAL` and `PENDING_COMMITTEE`; for loan operations only `SIGNED`; for the ops supervisor only `PENDING_CHECKER`
 
 #### Scenario: Tab counts
 - **WHEN** the work queue renders

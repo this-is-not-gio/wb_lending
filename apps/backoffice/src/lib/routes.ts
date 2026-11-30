@@ -16,6 +16,7 @@ export const ROUTES: RouteEntry[] = [
   { pattern: '/booking/exceptions', group: 'Closing and booking', label: 'Booking exceptions' },
   { pattern: '/disbursements', group: 'Closing and booking', label: 'Disbursements' },
   { pattern: '/committee', group: 'Approvals', label: 'Credit committee' },
+  { pattern: '/compliance/aml-escalations', group: 'Compliance', label: 'AML escalations' },
   { pattern: '/admin/integrations', group: 'Configuration', label: 'Integrations' },
   {
     pattern: '/cases/[id]',

@@ -5,10 +5,11 @@ import { BatchBanner } from '@/components/intake/batch-banner';
 import { EmailBundleDialog } from '@/components/intake/email-bundle-dialog';
 import { IntakeDraftsTable } from '@/components/intake/intake-drafts-table';
 import { UploadSpreadsheet } from '@/components/intake/upload-spreadsheet';
+import { withModuleOff } from '@/lib/module';
 import { PageHeader } from '@/components/typography';
 
 /** Email and file intake (PRD F4): partner spreadsheets and email bundles become drafts to review and submit. */
-export default async function IntakePage() {
+export default withModuleOff(async function IntakePage() {
   const me = await getMe();
   if (me.role !== 'LOAN_OFFICER') redirect('/cases'); // cosmetic; the API returns 403 regardless
   const [batches, drafts, applicants, products] = await Promise.all([listBatches(), listDrafts(), listApplicants(), listProducts()]);
@@ -29,4 +30,4 @@ export default async function IntakePage() {
       <IntakeDraftsTable drafts={drafts} />
     </div>
   );
-}
+});

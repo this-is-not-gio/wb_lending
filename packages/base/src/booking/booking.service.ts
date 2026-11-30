@@ -41,12 +41,12 @@ export class BookingService {
     private readonly screening: ScreeningService,
   ) {}
 
-  /** Loan ops (maker) prepares booking on an APPROVED case (design D1, D2). */
+  /** Loan ops (maker) prepares booking on a SIGNED case: the borrower accepted and signed first (borrower-portal D10). */
   async prepare(id: string, actor: AuthUser) {
     await this.ds.transaction(async (m) => {
       const app = await this.lock(m, id);
-      if (app.status !== ApplicationStatus.APPROVED) {
-        throw new ConflictException(`Booking can be prepared on an APPROVED case; this one is ${app.status}.`);
+      if (app.status !== ApplicationStatus.SIGNED) {
+        throw new ConflictException(`Booking can be prepared on a SIGNED case; this one is ${app.status}.`);
       }
       const open = await m.findOne(BookingRequest, { where: { applicationId: id, status: In([...OPEN]) } });
       if (open) throw new ConflictException('This case already has an open booking request.');
@@ -116,7 +116,8 @@ export class BookingService {
       req.checkedBy = actor.id;
       req.rejectNote = note;
       await m.save(BookingRequest, req);
-      await transition(m, app, ApplicationStatus.APPROVED, actor, 'Booking rejected');
+      // Back to SIGNED: the borrower's signature stands, loan ops prepares again.
+      await transition(m, app, ApplicationStatus.SIGNED, actor, 'Booking rejected');
     });
     return this.applications.get(id, actor);
   }

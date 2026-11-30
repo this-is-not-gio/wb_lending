@@ -18,7 +18,8 @@ const all = [
   make('4', 'Arnel Pascual', 'BOOKED'),
   make('5', 'Old Request', 'REJECTED'),
 ];
-vi.mock('@/lib/api', () => ({ getRestructures: async () => all }));
+let failure: unknown = null;
+vi.mock('@/lib/api', () => ({ getRestructures: async () => { if (failure) throw failure; return all; } }));
 
 import RestructuringPage from './page';
 
@@ -32,5 +33,14 @@ describe('RestructuringPage (approver tab)', () => {
     expect(html).toContain('>Approve<');
     expect(html).toContain('>Retry booking<');
     expect(html).toContain('2 requests');
+  });
+
+  it('shows the notice when Collections is off', async () => {
+    failure = Object.assign(new Error('off'), { problem: { status: 404, type: '/problems/module-disabled' } });
+    try {
+      expect(renderToStaticMarkup(await RestructuringPage())).toContain('This module is turned off.');
+    } finally {
+      failure = null;
+    }
   });
 });
