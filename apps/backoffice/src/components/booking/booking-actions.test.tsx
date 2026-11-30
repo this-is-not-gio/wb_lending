@@ -96,8 +96,9 @@ describe('BookingActions', () => {
     checkBooking.mockResolvedValue({ ok: false, problem: { status: 503, title: 'Service unavailable', detail: 'Booking failed.' } });
     render(<RetryButton applicationId="app1" />);
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(checkBooking).toHaveBeenCalledTimes(2);
+    // The button is 'Retrying…' (disabled) until the first attempt settles; wait for it to come back.
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry' }, { timeout: 3000 }));
+    await waitFor(() => expect(checkBooking).toHaveBeenCalledTimes(2), { timeout: 3000 });
     expect(checkBooking.mock.calls[0][1]).toEqual({ action: 'CONFIRM' });
     expect(checkBooking.mock.calls[0][2]).not.toBe(checkBooking.mock.calls[1][2]);
   });

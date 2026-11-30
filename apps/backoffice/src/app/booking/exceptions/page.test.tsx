@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { BookingWorkspace, Role } from '@/lib/types';
 
@@ -60,8 +60,9 @@ describe('Booking exceptions screen', () => {
   it('Retry calls the confirm action with a new key each time', async () => {
     render(await BookingExceptionsPage());
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(checkBooking).toHaveBeenCalledTimes(2);
+    // The button reads 'Retrying…' (disabled) until the first attempt settles; wait for it to come back.
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry' }, { timeout: 3000 }));
+    await waitFor(() => expect(checkBooking).toHaveBeenCalledTimes(2), { timeout: 3000 });
     expect(checkBooking.mock.calls[0].slice(0, 2)).toEqual(['app-maria', { action: 'CONFIRM' }]);
     expect(checkBooking.mock.calls[0][2]).not.toBe(checkBooking.mock.calls[1][2]);
   });
