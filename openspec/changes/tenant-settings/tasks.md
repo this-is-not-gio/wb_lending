@@ -19,24 +19,24 @@
 - [x] 3.5 Scenario "Staff listed with Rina's limit" (limit 100000000 centavos, grades A, B, C, no Decision engine) and "Other roles refused" for the users list (Marco gets 403)
 
 ## 4. Backoffice data and nav
-- [ ] 4.1 `lib/types.ts` (`enabledModules`, tenant, user and audit types), `lib/api.ts` (`getTenant`, `getAdminUsers`, `getAdminAudit` if not present), `setModule` server action in `app/actions.ts`
-- [ ] 4.2 `lib/nav.ts` `navItems(role, enabledModules)` with the optional `module` tag and the three new Configuration items; `components/app-shell.tsx` and `app-sidebar.tsx` pass and use the modules
-- [ ] 4.3 `lib/module.ts` `withModuleOff` and `components/admin/module-off.tsx` (design decision 7)
-- [ ] 4.4 `lib/nav.test.ts` and `app-sidebar.test.tsx`: Scenarios "Collections entry hidden", "Intake entry hidden", "All modules on", "Four items", "Active item"
+- [x] 4.1 `lib/types.ts` (`enabledModules`, tenant, user and audit types), `lib/api.ts` (`getTenant`, `getAdminUsers`, `getAdminAudit` if not present), `setModule` server action in `app/actions.ts`
+- [x] 4.2 `lib/nav.ts` `navItems(role, enabledModules)` with the optional `module` tag and the three new Configuration items; `components/app-shell.tsx` and `app-sidebar.tsx` pass and use the modules
+- [x] 4.3 `lib/module.ts` `withModuleOff` and `components/admin/module-off.tsx` (design decision 7)
+- [x] 4.4 `lib/nav.test.ts` and `app-sidebar.test.tsx`: Scenarios "Collections entry hidden", "Intake entry hidden", "All modules on", "Four items", "Active item"
 
 ## 5. Screens
-- [ ] 5.1 `components/ui/switch.tsx` (shadcn) if absent; `lib/scope.ts` with a unit test for "Authority ₱1,000,000 · grades A–C" and "—"
-- [ ] 5.2 `app/admin/tenant/page.tsx` and `components/admin/modules-card.tsx` (confirm dialog on turn-off only)
-- [ ] 5.3 `app/admin/users/page.tsx`; `app/admin/audit/page.tsx` with the empty state
+- [x] 5.1 `components/ui/switch.tsx` (shadcn) if absent; `lib/scope.ts` with a unit test for "Authority ₱1,000,000 · grades A–C" and "—"
+- [x] 5.2 `app/admin/tenant/page.tsx` and `components/admin/modules-card.tsx` (confirm dialog on turn-off only)
+- [x] 5.3 `app/admin/users/page.tsx`; `app/admin/audit/page.tsx` with the empty state
 
 ## 6. UI tests (Vitest, jsdom, API and actions mocked)
-- [ ] 6.1 `modules-card.test.tsx`: Scenarios "Cards shown", "Turn off needs confirmation" (Cancel keeps it on), "Turn on directly", "Refused change"
-- [ ] 6.2 `app/admin/users/page.test.tsx`: Scenario "Users table"
-- [ ] 6.3 `app/admin/audit/page.test.tsx`: Scenarios "Audit rows shown" and "Empty"
-- [ ] 6.4 `module-off.test.tsx`: Scenario "Collections page while off" (page wrapper renders the notice for the problem type)
+- [x] 6.1 `modules-card.test.tsx`: Scenarios "Cards shown", "Turn off needs confirmation" (Cancel keeps it on), "Turn on directly", "Refused change"
+- [x] 6.2 `app/admin/users/page.test.tsx`: Scenario "Users table"
+- [x] 6.3 `app/admin/audit/page.test.tsx`: Scenarios "Audit rows shown" and "Empty"
+- [x] 6.4 `module-off.test.tsx`: Scenario "Collections page while off" (page wrapper renders the notice for the problem type)
 
 ## 7. Real routes (apply the parts whose changes are merged; see 0.2)
-- [ ] 7.1 Wrap `app/collections/page.tsx` and `app/intake/page.tsx` with `withModuleOff`; add the real-route versions of "Collections off", "Back on, records intact" (loans and history unchanged) and "Intake off" (drafts still listed) to `tenant-settings.spec.ts`, replacing the probe cases
+- [x] 7.1 Wrap `app/collections/page.tsx` and `app/intake/page.tsx` with `withModuleOff`; add the real-route versions of "Collections off", "Back on, records intact" (loans and history unchanged) and "Intake off" (drafts still listed) to `tenant-settings.spec.ts`, replacing the probe cases
 
 ## 8. Verify
 - [ ] 8.1 `pnpm test` and `pnpm build` pass; do not tick this while group 7 is unapplied for a module whose routes now exist
