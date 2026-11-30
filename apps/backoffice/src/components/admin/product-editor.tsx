@@ -2,6 +2,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { createProductDraft, productVersionAction, saveProductVersion, type ConfigResult } from '@/app/admin/config-actions';
+import { CaseCard } from '@/components/case/case-card';
 import { ConfigStatusBadge } from '@/components/admin/config-status-badge';
 import { ProductFieldInputs, type ProductSection } from '@/components/admin/product-fields';
 import { Input, Label, ProblemAlert } from '@/components/legacy';
@@ -157,9 +158,7 @@ export function ProductEditor({ detail, me, ruleSets }: { detail: ConfigProductD
           </TabsContent>
         ))}
         <TabsContent value="versions">
-          <Card>
-            <CardHeader><CardTitle>Version history</CardTitle></CardHeader>
-            <CardContent>
+          <CaseCard title="Version history" flush>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -186,8 +185,7 @@ export function ProductEditor({ detail, me, ruleSets }: { detail: ConfigProductD
                   ))}
                 </TableBody>
               </Table>
-            </CardContent>
-          </Card>
+          </CaseCard>
         </TabsContent>
       </Tabs>
     </div>

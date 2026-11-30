@@ -2,6 +2,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { ruleSetVersionAction, saveRuleSetVersion, type ConfigResult } from '@/app/admin/config-actions';
+import { CaseCard } from '@/components/case/case-card';
 import { ConfigStatusBadge } from '@/components/admin/config-status-badge';
 import { Field } from '@/components/admin/product-fields';
 import { Input, Label, ProblemAlert, Select } from '@/components/legacy';
@@ -169,9 +170,7 @@ export function RuleSetEditor({ rule, me }: { rule: RuleSetVersionView; me: Acto
         </Card>
       )}
 
-      <Card>
-        <CardHeader><CardTitle>Rules</CardTitle></CardHeader>
-        <CardContent>
+      <CaseCard title="Rules" flush>
           <Table>
             <TableHeader>
               <TableRow>
@@ -206,13 +205,13 @@ export function RuleSetEditor({ rule, me }: { rule: RuleSetVersionView; me: Acto
               ))}
             </TableBody>
           </Table>
-          <div className="mt-4 space-y-1">
+          <div className="mt-4 space-y-1 px-6">
             {(['age', 'dtiCapBasisPoints', 'incomeMismatchPct'] as const).map((k) => errors[k] && (
               <p key={k} role="alert" className="text-xs font-medium text-danger" data-testid={`error-${k}`}>{errors[k]}</p>
             ))}
             {errors.referrals && <p role="alert" className="text-xs font-medium text-danger">{errors.referrals}</p>}
           </div>
-          <div className="mt-4 max-w-xs">
+          <div className="mt-4 max-w-xs px-6">
             <Field id="rs-proxy-grade" label="DTI proxy grade" hint="Grade used to estimate the installment before the real grade is known." error={errors.dtiProxyGrade}>
               <Select
                 id="rs-proxy-grade"
@@ -224,9 +223,8 @@ export function RuleSetEditor({ rule, me }: { rule: RuleSetVersionView; me: Acto
               </Select>
             </Field>
           </div>
-          <p className="mt-4 text-xs text-muted-foreground">The grey-zone score band and the AML screening referral are fixed. Knockout rules are always on and run first.</p>
-        </CardContent>
-      </Card>
+          <p className="mt-4 px-6 text-xs text-muted-foreground">The grey-zone score band and the AML screening referral are fixed. Knockout rules are always on and run first.</p>
+      </CaseCard>
     </div>
   );
 }
