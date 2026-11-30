@@ -12,7 +12,7 @@ import { InformationRequest } from '../information-request/information-request.e
 import { loadCommittee } from '../review/committee/committee.read';
 import { ReviewAction } from '../review/review-action.entity';
 import { Staff } from '../staff/staff.entity';
-import { BookingRequest, DisbursementRecord, InstallmentRow, LoanAccount } from '../booking/booking.entities';
+import { BookingRequest, DisbursementRecord, LoanAccount } from '../booking/booking.entities';
 import { bookingChecklist } from '../booking/booking-checklist';
 import { liveInstallmentsOf } from '../booking/installments';
 import { DecisioningService } from '../decisioning/decisioning.service';
