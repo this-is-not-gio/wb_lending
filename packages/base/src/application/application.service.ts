@@ -12,8 +12,9 @@ import { InformationRequest } from '../information-request/information-request.e
 import { loadCommittee } from '../review/committee/committee.read';
 import { ReviewAction } from '../review/review-action.entity';
 import { Staff } from '../staff/staff.entity';
-import { BookingRequest, DisbursementRecord, InstallmentRow, LoanAccount } from '../booking/booking.entities';
+import { BookingRequest, DisbursementRecord, LoanAccount } from '../booking/booking.entities';
 import { bookingChecklist } from '../booking/booking-checklist';
+import { liveInstallmentsOf } from '../booking/installments';
 import { DecisioningService } from '../decisioning/decisioning.service';
 import { Application, ApplicationStatus } from './application.entity';
 import { ActivityHistory } from './activity-history.entity';
@@ -312,7 +313,7 @@ export class ApplicationService {
     const booking = await this.ds.getRepository(BookingRequest).findOne({ where: { applicationId: id }, order: { createdAt: 'DESC' } });
     const loanAccount = await this.ds.getRepository(LoanAccount).findOneBy({ applicationId: id });
     const schedule = loanAccount
-      ? await this.ds.getRepository(InstallmentRow).find({ where: { loanAccountId: loanAccount.id }, order: { number: 'ASC' } })
+      ? await liveInstallmentsOf(this.ds, loanAccount.id)
       : [];
     const disbursement = loanAccount ? await this.ds.getRepository(DisbursementRecord).findOneBy({ loanAccountId: loanAccount.id }) : null;
     const docs = await this.ds.getRepository(DocumentFile).find({

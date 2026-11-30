@@ -2,11 +2,14 @@
 import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { ApiError, apiFetch, apiUpload, demoLogin, logCollectionContact, recordCollectionPromise } from '@/lib/api';
+import {
+  ApiError, apiFetch, apiUpload, createCollectionRestructure, decideRestructure, demoLogin, logCollectionContact, proposeCollectionRestructure,
+  recordCollectionPromise, rejectCollectionRestructure,
+} from '@/lib/api';
 import { SESSION_COOKIE } from '@/lib/config';
 import { findStaffByCredentials } from '@/lib/credentials';
 import { homeFor } from '@/lib/nav';
-import type { ApplicationView, ContactChannel, ProblemDetails, RecordPromiseBody, UploadedDocument } from '@/lib/types';
+import type { ApplicationView, ContactChannel, CreateRestructureBody, ProblemDetails, ProposeRestructureBody, RecordPromiseBody, UploadedDocument } from '@/lib/types';
 
 export async function signIn(userId: string): Promise<ProblemDetails | void> {
   const result = await demoLogin(userId);
@@ -239,4 +242,46 @@ export async function logContact(
     if (e instanceof ApiError) return { ok: false, problem: e.problem };
     throw e;
   }
+}
+
+export type RestructureResult = { ok: true } | { ok: false; problem: ProblemDetails };
+
+/** Runs a restructuring call. The API enforces role, maker-checker, authority and idempotency; a refusal is shown inline. */
+async function restructureCall(call: () => Promise<unknown>): Promise<RestructureResult> {
+  try {
+    await call();
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof ApiError) return { ok: false, problem: e.problem };
+    throw e;
+  } finally {
+    // Also after a refusal: a failed booking leaves the request APPROVED, so every screen must re-read it.
+    revalidatePath('/collections/[loanId]', 'page');
+    revalidatePath('/collections/restructures');
+    revalidatePath('/restructuring');
+  }
+}
+
+/** Collector: proposes terms on a REQUESTED request. */
+export async function proposeRestructure(requestId: string, body: ProposeRestructureBody): Promise<RestructureResult> {
+  return restructureCall(() => proposeCollectionRestructure(requestId, body));
+}
+
+/** Collector: starts a request of their own on a loan, created directly as PROPOSED. */
+export async function createRestructure(loanId: string, body: CreateRestructureBody): Promise<RestructureResult> {
+  return restructureCall(() => createCollectionRestructure(loanId, body));
+}
+
+/** Approver: approves and books. `key` is one Idempotency-Key per click. */
+export async function approveRestructure(requestId: string, key: string): Promise<RestructureResult> {
+  return restructureCall(() => decideRestructure(requestId, 'approve', key));
+}
+
+/** Approver: retries the booking of an APPROVED request (always a new click, so a new key). */
+export async function retryRestructureBooking(requestId: string, key: string): Promise<RestructureResult> {
+  return restructureCall(() => decideRestructure(requestId, 'book', key));
+}
+
+export async function rejectRestructure(requestId: string, reason: string): Promise<RestructureResult> {
+  return restructureCall(() => rejectCollectionRestructure(requestId, reason));
 }

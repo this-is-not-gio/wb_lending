@@ -449,4 +449,48 @@ export interface CollectionAccountView {
   history: CollectionContact[];
   contactRules: ContactRules;
   promises: PromiseView[];
+  restructure: RestructureView | null;
+}
+
+/** Restructuring (LND-CLX-005). Money in integer centavos; the status is a stored workflow state. */
+export type RestructureStatus = 'REQUESTED' | 'PROPOSED' | 'APPROVED' | 'BOOKED' | 'REJECTED';
+
+export interface PreviewInstallment {
+  number: number;
+  dueDate: string;
+  principalCentavos: number;
+  interestCentavos: number;
+  totalCentavos: number;
+}
+
+export interface RestructureView {
+  id: string;
+  loanAccountId: string;
+  accountNumber: string;
+  borrowerName: string;
+  source: 'BORROWER' | 'COLLECTOR';
+  reason: string;
+  status: RestructureStatus;
+  tenorMonths: number | null;
+  holiday: boolean | null;
+  outstandingPrincipalCentavos: number | null;
+  preview: PreviewInstallment[] | null;
+  proposedByName: string | null;
+  proposedAt: string | null;
+  approvedByName: string | null;
+  approvedAt: string | null;
+  bookedAt: string | null;
+  rejectedByName: string | null;
+  rejectedReason: string | null;
+  rejectedAt: string | null;
+  createdAt: string;
+}
+
+export interface ProposeRestructureBody {
+  tenorMonths: number;
+  holiday: boolean;
+}
+
+export interface CreateRestructureBody extends ProposeRestructureBody {
+  reason: string;
 }

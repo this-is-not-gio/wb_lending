@@ -2,9 +2,11 @@ import { DataSource } from 'typeorm';
 import { Applicant } from '../catalog/applicant.entity';
 import { Application } from '../application/application.entity';
 import { BookingRequest, InstallmentRow, LoanAccount } from '../booking/booking.entities';
+import { liveInstallmentsOf } from '../booking/installments';
 import { addMonths, buildSchedule, price } from '../booking/schedule/pricing';
 import { CollectionActivity } from '../collections/collection-activity.entity';
 import { PromiseToPay } from '../collections/promise-to-pay.entity';
+import { RestructureRequest } from '../collections/restructure-request.entity';
 import { ActivityHistory } from '../application/activity-history.entity';
 import { Staff } from '../staff/staff.entity';
 import { overdueCentavos } from '../collections/dpd';
@@ -109,7 +111,7 @@ export async function seedLornaPromise(ds: DataSource, today: string, staffId: s
   if (!loan) return;
   if ((await ds.getRepository(PromiseToPay).countBy({ loanAccountId: loan.id })) > 0) return;
   const staff = await ds.getRepository(Staff).findOneByOrFail({ id: staffId });
-  const schedule = (await ds.getRepository(InstallmentRow).find({ where: { loanAccountId: loan.id } })).sort((a, b) => a.number - b.number);
+  const schedule = await liveInstallmentsOf(ds, loan.id);
   const recordedDate = shiftDays(today, -10);
   const oldest = schedule.find((i) => i.paidCentavos < i.totalCentavos);
   if (!oldest) return;
@@ -123,6 +125,26 @@ export async function seedLornaPromise(ds: DataSource, today: string, staffId: s
     await m.insert(ActivityHistory, {
       applicationId: loan.applicationId, actorId: staffId, actorName: staff.name, actorRole: staff.role,
       action: 'PROMISE_RECORDED', fromStatus: null, toStatus: 'OPEN', createdAt: recordedAt,
+    });
+  });
+}
+
+/**
+ * Teresa Villanueva's (LN-90001) open borrower request, the start of the F7 journey (restructuring D10): source BORROWER,
+ * status REQUESTED, with its activity-history row. Skips if the loan does not exist or Teresa has any request.
+ */
+export async function seedTeresaRestructureRequest(ds: DataSource, staffId: string): Promise<void> {
+  const loan = await ds.getRepository(LoanAccount).findOneBy({ accountNumber: 'LN-90001' });
+  if (!loan) return;
+  if ((await ds.getRepository(RestructureRequest).countBy({ loanAccountId: loan.id })) > 0) return;
+  const staff = await ds.getRepository(Staff).findOneByOrFail({ id: staffId });
+  await ds.transaction(async (m) => {
+    await m.insert(RestructureRequest, {
+      loanAccountId: loan.id, source: 'BORROWER', reason: 'Reduced working hours; requests longer term', status: 'REQUESTED',
+    });
+    await m.insert(ActivityHistory, {
+      applicationId: loan.applicationId, actorId: staffId, actorName: staff.name, actorRole: staff.role,
+      action: 'BORROWER_REQUEST_SIMULATED', fromStatus: null, toStatus: 'REQUESTED',
     });
   });
 }

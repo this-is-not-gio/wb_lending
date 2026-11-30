@@ -3,7 +3,7 @@ import type { Role } from './types';
 export interface NavItem {
   label: string;
   href: string;
-  icon: 'cases' | 'new' | 'book' | 'alert' | 'send' | 'collections' | 'committee';
+  icon: 'cases' | 'new' | 'book' | 'alert' | 'send' | 'collections' | 'committee' | 'restructuring';
   /** Section heading; items without one sit in the unlabelled first section. */
   group?: string;
 }
@@ -17,6 +17,8 @@ export function navItems(role: Role): NavItem[] {
   const items: NavItem[] = [{ label: 'Work queues', href: '/cases', icon: 'cases' }];
   if (role === 'LOAN_OFFICER') items.push({ label: 'New application', href: '/cases/new', icon: 'new' });
   if (role === 'APPROVER') items.push({ label: 'Credit committee', href: '/committee', icon: 'committee' });
+  // Approvers decide restructure requests (cosmetic: the API enforces the role).
+  if (role === 'APPROVER') items.push({ label: 'Restructuring', href: '/restructuring', icon: 'restructuring' });
   if (role === 'LOAN_OPS' || role === 'LOAN_OPS_SUPERVISOR') {
     const group = 'Closing and booking';
     items.push(

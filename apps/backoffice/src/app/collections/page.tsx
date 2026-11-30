@@ -4,6 +4,7 @@ import { getCollectionsQueue, getCollectionsSummary } from '@/lib/api';
 import { formatCentavos } from '@/lib/money';
 import type { Bucket } from '@/lib/types';
 import { PageHeader } from '@/components/typography';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
@@ -28,6 +29,7 @@ export default async function CollectionsPage() {
         icon={<AlarmClock />}
         title="Collections"
         description={`Delinquent loans as of ${summary.businessDate} (Manila). ${summary.totalCount} loans, ${formatCentavos(summary.totalOverdueCentavos)} overdue.`}
+        actions={<Button asChild variant="outline"><Link href="/collections/restructures">Restructuring</Link></Button>}
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

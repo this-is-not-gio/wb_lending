@@ -7,22 +7,22 @@ import { IdempotencyService, IdempotentResult } from './idempotency.service';
 import { CoreBankingSimulator, DisbursementSimulator, isServiceMode } from './simulators/simulators';
 
 const uuid = new ParseUUIDPipe({ errorHttpStatusCode: 404 });
-const KEY_HEADER = { name: 'Idempotency-Key', required: true, description: 'Unique per user action; a repeat returns the original response.' };
+export const KEY_HEADER = { name: 'Idempotency-Key', required: true, description: 'Unique per user action; a repeat returns the original response.' };
 
-interface Res {
+export interface Res {
   status(code: number): Res;
   type(t: string): Res;
   send(body: unknown): unknown;
 }
 
-function send(res: Res, r: IdempotentResult) {
+export function send(res: Res, r: IdempotentResult) {
   return res
     .status(r.status)
     .type(r.status >= 400 ? 'application/problem+json' : 'application/json')
     .send(r.body);
 }
 
-function requireKey(key: string | undefined): string {
+export function requireKey(key: string | undefined): string {
   const k = key?.trim();
   if (!k || k.length > 200) throw new BadRequestException('An Idempotency-Key header (1-200 characters) is required.');
   return k;

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { AuthUser, ProblemException } from '@wb-lending/core';
 import { DataSource } from 'typeorm';
 import { InstallmentRow, LoanAccount } from '../booking/booking.entities';
+import { liveInstallments, liveInstallmentsOf } from '../booking/installments';
 import { Application } from '../application/application.entity';
 import { Applicant } from '../catalog/applicant.entity';
 import { Staff } from '../staff/staff.entity';
@@ -12,6 +13,8 @@ import { BusinessClock } from './business-clock';
 import { Bucket, BUCKETS, bucket, dpd, outstandingPrincipalCentavos, overdueCentavos } from './dpd';
 import { nextAction } from './strategy';
 import { PromiseToPay } from './promise-to-pay.entity';
+import { LoanRestructure } from './restructure-rules';
+import { loadRestructureViews } from './restructure-view';
 import { PromiseView, QueuePromise, PromiseRefusal, RecordPromiseBody, promiseRules, promiseStatus } from './promise-rules';
 
 export interface LatestActivity {
@@ -65,6 +68,8 @@ export interface CollectionAccountView {
   history: CollectionContactView[];
   contactRules: ContactRules;
   promises: PromiseView[];
+  /** The loan's latest restructure request, or null. */
+  restructure: LoanRestructure | null;
 }
 
 /** Delinquency queue and summary (LND-CLX-001/004). DPD is computed on read from the schedule (design D1). */
@@ -78,8 +83,7 @@ export class CollectionsService {
     if (loans.length === 0) return [];
     const ids = loans.map((l) => l.id);
 
-    const installments = await this.ds.getRepository(InstallmentRow)
-      .createQueryBuilder('i').where('i.loan_account_id IN (:...ids)', { ids }).getMany();
+    const installments = await liveInstallments(this.ds, ids);
     const byLoan = new Map<string, InstallmentRow[]>();
     for (const i of installments) byLoan.set(i.loanAccountId, [...(byLoan.get(i.loanAccountId) ?? []), i]);
 
@@ -162,8 +166,7 @@ export class CollectionsService {
     const loan = await this.ds.getRepository(LoanAccount).findOneBy({ id });
     if (!loan) throw new ProblemException(404, '/problems/not-found', 'Loan account not found');
     const businessDate = this.clock.businessDate();
-    const schedule = (await this.ds.getRepository(InstallmentRow).find({ where: { loanAccountId: id } }))
-      .sort((a, b) => a.number - b.number);
+    const schedule = await liveInstallmentsOf(this.ds, id);
     const days = dpd(schedule, businessDate);
     const b = bucket(days);
 
@@ -221,6 +224,7 @@ export class CollectionsService {
       })),
       contactRules: contactRules({ now: this.clock.now(), contactsToday, dpd: days }),
       promises,
+      restructure: (await loadRestructureViews(this.ds, { loanAccountId: id, limit: 1 }))[0] ?? null,
     };
   }
 
@@ -238,7 +242,7 @@ export class CollectionsService {
       if (locked.length === 0) throw new ProblemException(404, '/problems/not-found', 'Loan account not found');
       const now = this.clock.now();
       const businessDate = this.clock.businessDate();
-      const schedule = await m.getRepository(InstallmentRow).find({ where: { loanAccountId: id } });
+      const schedule = await liveInstallmentsOf(m, id);
       const rules = contactRules({ now, contactsToday: await this.contactsOn(m, id, businessDate), dpd: dpd(schedule, businessDate) });
       if (rules.blockedReason === 'NOT_DELINQUENT') {
         throw new ProblemException(422, '/problems/not-delinquent', 'The loan is current, so it cannot be contacted for collection.', { reason: 'NOT_DELINQUENT', title: 'Loan is not delinquent' });
@@ -274,7 +278,7 @@ export class CollectionsService {
       if (locked.length === 0) throw new ProblemException(404, '/problems/not-found', 'Loan account not found');
       const now = this.clock.now();
       const businessDate = this.clock.businessDate();
-      const schedule = await m.getRepository(InstallmentRow).find({ where: { loanAccountId: id } });
+      const schedule = await liveInstallmentsOf(m, id);
       const overdue = overdueCentavos(schedule, businessDate);
       const latest = await m.getRepository(PromiseToPay).findOne({ where: { loanAccountId: id }, order: { recordedAt: 'DESC', id: 'DESC' } });
       const refusal = promiseRules({

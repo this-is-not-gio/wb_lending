@@ -19,5 +19,7 @@ import { CORE_BANKING, CoreBankingSimulator, DISBURSEMENT, DisbursementSimulator
     { provide: CORE_BANKING, useExisting: CoreBankingSimulator },
     { provide: DISBURSEMENT, useExisting: DisbursementSimulator },
   ],
+  // Collections books restructures through the same core banking simulator and idempotency store.
+  exports: [IdempotencyService, CORE_BANKING],
 })
 export class BookingModule {}

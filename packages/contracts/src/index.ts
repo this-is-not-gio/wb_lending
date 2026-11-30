@@ -42,9 +42,19 @@ export interface OpenAccountRequest {
   schedule: CoreInstallment[];
 }
 
+export interface RestructureAccountRequest {
+  accountNumber: string;
+  /** Idempotency key: the same restructure request is applied once. */
+  restructureRef: string;
+  /** The account's new remaining schedule. */
+  schedule: CoreInstallment[];
+}
+
 /** Port for the core banking system (ADR-0001 R6). Simulated in-app; never a real provider. */
 export interface CoreBanking {
   openAccount(req: OpenAccountRequest): Promise<{ accountNumber: string }>;
+  /** Replaces the account's remaining schedule. Idempotent per `restructureRef`. */
+  restructureAccount(req: RestructureAccountRequest): Promise<{ confirmation: string }>;
 }
 
 export interface PayRequest {
