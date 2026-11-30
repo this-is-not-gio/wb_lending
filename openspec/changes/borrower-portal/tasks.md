@@ -45,7 +45,7 @@
 - [x] 9.1b Status filter accepts `OFFER_ACCEPTED`, `OFFER_DECLINED`, `SIGNED`; test the Signed filter scenario. Withdraw on `APPROVED`/`OFFER_ACCEPTED`/`SIGNED` → 409 (regression test).
 - [x] 9.2 Update existing booking/committee/backoffice tests and e2e fixtures to accept+sign before prepare (helper).
 - [x] 9.3 Backoffice: Next action on `APPROVED`/`OFFER_ACCEPTED` shows no booking action and "borrower acts next"; prepare on `SIGNED`; loan ops My queue lists only `SIGNED`; status badges for the three new statuses; no simulator switch on `SIGNED`. Component tests for each (case-view, work-queues, loan-booking panel, integrations-console scenarios).
-- [ ] 9.4 Seed changes (D11).
+- [x] 9.4 Seed changes (D11).
 
 ## 10. Portal app (`apps/web`)
 - [x] 10.1 Scaffold Next.js app on port 3001 mirroring backoffice config, using `packages/ui`.
