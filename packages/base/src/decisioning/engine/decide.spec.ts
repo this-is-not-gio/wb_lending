@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
-import { PL_SCORE_3_2 } from './config';
+import { PL_SCORE_3_2, RULE_SET_V4 } from './config';
 import { decide, dtiBasisPoints, score } from './decide';
 import {
   ABOVE_LIMIT, caseInput, F1_MARIA, F2_JOEL, F3_LIZA, F6_SANCTIONS, GREY_ZONE, HIGH_DTI,
@@ -103,6 +103,38 @@ describe('Referral triggers', () => {
   it('Income difference of exactly 15% does not fire', () => {
     const r = decide(caseInput(100_000, 12, { declaredMonthlyIncomeCentavos: 10_000_000, verifiedMonthlyIncomeCentavos: 8_500_000 }));
     expect(r.triggers).not.toContain('REF_INCOME_MISMATCH');
+  });
+});
+
+describe('Switched-off referral rules', () => {
+  const thinFile = caseInput(100_000, 12, { yearsAsCustomer: 8 }, 'THIN');
+  const off = (k: 'dti' | 'mismatch' | 'thin' | 'limit') => ({ ...RULE_SET_V4, version: 'v5', referrals: { [k]: false } });
+
+  it('thin file refers while the rule is active', () => {
+    const r = decide(thinFile);
+    expect(r.outcome).toBe('REFER');
+    expect(r.triggers).toEqual(['REF_THIN_FILE']);
+  });
+
+  it('a disabled thin rule is recorded as passed with threshold "disabled" and does not refer', () => {
+    const r = decide(thinFile, off('thin'));
+    expect(r.outcome).toBe('APPROVE');
+    expect(r.triggers).toEqual([]);
+    expect(r.ruleResults.find((x) => x.id === 'thin')).toMatchObject({ type: 'REFERRAL', passed: true, threshold: 'disabled', value: 'THIN' });
+    expect(r.versions.ruleSet).toBe('v5');
+  });
+
+  it('each referral can be switched off; knockouts and screening cannot', () => {
+    expect(decide(ABOVE_LIMIT, off('limit')).triggers).not.toContain('REF_ABOVE_AUTO_LIMIT');
+    expect(decide(HIGH_DTI, off('dti')).triggers).not.toContain('REF_DTI');
+    expect(decide(F3_LIZA, off('mismatch')).outcome).toBe('APPROVE');
+    const hit = decide(F6_SANCTIONS, { ...RULE_SET_V4, referrals: { dti: false, mismatch: false, thin: false, limit: false } });
+    expect(hit.outcome).toBe('DECLINE');
+    expect(hit.ruleResults.find((x) => x.id === 'sanctions')).toMatchObject({ type: 'KNOCKOUT', passed: false });
+  });
+
+  it('a rule set without toggles is unchanged (v4 stays byte-identical)', () => {
+    expect(decide(F2_JOEL)).toEqual(decide(F2_JOEL, { ...RULE_SET_V4, referrals: undefined }));
   });
 });
 

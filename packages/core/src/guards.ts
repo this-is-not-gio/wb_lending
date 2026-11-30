@@ -4,7 +4,7 @@ import { ANY_SIGNED_IN_KEY, AuthUser, IS_PUBLIC_KEY, Role, ROLES_KEY } from './r
 
 /**
  * Allows the request only if the signed-in user's role is listed in @Roles().
- * Routes without @Roles() are open to any signed-in staff user, except for TENANT_ADMIN and BORROWER, which are
+ * Routes without @Roles() are open to any signed-in staff user, except for TENANT_ADMIN, CREDIT_RISK and BORROWER, which are
  * deny-by-default: they reach only routes whose @Roles() names them, or that carry @AnySignedIn().
  * COMPLIANCE is read-only: it reaches a route that names it, carries @AnySignedIn(), or has no
  * @Roles() and is a GET. Every other non-GET route (including routes added later) is refused.
@@ -28,7 +28,7 @@ export class RolesGuard implements CanActivate {
       }
       throw new ForbiddenException('Your role is not permitted to perform this action.');
     }
-    if (user?.role === Role.TENANT_ADMIN || user?.role === Role.BORROWER) {
+    if (user?.role === Role.TENANT_ADMIN || user?.role === Role.CREDIT_RISK || user?.role === Role.BORROWER) {
       if (this.reflector.getAllAndOverride<boolean>(ANY_SIGNED_IN_KEY, targets)) return true;
       if (!roles || !roles.includes(user.role)) {
         throw new ForbiddenException('Your role is not permitted to perform this action.');

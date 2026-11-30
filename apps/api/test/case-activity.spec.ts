@@ -92,6 +92,6 @@ describe('case-activity', () => {
     const before = await counts();
     await seed(ctx.ds);
     expect(await counts()).toEqual(before);
-    expect(before[0]).toEqual({ s: 10, p: 1, a: 9 }); // nine people + the non-login Decision engine
+    expect(before[0]).toEqual({ s: 11, p: 1, a: 9 }); // ten people + the non-login Decision engine
   });
 });

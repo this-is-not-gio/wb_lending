@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { AlarmClock, BookOpenCheck, Building2, FilePlus2, FileX2, FolderOpen, History, LogOut, Plug, RefreshCw, Send, ShieldAlert, TriangleAlert, Upload, UserCog, Users } from 'lucide-react';
+import { AlarmClock, BookOpenCheck, Building2, FilePlus2, FileX2, FolderOpen, History, Landmark, LogOut, Plug, Scale, RefreshCw, Send, ShieldAlert, TriangleAlert, Upload, UserCog, Users } from 'lucide-react';
 import { signOut } from '@/app/actions';
 import { Logo } from '@/components/brand/logo';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -41,6 +41,8 @@ const ICONS: Record<NavItem['icon'], typeof FolderOpen> = {
   tenant: Building2,
   users: UserCog,
   audit: History,
+  products: Landmark,
+  policy: Scale,
 };
 
 /** Items in nav order, split into sections: the unlabelled one first, then each named group. */

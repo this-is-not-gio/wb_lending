@@ -79,3 +79,15 @@ describe('RolesGuard and BORROWER', () => {
     expect(() => run(Role.LOAN_OFFICER, { roles: [Role.BORROWER] })).toThrow(ForbiddenException);
   });
 });
+
+describe('RolesGuard and CREDIT_RISK', () => {
+  it('refuses credit risk on a route with no @Roles() or another role list', () => {
+    expect(() => run(Role.CREDIT_RISK, {})).toThrow(ForbiddenException);
+    expect(() => run(Role.CREDIT_RISK, { roles: [Role.LOAN_OFFICER] })).toThrow(ForbiddenException);
+  });
+
+  it('allows credit risk on a route that names it and on @AnySignedIn()', () => {
+    expect(run(Role.CREDIT_RISK, { roles: [Role.TENANT_ADMIN, Role.CREDIT_RISK] })).toBe(true);
+    expect(run(Role.CREDIT_RISK, { anySignedIn: true })).toBe(true);
+  });
+});

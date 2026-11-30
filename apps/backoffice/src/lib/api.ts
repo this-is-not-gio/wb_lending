@@ -2,7 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { API_URL, SESSION_COOKIE } from './config';
-import type { AmlEscalationRow, Applicant, CaseScreening, DegradedService, ApplicantOption, ApplicationDetail, BookingWorkspace, CommitteeAgenda, ApplicationSummary, ApplicationView, CollectionAccountView, CollectionContact, CollectionsQueueRow, CollectionsSummary, ContactChannel, DraftDetail, DraftSummary, EmailBundleBody, IntakeBatch, AdminAuditRow, AdminUser, Me, TenantOverview, IntegrationCallRow, IntegrationsOverview, OfficerOption, ProblemDetails, Product, PromiseView, RecordPromiseBody, User, CreateRestructureBody, ProposeRestructureBody, RestructureStatus, RestructureView, RecoveryBody, WriteOffStatus, WriteOffView } from './types';
+import type { ConfigProductDetail, ConfigProductRow, RuleSetVersionView, AmlEscalationRow, Applicant, CaseScreening, DegradedService, ApplicantOption, ApplicationDetail, BookingWorkspace, CommitteeAgenda, ApplicationSummary, ApplicationView, CollectionAccountView, CollectionContact, CollectionsQueueRow, CollectionsSummary, ContactChannel, DraftDetail, DraftSummary, EmailBundleBody, IntakeBatch, AdminAuditRow, AdminUser, Me, TenantOverview, IntegrationCallRow, IntegrationsOverview, OfficerOption, ProblemDetails, Product, PromiseView, RecordPromiseBody, User, CreateRestructureBody, ProposeRestructureBody, RestructureStatus, RestructureView, RecoveryBody, WriteOffStatus, WriteOffView } from './types';
 
 export class ApiError extends Error {
   constructor(public problem: ProblemDetails) {
@@ -163,6 +163,12 @@ export const getIntegrationCalls = (service?: string, limit = 50) =>
 
 export const getTenant = () => apiFetch<TenantOverview>('/admin/tenant');
 export const getAdminUsers = () => apiFetch<AdminUser[]>('/admin/users');
+
+/** Product and policy configuration: tenant admin, credit risk and compliance read; the API refuses other roles. */
+export const getConfigProducts = () => apiFetch<ConfigProductRow[]>('/config/products');
+export const getConfigProduct = (code: string) => apiFetch<ConfigProductDetail>(`/config/products/${encodeURIComponent(code)}`);
+export const getConfigRuleSets = () => apiFetch<RuleSetVersionView[]>('/config/rule-sets');
+export const getConfigRuleSet = (version: number) => apiFetch<RuleSetVersionView>(`/config/rule-sets/${version}`);
 
 export const getAdminAudit = (limit = 10) => apiFetch<AdminAuditRow[]>(`/admin/audit?limit=${limit}`);
 

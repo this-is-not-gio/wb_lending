@@ -96,5 +96,7 @@ export function queueDescription(role: Role): string {
       return 'Read-only view of every application. Sanctions declines are escalated to you under AML escalations.';
     case 'TENANT_ADMIN':
       return 'Case queues are not available to the tenant administrator.';
+    case 'CREDIT_RISK':
+      return 'Case queues are not available to credit risk. Configure products and policy instead.';
   }
 }

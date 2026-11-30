@@ -11,6 +11,8 @@ export enum Role {
   TENANT_ADMIN = 'TENANT_ADMIN',
   /** Read-only (PRD �4): reads every screen and the Compliance section; refused on any route that does not name it (see RolesGuard). */
   COMPLIANCE = 'COMPLIANCE',
+  /** Configures loan products and policy rule sets (maker-checker with TENANT_ADMIN). Deny-by-default like TENANT_ADMIN: reaches only routes that name it (see RolesGuard). No approval authority. */
+  CREDIT_RISK = 'CREDIT_RISK',
   /** Self-service borrower (portal). Deny-by-default like TENANT_ADMIN: reaches only routes that name it (see RolesGuard). */
   BORROWER = 'BORROWER',
   /** Non-human actor (e.g. "Decision engine"). Cannot sign in and is in no @Roles() list. */

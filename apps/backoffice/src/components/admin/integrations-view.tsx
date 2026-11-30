@@ -1,8 +1,9 @@
 'use client';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { TriangleAlert } from 'lucide-react';
+import { Plug, TriangleAlert } from 'lucide-react';
 import { setAdapterMode } from '@/app/actions';
+import { PageHeader } from '@/components/typography';
 import { CaseCard } from '@/components/case/case-card';
 import { ProblemAlert } from '@/components/legacy';
 import { Badge } from '@/components/ui/badge';
@@ -43,10 +44,12 @@ export function IntegrationsView({ overview, calls, audit }: { overview: Integra
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-extrabold tracking-[-0.02em]">Integrations</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Every external service is a simulator. Switch one to stage a fallback; each change is recorded.</p>
-      </div>
+      <PageHeader
+        icon={<Plug />}
+        title="Integrations"
+        description="Every external service is a simulator. Switch one to stage a fallback; each change is recorded."
+        className="mb-0"
+      />
 
       {down.length > 0 && (
         <div className="space-y-2" data-testid="outage-banners">
@@ -60,15 +63,28 @@ export function IntegrationsView({ overview, calls, audit }: { overview: Integra
       )}
 
       <Tabs defaultValue="providers">
-        <TabsList>
-          <TabsTrigger value="providers">Providers</TabsTrigger>
-          <TabsTrigger value="calls">Call log</TabsTrigger>
+        <TabsList className="rounded-lg border-0 bg-muted p-1">
+          {[
+            { value: 'providers', label: 'Providers', count: adapters.length },
+            { value: 'calls', label: 'Call log', count: calls.length },
+          ].map((t) => (
+            <TabsTrigger
+              key={t.value}
+              value={t.value}
+              className="group mb-0 flex items-center gap-2 rounded-md border-0 px-3 py-1.5 data-[state=active]:bg-background data-[state=active]:shadow-sm"
+            >
+              {t.label}
+              <span className="rounded-full bg-background/70 px-2 py-0.5 font-mono text-xs tabular-nums text-muted-foreground group-data-[state=active]:bg-primary group-data-[state=active]:text-primary-foreground">
+                {t.count}
+              </span>
+            </TabsTrigger>
+          ))}
         </TabsList>
 
         <TabsContent value="providers" className="space-y-5">
-          <CaseCard title="Providers" flush>
+          <CaseCard title="Providers" flush className="gap-0 pb-0">
             <ProviderTable adapters={adapters} />
-            <div className="flex flex-wrap items-center gap-2 px-6 pt-4 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-2 px-6 pb-5 pt-4 text-xs text-muted-foreground">
               <span className="font-semibold">Provider mode</span>
               {providerModes.map((p) => (
                 <Button
@@ -106,6 +122,7 @@ export function IntegrationsView({ overview, calls, audit }: { overview: Integra
           <CaseCard
             title="Call log"
             flush
+            className="gap-0 pb-0"
             tag={
               <Select value={service} onValueChange={setService}>
                 <SelectTrigger aria-label="Filter by service" className="w-44"><SelectValue /></SelectTrigger>
@@ -117,9 +134,9 @@ export function IntegrationsView({ overview, calls, audit }: { overview: Integra
             }
           >
             {shown.length === 0 ? (
-              <p className="px-6 text-sm text-muted-foreground">No calls yet.</p>
+              <p className="px-6 pb-5 text-sm text-muted-foreground">No calls yet.</p>
             ) : (
-              <Table>
+              <Table className="[&_td:first-child]:pl-6 [&_td:last-child]:pr-6 [&_th:first-child]:pl-6 [&_th:last-child]:pr-6">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Time</TableHead><TableHead>Service</TableHead><TableHead>Operation</TableHead>
@@ -162,7 +179,7 @@ function ProviderTable({ adapters }: { adapters: IntegrationAdapter[] }) {
   return (
     <div className="space-y-3">
       {error && <div className="px-6"><ProblemAlert detail={error} /></div>}
-      <Table>
+      <Table className="[&_td:first-child]:pl-6 [&_td:last-child]:pr-6 [&_th:first-child]:pl-6 [&_th:last-child]:pr-6">
         <TableHeader>
           <TableRow>
             <TableHead>Category</TableHead><TableHead>Provider</TableHead><TableHead>Mode</TableHead><TableHead>Status</TableHead>

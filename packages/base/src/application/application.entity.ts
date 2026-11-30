@@ -2,6 +2,7 @@ import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGenerat
 import { bigintCentavos } from '@wb-lending/core';
 import { Applicant } from '../catalog/applicant.entity';
 import { Product } from '../catalog/product.entity';
+import { ProductVersion } from '../configuration/product-version.entity';
 
 /** Later changes add statuses here and move between them only through transition(). */
 export enum ApplicationStatus {
@@ -47,6 +48,14 @@ export class Application {
   @ManyToOne(() => Product)
   @JoinColumn({ name: 'product_id' })
   product?: Product;
+
+  /** The product version this application was created on. Decisioning uses it, never a later version. */
+  @Column({ name: 'product_version_id', type: 'uuid' })
+  productVersionId: string;
+
+  @ManyToOne(() => ProductVersion)
+  @JoinColumn({ name: 'product_version_id' })
+  productVersion?: ProductVersion;
 
   @Column({ name: 'amount_centavos', type: 'bigint', transformer: bigintCentavos })
   amountCentavos: number;

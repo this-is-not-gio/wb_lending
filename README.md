@@ -47,6 +47,8 @@ Each worktree needs its own `.env` with its own database names, for example `wb_
 | Rina Aquino | Approver (₱1,000,000, grades A–C) | `…0002` |
 | Marco Bautista | Loan operations (booking maker) | `…0003` |
 | Ella Reyes | Loan ops supervisor (booking checker) | `…0004` |
+| Leo Santiago | Tenant administrator (configuration maker/checker) | `…0009` |
+| Celia Ortiz | Credit risk (configuration maker/checker) | `…0011` |
 
 Sign in through `POST /auth/demo-login {"userId": "<id>"}` or the console's role picker. Every other endpoint needs `Authorization: Bearer <token>`.
 
@@ -90,6 +92,14 @@ Demo walkthrough:
 Start-up mode for the e-sign simulator: `ESIGN_MODE` (default `NORMAL`; same `NORMAL | OUTAGE | TIMEOUT` as the other simulators). The API's portal routes: `POST /portal/auth/demo-login`, `GET /portal/auth/applicants`, `POST /portal/documents`, `POST/GET /portal/applications`, `GET /portal/applications/:id`, `POST /portal/applications/:id/info-response`, `.../offer/accept`, `.../offer/decline`, `GET .../agreement`, `POST .../sign` (needs `Idempotency-Key`).
 
 ## Booking and the core banking / disbursement switches
+
+## Product and policy configuration
+Loan products and the credit-policy rule set are versioned and edited under maker-checker (backoffice **Configuration → Products** and **Policies**, API `/config/...`). Sign in as Leo Santiago or Celia Ortiz; Diane Yu (compliance) can read but not change.
+- **Draft, review, publish:** create a draft of a product (or a new product, or a rule-set draft), edit it, submit it, and a *different* configuration user approves and publishes it or returns it. The author cannot approve their own change (403, enforced in the API). One open draft per product and one for rule sets; a published version is never edited. Every step is in the audit log (`/admin/audit`).
+- **What a product version holds:** name, core-banking reference, amount and tenor limits and the auto-approval limit (money in integer centavos; the form takes pesos), required documents, decision bands (decline below / approve from score) and the published rule-set version it uses. A new product is usable for applications only after it is published.
+- **What a rule set holds:** age range, DTI cap (basis points), income-mismatch threshold (percent) and an on/off switch for each referral rule (`dti`, `mismatch`, `thin`, `limit`). The knockout rules (age, sanctions, default) are always on. A new rule set changes nothing until a product version adopts it.
+- **Pinning:** an application records the product version it was created on and is decided, and counter-offered, against that version even after a newer one is published. Seeded data is PL v6 on rule set v4 (bands 600/700, auto-approval limit ₱300,000), so existing demo outcomes are unchanged.
+- Out of scope: approval matrix, pricing grid, form fields, campaigns, export/import, a custom rule builder and scorecard editing.
 
 ## AML screening and what happens when it is down
 Sanctions screening is a simulated service (`AmlScreening` port) that runs in parallel with the bureau on every decision and again before every disbursement. Its failure mode is `NORMAL`, `OUTAGE` or `TIMEOUT`.

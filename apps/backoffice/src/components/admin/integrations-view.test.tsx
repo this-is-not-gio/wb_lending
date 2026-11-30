@@ -132,7 +132,7 @@ describe('IntegrationsView', () => {
 
     it('shows the columns, a danger tone on failures, and an empty message', async () => {
       const { unmount } = view(overview(), calls);
-      await userEvent.click(screen.getByRole('tab', { name: 'Call log' }));
+      await userEvent.click(screen.getByRole('tab', { name: /^Call log/ }));
       for (const h of ['Time', 'Service', 'Operation', 'Case', 'Outcome', 'Latency']) expect(screen.getByRole('columnheader', { name: h })).toBeTruthy();
       const outcomes = screen.getAllByTestId('call-outcome');
       expect(outcomes.map((o) => o.textContent)).toEqual(['OK', 'TIMEOUT', 'OK']);
@@ -142,13 +142,13 @@ describe('IntegrationsView', () => {
       unmount();
 
       view(overview(), []);
-      await userEvent.click(screen.getByRole('tab', { name: 'Call log' }));
+      await userEvent.click(screen.getByRole('tab', { name: /^Call log/ }));
       expect(screen.getByText('No calls yet.')).toBeTruthy();
     });
 
     it('Filter by service: only that service is shown', async () => {
       view(overview(), calls);
-      await userEvent.click(screen.getByRole('tab', { name: 'Call log' }));
+      await userEvent.click(screen.getByRole('tab', { name: /^Call log/ }));
       await userEvent.click(screen.getByRole('combobox', { name: 'Filter by service' }));
       await userEvent.click(await screen.findByRole('option', { name: 'Core banking' }));
       const rows = screen.getAllByTestId('call-outcome');

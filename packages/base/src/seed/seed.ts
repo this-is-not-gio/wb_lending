@@ -4,6 +4,10 @@ import { Staff } from '../staff/staff.entity';
 import { DocumentType } from '../documents/document-type';
 import { DocumentFile } from '../documents/document.entity';
 import { Product } from '../catalog/product.entity';
+import { ProductVersion } from '../configuration/product-version.entity';
+import { RuleSetVersion } from '../configuration/rule-set-version.entity';
+import { ALL_REFERRALS_ACTIVE } from '../configuration/config-types';
+import { PL_BANDS, RULE_SET_V4 } from '../decisioning/engine/config';
 import { Applicant, BureauFile } from '../catalog/applicant.entity';
 import { Application, ApplicationStatus } from '../application/application.entity';
 import { ApplicationService } from '../application/application.service';
@@ -31,10 +35,14 @@ export const SEED = {
     leo: '00000000-0000-4000-8000-000000000009',
     /** Compliance: read-only; sees AML escalations (PRD F6). */
     diane: '00000000-0000-4000-8000-000000000010',
+    /** Credit risk manager: configures products and policy with Leo (maker-checker); cannot work cases. */
+    celia: '00000000-0000-4000-8000-000000000011',
   },
   /** Non-login actor that owns automated status changes. A system actor, not a person: it is a `staff` row (needed for history foreign keys) with role SYSTEM, which can never sign in. */
   engine: SYSTEM_ACTOR.id,
   product: { pl: '10000000-0000-4000-8000-000000000001' },
+  /** PL's seeded published version v6 (rule set v4 is created by the migration). */
+  productVersion: { pl6: '11000000-0000-4000-8000-000000000006' },
   applicant: {
     maria: '20000000-0000-4000-8000-000000000001',
     joel: '20000000-0000-4000-8000-000000000002',
@@ -63,6 +71,7 @@ export const STAFF: Staff[] = [
   { id: SEED.staff.jun, name: 'Jun Ramos', role: Role.COLLECTIONS, approvalLimitCentavos: null, allowedGrades: [], committeeMember: false },
   { id: SEED.staff.leo, name: 'Leo Santiago', role: Role.TENANT_ADMIN, approvalLimitCentavos: null, allowedGrades: [], committeeMember: false },
   { id: SEED.staff.diane, name: 'Diane Yu', role: Role.COMPLIANCE, approvalLimitCentavos: null, allowedGrades: [], committeeMember: false },
+  { id: SEED.staff.celia, name: 'Celia Ortiz', role: Role.CREDIT_RISK, approvalLimitCentavos: null, allowedGrades: [], committeeMember: false },
 ];
 
 const ENGINE: Staff = { id: SYSTEM_ACTOR.id, name: SYSTEM_ACTOR.name, role: Role.SYSTEM, approvalLimitCentavos: null, allowedGrades: [], committeeMember: false };
@@ -78,12 +87,40 @@ export const PRODUCTS: Product[] = [
     maxTenorMonths: 36,
     autoApproveLimitCentavos: peso(300_000),
     configVersion: 'v6',
+    coreProductRef: 'CBS-PL-001',
+    declineBelow: PL_BANDS.declineBelow,
+    approveFrom: PL_BANDS.approveFrom,
+    ruleSetVersion: 4,
+    currentVersionId: SEED.productVersion.pl6,
     requiredDocuments: [
       { type: DocumentType.GOVERNMENT_ID, label: 'Government ID' },
       { type: DocumentType.PAYSLIP, label: 'Payslip (latest month)' },
     ],
   },
 ];
+
+/** PL v6 as a published version: the same values as the product row above and as the constants it replaces. */
+export function seedProductVersions(): ProductVersion[] {
+  return PRODUCTS.map((p) => Object.assign(new ProductVersion(), {
+    id: p.currentVersionId, productCode: p.code, version: Number(p.configVersion.slice(1)), status: 'PUBLISHED' as const,
+    name: p.name, coreProductRef: p.coreProductRef, minAmountCentavos: p.minAmountCentavos, maxAmountCentavos: p.maxAmountCentavos,
+    minTenorMonths: p.minTenorMonths, maxTenorMonths: p.maxTenorMonths, autoApproveLimitCentavos: p.autoApproveLimitCentavos,
+    requiredDocuments: p.requiredDocuments, declineBelow: p.declineBelow, approveFrom: p.approveFrom, ruleSetVersion: p.ruleSetVersion,
+    authorId: SYSTEM_ACTOR.id, authorName: SYSTEM_ACTOR.name, reviewerId: null, reviewerName: null, reviewNote: null,
+    submittedAt: null, publishedAt: new Date(),
+  }));
+}
+
+/** Rule set v4 = RULE_SET_V4 with every referral active (the migration inserts the same row). */
+export function seedRuleSetV4(): RuleSetVersion {
+  return Object.assign(new RuleSetVersion(), {
+    version: 4, status: 'PUBLISHED' as const, minAge: RULE_SET_V4.minAge, maxAge: RULE_SET_V4.maxAge,
+    dtiCapBasisPoints: RULE_SET_V4.dtiCapBasisPoints, incomeMismatchPct: RULE_SET_V4.incomeMismatchPct,
+    dtiProxyGrade: RULE_SET_V4.dtiProxyGrade, referrals: { ...ALL_REFERRALS_ACTIVE },
+    authorId: SYSTEM_ACTOR.id, authorName: SYSTEM_ACTOR.name, reviewerId: null, reviewerName: null, reviewNote: null,
+    submittedAt: null, publishedAt: new Date(),
+  });
+}
 
 /**
  * Synthetic people only. Each applicant's facts come from its decision-engine fixture (design D9),
@@ -149,7 +186,11 @@ export const APPLICANTS: Applicant[] = [
 export async function seed(ds: DataSource): Promise<void> {
   await ds.transaction(async (m) => {
     await m.upsert(Staff, [...STAFF, ENGINE], ['id']);
-    await m.upsert(Product, PRODUCTS, ['id']);
+    // Configuration is created once and never overwritten: published versions and the product projection belong to
+    // the maker-checker flow (a re-seed must not undo a published change). The migration already inserts rule set v4.
+    await m.createQueryBuilder().insert().into(RuleSetVersion).values(seedRuleSetV4()).orIgnore().execute();
+    await m.createQueryBuilder().insert().into(ProductVersion).values(seedProductVersions()).orIgnore().execute();
+    await m.createQueryBuilder().insert().into(Product).values(PRODUCTS).orIgnore().execute();
     await m.upsert(Applicant, APPLICANTS, ['id']);
   });
 }

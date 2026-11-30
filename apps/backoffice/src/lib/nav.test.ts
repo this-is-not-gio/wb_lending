@@ -16,8 +16,10 @@ describe('navItems', () => {
 });
 
 describe('Configuration group', () => {
-  it('Four items: the tenant administrator sees Integrations, Tenant settings, Users and roles and Audit log', () => {
+  it('Six items: the tenant administrator sees Products, Policies, Integrations, Tenant settings, Users and roles and Audit log', () => {
     expect(navItems('TENANT_ADMIN').map((i) => [i.label, i.href, i.group])).toEqual([
+      ['Products', '/admin/products', 'Configuration'],
+      ['Policies', '/admin/policies', 'Configuration'],
       ['Integrations', '/admin/integrations', 'Configuration'],
       ['Tenant settings', '/admin/tenant', 'Configuration'],
       ['Users and roles', '/admin/users', 'Configuration'],
@@ -60,7 +62,7 @@ describe('Module flags', () => {
   it('a module being off does not touch other roles entries', () => {
     expect(navItems('APPROVER', []).map((i) => i.label)).toEqual(['Work queues', 'Credit committee']);
     expect(navItems('LOAN_OPS', []).map((i) => i.label)).toEqual(labels('LOAN_OPS'));
-    expect(navItems('TENANT_ADMIN', []).length).toBe(4);
+    expect(navItems('TENANT_ADMIN', []).length).toBe(6);
   });
 });
 
@@ -169,6 +171,8 @@ describe('Compliance group', () => {
     expect(navItems('COMPLIANCE')).toEqual([
       { label: 'Work queues', href: '/cases', icon: 'cases' },
       { label: 'AML escalations', href: '/compliance/aml-escalations', icon: 'compliance', group: 'Compliance' },
+      { label: 'Products', href: '/admin/products', icon: 'products', group: 'Configuration' },
+      { label: 'Policies', href: '/admin/policies', icon: 'policy', group: 'Configuration' },
     ]);
   });
 
@@ -183,5 +187,31 @@ describe('Compliance group', () => {
 
   it('Diane lands on Work queues', () => {
     expect(homeFor('COMPLIANCE')).toBe('/cases');
+  });
+});
+
+describe('Credit risk (product-and-policy-configuration)', () => {
+  it("Celia's nav shows only Products and Policies", () => {
+    expect(navItems('CREDIT_RISK').map((i) => [i.label, i.href, i.group])).toEqual([
+      ['Products', '/admin/products', 'Configuration'],
+      ['Policies', '/admin/policies', 'Configuration'],
+    ]);
+  });
+
+  it('Celia lands on Products', () => {
+    expect(homeFor('CREDIT_RISK')).toBe('/admin/products');
+  });
+
+  it('Products is active on its detail and new pages, Policies on a rule-set page', () => {
+    expect(isActive('/admin/products', '/admin/products/PL')).toBe(true);
+    expect(isActive('/admin/products', '/admin/products/new')).toBe(true);
+    expect(isActive('/admin/policies', '/admin/policies/4')).toBe(true);
+    expect(isActive('/admin/products', '/admin/policies')).toBe(false);
+  });
+
+  it('Products and Policies are not offered to case roles', () => {
+    for (const role of ['LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR', 'COLLECTIONS'] as const) {
+      expect(navItems(role).some((i) => i.href.startsWith('/admin/products') || i.href.startsWith('/admin/policies'))).toBe(false);
+    }
   });
 });

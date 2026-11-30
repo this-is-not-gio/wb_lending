@@ -26,9 +26,9 @@ describe('automated-decisioning', () => {
   /** A saved SUBMITTED case with no decision record, as if the first decision attempt crashed. */
   async function insertUndecided(): Promise<string> {
     const [{ id }] = await ctx.ds.query(
-      `INSERT INTO application (applicant_id, product_id, amount_centavos, tenor_months, purpose, status, created_by_id)
-       VALUES ($1, $2, 15000000, 24, 'Home renovation', 'SUBMITTED', $3) RETURNING id`,
-      [SEED.applicant.maria, SEED.product.pl, SEED.staff.paolo],
+      `INSERT INTO application (applicant_id, product_id, product_version_id, amount_centavos, tenor_months, purpose, status, created_by_id)
+       VALUES ($1, $2, $3, 15000000, 24, 'Home renovation', 'SUBMITTED', $4) RETURNING id`,
+      [SEED.applicant.maria, SEED.product.pl, SEED.productVersion.pl6, SEED.staff.paolo],
     );
     await ctx.ds.query(
       `INSERT INTO activity_history (application_id, actor_id, actor_name, actor_role, action, from_status, to_status)
@@ -142,7 +142,7 @@ describe('automated-decisioning', () => {
   describe('Decision record is complete', () => {
     it('Record shown with the case', async () => {
       const created = (await create(SEED.applicant.maria, 150_000, 24).expect(201)).body;
-      for (const staffId of Object.values(SEED.staff).filter((s) => s !== SEED.staff.leo)) {
+      for (const staffId of Object.values(SEED.staff).filter((s) => s !== SEED.staff.leo && s !== SEED.staff.celia)) {
         const { decision } = await view(created.id, await tokenFor(ctx, staffId));
         expect(decision.id).toBe(`DR-${created.reference}-01`);
         expect(decision).toMatchObject({

@@ -94,6 +94,9 @@ export * from './collections/restructuring.service';
 export * from './collections/write-off-rules';
 export * from './collections/write-off.service';
 
+import { ProductPolicyConfig1766200000000 } from './migrations/1766200000000-ProductPolicyConfig';
+import { ProductVersion } from './configuration/product-version.entity';
+import { RuleSetVersion } from './configuration/rule-set-version.entity';
 import { BorrowerPortal1766100000000 } from './migrations/1766100000000-BorrowerPortal';
 import { ApplicationConsent, SignatureCertificate } from './portal/portal.entities';
 import { EmailFileIntake1765700000000 } from './migrations/1765700000000-EmailFileIntake';
@@ -125,11 +128,18 @@ export * from './seed/intake-seed';
 export const ENTITIES = [Staff, Product, Applicant, Application, ActivityHistory, DecisionRecord, ReviewAction,
   BookingRequest, LoanAccount, InstallmentRow, DisbursementRecord, IdempotencyRecord, DocumentFile, ApplicationDraft, InformationRequest,
   CollectionActivity, CommitteeCase, CommitteeVote, CommitteeResolution, PromiseToPay, RestructureRequest, AdminAudit, IntegrationCall, WriteOffRequest, WriteOffRecovery,
-  IntakeBatch, DraftHistory, ScreeningCheck, AmlEscalation, TenantModule, ApplicationConsent, SignatureCertificate];
+  IntakeBatch, DraftHistory, ScreeningCheck, AmlEscalation, TenantModule, ApplicationConsent, SignatureCertificate, ProductVersion, RuleSetVersion];
 export const MIGRATIONS = [Foundation1764300000000, Decisioning1764400000000, ReviewApproval1764500000000, Booking1764600000000,
   ApplicationDocuments1764700000000, ApplicantEmployer1764800000000, ApplicationDrafts1764900000000, InformationRequest1765000000000,
   CollectionsQueue1765100000000, CreditCommittee1765200000000, PromiseToPay1765300000000, Restructuring1765400000000, IntegrationsConsole1765500000000, WriteOff1765600000000,
-  EmailFileIntake1765700000000, TenantSettings1765800000000, ScreeningCheck1765900000000, AmlEscalation1766000000000, BorrowerPortal1766100000000];
+  EmailFileIntake1765700000000, TenantSettings1765800000000, ScreeningCheck1765900000000, AmlEscalation1766000000000, BorrowerPortal1766100000000, ProductPolicyConfig1766200000000];
+export { ProductVersion, RuleSetVersion };
+export * from './configuration/config-types';
+export * from './configuration/validators';
+export * from './configuration/mappers';
+export * from './configuration/configuration.dto';
+export * from './configuration/configuration.service';
+export * from './configuration/configuration.module';
 export * from './portal/borrower-status';
 export * from './portal/agreement';
 export * from './portal/esign.simulator';

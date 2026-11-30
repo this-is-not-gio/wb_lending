@@ -1,4 +1,4 @@
-export type Role = 'LOAN_OFFICER' | 'APPROVER' | 'LOAN_OPS' | 'LOAN_OPS_SUPERVISOR' | 'COLLECTIONS' | 'TENANT_ADMIN' | 'COMPLIANCE';
+export type Role = 'LOAN_OFFICER' | 'APPROVER' | 'LOAN_OPS' | 'LOAN_OPS_SUPERVISOR' | 'COLLECTIONS' | 'TENANT_ADMIN' | 'COMPLIANCE' | 'CREDIT_RISK';
 
 export interface User { id: string; name: string; role: Role }
 
@@ -380,6 +380,65 @@ export interface AdminAuditRow {
 export interface TenantCard { name: string; region: string; currency: string; languages: string[]; holidayCalendar: string }
 export interface TenantModuleState { key: string; label: string; description: string; enabled: boolean; updatedAt: string | null }
 export interface TenantOverview { tenant: TenantCard; modules: TenantModuleState[] }
+/** Product and policy configuration (product-and-policy-configuration). Money is integer centavos. */
+export type ConfigStatus = 'DRAFT' | 'IN_REVIEW' | 'PUBLISHED' | 'SUPERSEDED' | 'DISCARDED';
+export type ConfigAction = 'submit' | 'approve' | 'return' | 'discard';
+export interface ConfigPerson { id: string; name: string }
+export interface ProductVersionView {
+  id: string;
+  productCode: string;
+  version: number;
+  status: ConfigStatus;
+  name: string;
+  coreProductRef: string;
+  minAmountCentavos: number;
+  maxAmountCentavos: number;
+  minTenorMonths: number;
+  maxTenorMonths: number;
+  autoApproveLimitCentavos: number;
+  requiredDocuments: RequiredDocument[];
+  declineBelow: number;
+  approveFrom: number;
+  ruleSetVersion: number;
+  author: ConfigPerson;
+  reviewer: ConfigPerson | null;
+  reviewNote: string | null;
+  submittedAt: string | null;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+/** `GET /config/products` row. */
+export interface ConfigProductRow { code: string; name: string; published: ProductVersionView | null; draft: ProductVersionView | null }
+/** `GET /config/products/:code`: the row plus every version, newest first. */
+export interface ConfigProductDetail extends ConfigProductRow { versions: ProductVersionView[] }
+export type ReferralKey = 'dti' | 'mismatch' | 'thin' | 'limit';
+export interface RuleSetVersionView {
+  id: string;
+  version: number;
+  status: ConfigStatus;
+  minAge: number;
+  maxAge: number;
+  dtiCapBasisPoints: number;
+  incomeMismatchPct: number;
+  dtiProxyGrade: string;
+  referrals: Record<ReferralKey, boolean>;
+  author: ConfigPerson;
+  reviewer: ConfigPerson | null;
+  reviewNote: string | null;
+  submittedAt: string | null;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** Product codes whose published version uses this rule set. */
+  usedBy: string[];
+}
+/** Editable product fields as sent to PATCH / POST (all money in centavos). */
+export type ProductFieldsBody = Partial<Pick<ProductVersionView,
+  'name' | 'coreProductRef' | 'minAmountCentavos' | 'maxAmountCentavos' | 'minTenorMonths' | 'maxTenorMonths' | 'autoApproveLimitCentavos' |
+  'requiredDocuments' | 'declineBelow' | 'approveFrom' | 'ruleSetVersion'>>;
+export type RuleSetFieldsBody = Partial<Pick<RuleSetVersionView, 'minAge' | 'maxAge' | 'dtiCapBasisPoints' | 'incomeMismatchPct' | 'dtiProxyGrade'>> & { referrals?: Partial<Record<ReferralKey, boolean>> };
+
 export interface AdminUser { id: string; name: string; role: Role; approvalLimitCentavos: number | null; allowedGrades: string[] }
 
 /** One thing the officer asked the borrower for. Every item is optional: there is no required flag. */

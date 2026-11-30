@@ -1,5 +1,6 @@
 import { UserCog } from 'lucide-react';
 import { ProblemAlert } from '@/components/legacy';
+import { CaseCard } from '@/components/case/case-card';
 import { PageHeader } from '@/components/typography';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -17,8 +18,8 @@ export default async function UsersPage() {
     return (
       <div className="space-y-6">
         <PageHeader icon={<UserCog />} title="Users and roles" description="Seeded staff and what each role may do. Read-only." />
-        <div className="rounded-lg border bg-card shadow-sm">
-          <Table>
+        <CaseCard title="Staff" flush className="gap-0 pb-0">
+          <Table className="[&_td:first-child]:pl-6 [&_td:last-child]:pr-6 [&_th:first-child]:pl-6 [&_th:last-child]:pr-6">
             <TableHeader>
               <TableRow>
                 <TableHead>Person</TableHead>
@@ -45,7 +46,7 @@ export default async function UsersPage() {
               ))}
             </TableBody>
           </Table>
-        </div>
+        </CaseCard>
       </div>
     );
   } catch (e) {
