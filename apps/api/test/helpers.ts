@@ -39,15 +39,16 @@ export async function resetCases(ds: DataSource) {
   const pl6 = SEED.productVersion.pl6;
   await ds.query(`DELETE FROM product WHERE code NOT IN ('PL', 'HL')`);
   await ds.query(`UPDATE product SET current_version_id = $1 WHERE code = 'PL'`, [pl6]);
+  // A test may publish a newer Home loan version; point HL back at v1 before deleting the others.
+  await ds.query(`UPDATE product SET current_version_id = $1 WHERE code = 'HL'`, [SEED.productVersion.hl1]);
   await ds.query('DELETE FROM product_version WHERE id <> ALL($1)', [[pl6, SEED.productVersion.hl1]]);
-  await ds.query(`UPDATE product_version SET status = 'PUBLISHED', reviewer_id = NULL, reviewer_name = NULL WHERE id = $1`, [pl6]);
+  await ds.query(`UPDATE product_version SET status = 'PUBLISHED', reviewer_id = NULL, reviewer_name = NULL WHERE id = ANY($1)`, [[pl6, SEED.productVersion.hl1]]);
   await ds.query(
     `UPDATE product p SET name = v.name, core_product_ref = v.core_product_ref, min_amount_centavos = v.min_amount_centavos,
        max_amount_centavos = v.max_amount_centavos, min_tenor_months = v.min_tenor_months, max_tenor_months = v.max_tenor_months,
        auto_approve_limit_centavos = v.auto_approve_limit_centavos, required_documents = v.required_documents,
        decline_below = v.decline_below, approve_from = v.approve_from, rule_set_version = v.rule_set_version, config_version = 'v' || v.version
-     FROM product_version v WHERE v.id = $1 AND p.code = 'PL'`,
-    [pl6],
+     FROM product_version v WHERE v.id = p.current_version_id AND p.code IN ('PL', 'HL')`,
   );
   await ds.query('DELETE FROM rule_set_version WHERE version <> 4');
 }

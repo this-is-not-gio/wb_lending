@@ -20,6 +20,7 @@ import {
 import type { DecisionInput } from '../decisioning/engine/types';
 import type { BureauSimulator } from '../decisioning/bureau.simulator';
 import type { ReviewService } from '../review/review.service';
+import type { CommitteeService } from '../review/committee/committee.service';
 
 /** Fixed ids so tests, demos and the backoffice can reference seeded rows. */
 export const SEED = {
@@ -60,6 +61,14 @@ export const SEED = {
     carmen: '20000000-0000-4000-8000-000000000010',
     /** ₱3.2M home loan already recommended by Paolo, so automatically routed to committee (PENDING_COMMITTEE). */
     eduardo: '20000000-0000-4000-8000-000000000011',
+    /** ₱2.5M home loan countered at ₱1.8M (still above the threshold): auto-routed to committee. */
+    lourdes: '20000000-0000-4000-8000-000000000012',
+    /** ₱1.5M home loan auto-routed to committee, one approval cast (Rina). */
+    antonio: '20000000-0000-4000-8000-000000000013',
+    /** ₱2.8M home loan auto-routed and approved by committee (2 approvals): recently resolved. */
+    gloria: '20000000-0000-4000-8000-000000000014',
+    /** ₱1.2M home loan countered at ₱900k: below the threshold, so it goes to an approver (PENDING_APPROVAL). */
+    victor: '20000000-0000-4000-8000-000000000015',
   },
 } as const;
 
@@ -209,6 +218,15 @@ const EDUARDO_INPUT = caseInput(3_200_000, 180, {
   dateOfBirth: '1983-02-22', yearsAsCustomer: 7, declaredMonthlyIncomeCentavos: peso(320_000),
   verifiedMonthlyIncomeCentavos: peso(320_000), existingMonthlyObligationsCentavos: peso(8_000),
 });
+const homeInput = (amount: number, tenor: number, dob: string, years: number, income: number) =>
+  caseInput(amount, tenor, {
+    dateOfBirth: dob, yearsAsCustomer: years, declaredMonthlyIncomeCentavos: peso(income),
+    verifiedMonthlyIncomeCentavos: peso(income), existingMonthlyObligationsCentavos: peso(8_000),
+  });
+const LOURDES_INPUT = homeInput(2_500_000, 180, '1980-11-03', 11, 300_000);
+const ANTONIO_INPUT = homeInput(1_500_000, 120, '1978-06-17', 12, 250_000);
+const GLORIA_INPUT = homeInput(2_800_000, 180, '1984-04-09', 8, 320_000);
+const VICTOR_INPUT = homeInput(1_200_000, 120, '1988-09-25', 6, 200_000);
 
 /** Clean applicant for the committee demo case: she scores normally, so only the bureau outage makes her a referral. */
 const NINA_INPUT = caseInput(100_000, 24, { dateOfBirth: '1994-05-20', yearsAsCustomer: 4 });
@@ -218,6 +236,10 @@ export const APPLICANTS: Applicant[] = [
   applicantFrom(SEED.applicant.nina, 'Nina Castillo', 'Harborview Logistics', NINA_INPUT, 'FULL'),
   applicantFrom(SEED.applicant.carmen, 'Carmen Lagman', 'Lagman Dental Clinic (owner)', CARMEN_INPUT, 'FULL'),
   applicantFrom(SEED.applicant.eduardo, 'Eduardo Dizon', 'Pacific Rim Shipping', EDUARDO_INPUT, 'FULL'),
+  applicantFrom(SEED.applicant.lourdes, 'Lourdes Bautista', 'Bautista Pharmacy (owner)', LOURDES_INPUT, 'FULL'),
+  applicantFrom(SEED.applicant.antonio, 'Antonio Reyes', 'Metro Power Corporation', ANTONIO_INPUT, 'FULL'),
+  applicantFrom(SEED.applicant.gloria, 'Gloria Mendoza', 'Mendoza Law Office (partner)', GLORIA_INPUT, 'FULL'),
+  applicantFrom(SEED.applicant.victor, 'Victor Santos', 'Island Cold Storage', VICTOR_INPUT, 'FULL'),
 ];
 
 /** Idempotent: upserts by fixed id, so running it twice leaves the same rows. */
@@ -359,11 +381,15 @@ export async function seedCommitteeDemoCase(
  * is recommended for approval, which routes it automatically to committee (PENDING_COMMITTEE, reason
  * ABOVE_COMMITTEE_THRESHOLD). Each case only when its applicant has none yet, so a second run changes nothing.
  */
-export async function seedHomeLoanCases(ds: DataSource, applications: ApplicationService, review: ReviewService): Promise<void> {
+export async function seedHomeLoanCases(ds: DataSource, applications: ApplicationService, review: ReviewService, committee?: CommitteeService): Promise<void> {
   const paolo: AuthUser = { id: SEED.staff.paolo, name: 'Paolo Tan', role: Role.LOAN_OFFICER };
   const cases = [
-    { applicantId: SEED.applicant.carmen, name: 'Carmen Lagman', input: CARMEN_INPUT, purpose: 'House and lot purchase', recommend: false },
-    { applicantId: SEED.applicant.eduardo, name: 'Eduardo Dizon', input: EDUARDO_INPUT, purpose: 'Townhouse purchase', recommend: true },
+    { applicantId: SEED.applicant.carmen, name: 'Carmen Lagman', input: CARMEN_INPUT, purpose: 'House and lot purchase' },
+    { applicantId: SEED.applicant.eduardo, name: 'Eduardo Dizon', input: EDUARDO_INPUT, purpose: 'Townhouse purchase', recommend: {} },
+    { applicantId: SEED.applicant.lourdes, name: 'Lourdes Bautista', input: LOURDES_INPUT, purpose: 'House construction', recommend: { counter: peso(1_800_000) } },
+    { applicantId: SEED.applicant.antonio, name: 'Antonio Reyes', input: ANTONIO_INPUT, purpose: 'Condominium purchase', recommend: {}, votes: ['rina'] as const },
+    { applicantId: SEED.applicant.gloria, name: 'Gloria Mendoza', input: GLORIA_INPUT, purpose: 'House and lot purchase', recommend: {}, votes: ['rina', 'jose'] as const },
+    { applicantId: SEED.applicant.victor, name: 'Victor Santos', input: VICTOR_INPUT, purpose: 'Home renovation', recommend: { counter: peso(900_000) } },
   ];
   for (const c of cases) {
     if (await ds.getRepository(Application).countBy({ applicantId: c.applicantId })) continue;
@@ -395,11 +421,20 @@ export async function seedHomeLoanCases(ds: DataSource, applications: Applicatio
       paolo,
     );
     if (c.recommend) {
+      const counter = 'counter' in c.recommend ? c.recommend.counter : undefined;
       await review.recommend(
         created.id,
-        { action: 'APPROVE', reasonCode: 'RR_INCOME_VERIFIED', note: 'Long-standing customer; income verified' },
+        counter
+          ? { action: 'COUNTER_OFFER', reasonCode: 'RR_INCOME_VERIFIED', note: 'Income supports a smaller loan', amount: counter, tenorMonths: c.input.application.tenorMonths }
+          : { action: 'APPROVE', reasonCode: 'RR_INCOME_VERIFIED', note: 'Long-standing customer; income verified' },
         paolo,
       );
+    }
+    if ('votes' in c && c.votes && committee) {
+      const names = { rina: 'Rina Aquino', jose: 'Jose Santos' } as const;
+      for (const v of c.votes) {
+        await committee.vote(created.id, { vote: 'APPROVE', note: 'Strong income and relationship' }, { id: SEED.staff[v], name: names[v], role: Role.APPROVER });
+      }
     }
   }
 }
