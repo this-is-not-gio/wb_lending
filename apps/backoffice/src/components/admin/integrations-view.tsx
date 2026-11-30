@@ -63,9 +63,22 @@ export function IntegrationsView({ overview, calls, audit }: { overview: Integra
       )}
 
       <Tabs defaultValue="providers">
-        <TabsList>
-          <TabsTrigger value="providers">Providers</TabsTrigger>
-          <TabsTrigger value="calls">Call log</TabsTrigger>
+        <TabsList className="rounded-lg border-0 bg-muted p-1">
+          {[
+            { value: 'providers', label: 'Providers', count: adapters.length },
+            { value: 'calls', label: 'Call log', count: calls.length },
+          ].map((t) => (
+            <TabsTrigger
+              key={t.value}
+              value={t.value}
+              className="group mb-0 flex items-center gap-2 rounded-md border-0 px-3 py-1.5 data-[state=active]:bg-background data-[state=active]:shadow-sm"
+            >
+              {t.label}
+              <span className="rounded-full bg-background/70 px-2 py-0.5 font-mono text-xs tabular-nums text-muted-foreground group-data-[state=active]:bg-primary group-data-[state=active]:text-primary-foreground">
+                {t.count}
+              </span>
+            </TabsTrigger>
+          ))}
         </TabsList>
 
         <TabsContent value="providers" className="space-y-5">
