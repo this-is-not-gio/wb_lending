@@ -152,7 +152,7 @@ function CheckButtons({ applicationId, failed }: { applicationId: string; failed
         {!failed && (
           <Button
             type="button"
-            variant="outline"
+            variant="destructive"
             disabled={pending}
             onClick={() =>
               run('reject', keys.keyFor('reject'), (k) => checkBooking(applicationId, { action: 'REJECT', note: note.trim() || undefined }, k))

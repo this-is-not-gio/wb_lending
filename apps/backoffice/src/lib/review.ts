@@ -27,6 +27,16 @@ export function previewMonthlyPayment(amountCentavos: number, tenorMonths: numbe
   return Number((principal + interest) / BigInt(tenorMonths));
 }
 
+/** Plain-language versions of validation messages the API words for developers; anything unknown passes through. */
+function friendlyDetail(detail: string | undefined): string | undefined {
+  const other = detail?.match(/note is required when the reason is (\w+)/);
+  if (other) {
+    const label = REASON_LABELS[other[1]]?.replace(/ \(note required\)$/, '') ?? other[1];
+    return `Please add a rationale. It is required when the reason is "${label}".`;
+  }
+  return detail;
+}
+
 /** Staff-facing text for an API refusal on the review endpoints. */
 export function refusalMessage(problem: Pick<ProblemDetails, 'type' | 'reason' | 'hint' | 'detail' | 'title' | 'errors'>): string {
   const hint = problem.hint ?? 'Route to credit committee.';
@@ -45,7 +55,7 @@ export function refusalMessage(problem: Pick<ProblemDetails, 'type' | 'reason' |
   if (problem.type === '/problems/maker-checker') {
     return 'You made this recommendation, so you cannot approve or decline it. A different approver must act.';
   }
-  const detail = problem.detail ?? problem.title ?? 'The request was refused.';
+  const detail = friendlyDetail(problem.detail) ?? problem.title ?? 'The request was refused.';
   return problem.errors?.length ? `${detail} ${problem.errors.join('; ')}` : detail;
 }
 

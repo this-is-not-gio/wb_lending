@@ -12,7 +12,6 @@ import { DocumentsCard } from '@/components/case/documents-card';
 import { LoanAccountCard } from '@/components/case/loan-account-card';
 import { LoanRequestCard } from '@/components/case/loan-request-card';
 import { NextActionCard } from '@/components/case/next-action-card';
-import { OutcomeBanner } from '@/components/case/outcome-banner';
 import { RelationshipCard } from '@/components/case/relationship-card';
 import { ReviewHistoryCard } from '@/components/case/review-history-card';
 import { RuleResultsCard } from '@/components/case/rule-results-card';
@@ -38,7 +37,6 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
       <BreadcrumbTail reference={a.reference} />
       <CaseHeader application={a} product={product} decision={decision} fullName={applicant.fullName} sla={sla} />
       <StageTracker status={a.status} history={history} />
-      <OutcomeBanner decision={decision} />
       {hold && <ScreeningHoldCard applicationId={a.id} hold={hold} />}
       <EscalationMarker escalation={amlEscalation} />
 

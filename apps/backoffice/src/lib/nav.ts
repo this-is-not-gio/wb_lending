@@ -36,13 +36,17 @@ function roleItems(role: Role): NavItem[] {
       { label: 'Audit log', href: '/admin/audit', icon: 'audit', group },
     ];
   }
-  const items: NavItem[] = [{ label: 'Work queues', href: '/cases', icon: 'cases' }];
+  const application = 'Loan Application';
+  const items: NavItem[] = [{ label: 'Work queues', href: '/cases', icon: 'cases', group: application }];
   if (role === 'LOAN_OFFICER') {
-    items.push({ label: 'New application', href: '/cases/new', icon: 'new' }, { label: 'Email and file intake', href: '/intake', icon: 'upload', module: 'EMAIL_INTAKE' });
+    items.push(
+      { label: 'New application', href: '/cases/new', icon: 'new', group: application },
+      { label: 'Email and file intake', href: '/intake', icon: 'upload', group: application, module: 'EMAIL_INTAKE' },
+    );
   }
   // Compliance reads cases and AML escalations; it has no actions (cosmetic: the API enforces read-only).
   if (role === 'COMPLIANCE') items.push({ label: 'AML escalations', href: '/compliance/aml-escalations', icon: 'compliance', group: 'Compliance' }, ...configItems());
-  if (role === 'APPROVER') items.push({ label: 'Credit committee', href: '/committee', icon: 'committee' });
+  if (role === 'APPROVER') items.push({ label: 'Credit committee', href: '/committee', icon: 'committee', group: application });
   // Approvers decide restructure requests (cosmetic: the API enforces the role). Restructuring and write-offs are Collections sub-features, so they follow its flag.
   if (role === 'APPROVER') items.push({ label: 'Restructuring', href: '/restructuring', icon: 'restructuring', module: 'COLLECTIONS' });
   // ...and write-off recommendations (cosmetic: the API enforces role, maker-checker and authority).

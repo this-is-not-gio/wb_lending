@@ -1,5 +1,6 @@
 import { CaseCard } from '@/components/case/case-card';
 import { GradeTile } from '@/components/case/grade-tile';
+import { OutcomeBanner } from '@/components/case/outcome-banner';
 import { Mono } from '@/components/typography';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -36,6 +37,7 @@ export function DecisionSummaryCard({ decision }: { decision: DecisionRecord | n
   return (
     <CaseCard title="Decision summary" tag={<Mono>{decision.id}</Mono>}>
       <div className="space-y-5">
+        <OutcomeBanner decision={decision} />
         <div className="flex items-center gap-4">
           {decision.score !== null ? (
             <>

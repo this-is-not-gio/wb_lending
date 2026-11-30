@@ -182,6 +182,10 @@ function RecommendationForm({ applicationId, grade, score, requested, onDone }: 
         setError('Choose a reason code for your recommendation.');
         return;
       }
+      if (reasonCode === 'RR_OTHER' && !note.trim()) {
+        setError('Please add a rationale. It is required when the reason is "Other".');
+        return;
+      }
       if (counter && (!amountOk || !tenorOk)) {
         setError('Enter a counter-offer amount in pesos and a whole number of months.');
         return;
@@ -262,7 +266,7 @@ function RecommendationForm({ applicationId, grade, score, requested, onDone }: 
         </div>
       </DialogBody>
       <DialogFooter>
-        <Button type="button" onClick={submit} disabled={pending}>{pending ? 'Submitting…' : 'Submit recommendation'}</Button>
+        <Button type="button" variant={action === 'DECLINE' ? 'destructive' : 'default'} onClick={submit} disabled={pending}>{pending ? 'Submitting…' : 'Submit recommendation'}</Button>
       </DialogFooter>
     </>
   );

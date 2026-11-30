@@ -109,7 +109,7 @@ describe('breadcrumb', () => {
   it('List screen', () => {
     render(<Shell />);
     const nav = screen.getByRole('navigation', { name: 'breadcrumb' });
-    expect(nav.textContent).toBe('Applications/All applications');
+    expect(nav.textContent).toBe('Loan Application/All applications');
     const current = within(nav).getByText('All applications');
     expect(current.getAttribute('aria-current')).toBe('page');
   });
@@ -122,7 +122,7 @@ describe('breadcrumb', () => {
       </Shell>,
     );
     const nav = screen.getByRole('navigation', { name: 'breadcrumb' });
-    expect(nav.textContent).toBe('Applications/All applications/LN-000123');
+    expect(nav.textContent).toBe('Loan Application/All applications/LN-000123');
     expect(within(nav).getByRole('link', { name: 'All applications' }).getAttribute('href')).toBe('/cases');
     expect(within(nav).getByText('LN-000123').getAttribute('aria-current')).toBe('page');
   });

@@ -169,7 +169,7 @@ describe('isActive', () => {
 describe('Compliance group', () => {
   it("Diane's nav is Work queues and Compliance > AML escalations", () => {
     expect(navItems('COMPLIANCE')).toEqual([
-      { label: 'Work queues', href: '/cases', icon: 'cases' },
+      { label: 'Work queues', href: '/cases', icon: 'cases', group: 'Loan Application' },
       { label: 'AML escalations', href: '/compliance/aml-escalations', icon: 'compliance', group: 'Compliance' },
       { label: 'Products', href: '/admin/products', icon: 'products', group: 'Configuration' },
       { label: 'Policies', href: '/admin/policies', icon: 'policy', group: 'Configuration' },
@@ -213,5 +213,22 @@ describe('Credit risk (product-and-policy-configuration)', () => {
     for (const role of ['LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR', 'COLLECTIONS'] as const) {
       expect(navItems(role).some((i) => i.href.startsWith('/admin/products') || i.href.startsWith('/admin/policies'))).toBe(false);
     }
+  });
+});
+
+describe('Loan Application group', () => {
+  const group = (role: Parameters<typeof navItems>[0]) => navItems(role).filter((i) => i.group === 'Loan Application').map((i) => i.label);
+  it('groups Work queues, New application and Email and file intake for an officer', () => {
+    expect(group('LOAN_OFFICER')).toEqual(['Work queues', 'New application', 'Email and file intake']);
+  });
+  it('groups Work queues and Credit committee for an approver', () => {
+    expect(group('APPROVER')).toEqual(['Work queues', 'Credit committee']);
+  });
+});
+
+describe('Credit committee placement', () => {
+  it('sits in the Loan Application group for an approver', () => {
+    const item = navItems('APPROVER').find((i) => i.href === '/committee');
+    expect(item?.group).toBe('Loan Application');
   });
 });

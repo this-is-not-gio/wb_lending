@@ -34,15 +34,25 @@ afterEach(() => {
   pathname = '/cases';
 });
 
-function renderSidebar(role: 'LOAN_OFFICER' | 'APPROVER' | 'LOAN_OPS' | 'LOAN_OPS_SUPERVISOR' | 'TENANT_ADMIN' | 'COLLECTIONS' | 'COMPLIANCE', enabledModules?: string[]) {
+function renderSidebar(role: 'LOAN_OFFICER' | 'APPROVER' | 'LOAN_OPS' | 'LOAN_OPS_SUPERVISOR' | 'TENANT_ADMIN' | 'COLLECTIONS' | 'COMPLIANCE', extra?: string[] | Record<string, number>) {
+  const enabledModules = Array.isArray(extra) ? extra : undefined;
+  const badges = extra && !Array.isArray(extra) ? extra : undefined;
   return render(
     <SidebarProvider>
-      <AppSidebar name="Paolo Tan" role={role} enabledModules={enabledModules} />
+      <AppSidebar name="Paolo Tan" role={role} enabledModules={enabledModules} badges={badges} />
     </SidebarProvider>,
   );
 }
 
 describe('AppSidebar', () => {
+  it('shows a badge on Email and file intake only when something is waiting there', () => {
+    renderSidebar('LOAN_OFFICER', { '/intake': 3 });
+    expect(screen.getByLabelText('3 to resolve').textContent).toBe('3');
+    cleanup();
+    renderSidebar('LOAN_OFFICER', { '/intake': 0 });
+    expect(screen.queryByLabelText(/to resolve/)).toBeNull();
+  });
+
   it('shows the logo wordmark, the signed-in name and role', () => {
     renderSidebar('LOAN_OFFICER');
     expect(screen.getByText('Lending Ops')).toBeTruthy();
