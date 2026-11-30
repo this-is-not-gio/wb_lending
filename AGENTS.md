@@ -24,6 +24,23 @@ Requirements and assumptions: `docs/CONTEXT.md`. Binding decisions: `docs/adr/`.
 5. Docs change in the same PR. 6. `/spec-review`, manual test (walk every Scenario in the running app), `/code-review` (fresh session) — repeat each until clean.
 7. `/openspec-archive-change`, then open a draft PR.
 
+## Running tests
+- While iterating: `pnpm test:changed` (only tests affected vs `main`; API and backoffice run in parallel) or one file, e.g. `pnpm --filter @wb-lending/api exec jest test/booking.spec.ts`.
+- Full suite (`pnpm test:full`) once per branch, right before the PR. Don't re-run it after a rebase that only brought in docs/specs; `pnpm test:changed` is enough.
+- There is no CI yet, so the PR description must state which run was done.
+
+## Rebasing and merge train
+Test in proportion to what the rebase brought in (`git diff --stat ORIG_HEAD HEAD`):
+| Rebase brought in | Run |
+|---|---|
+| Only docs, specs, `openspec/` | Nothing |
+| Code in other areas, no conflicts | `pnpm test:changed` |
+| Conflicts resolved, or a migration/`packages/base` change | `pnpm test:changed` plus the branch's own specs; recreate the test DB only if migrations changed |
+| Final state of `main` after the last merge | One `pnpm test:full` |
+- Merge branches one at a time; each rebase is tested against the current `main`, never a full run per branch per rebase.
+- Skip DB recreation and package rebuilds unless migrations or shared packages changed.
+- If a full run is needed on a branch already fully tested, say so in the PR instead of repeating it.
+
 ## Non-negotiables
 - Business rules, permissions, authority limits, maker-checker enforced in the **backend**; UI hiding is cosmetic.
 - Money = integer centavos everywhere (DB, domain, API). Never floats. Rounding rule documented; remainder on last installment.
